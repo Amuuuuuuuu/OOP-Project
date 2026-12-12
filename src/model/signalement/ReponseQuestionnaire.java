@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 
 /** Représente une réponse fournie par un citoyen au questionnaire d'un signalement. */
 public class ReponseQuestionnaire {
-    private int idReponse;
+    private long idReponse;
     private String codeQuestion;
     private String valeurReponse;
     private LocalDateTime dateReponse;
@@ -14,8 +14,8 @@ public class ReponseQuestionnaire {
         this.dateReponse = LocalDateTime.now();
     }
 
-    public int getIdReponse() { return idReponse; }
-    public void setIdReponse(int idReponse) { this.idReponse = idReponse; }
+    public long getIdReponse() { return idReponse; }
+    public void setIdReponse(long idReponse) { this.idReponse = idReponse; }
     public String getCodeQuestion() { return codeQuestion; }
     public void setCodeQuestion(String codeQuestion) { this.codeQuestion = codeQuestion; }
     public String getValeurReponse() { return valeurReponse; }
