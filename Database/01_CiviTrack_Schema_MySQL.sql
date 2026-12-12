@@ -672,12 +672,33 @@ CREATE TRIGGER bu_zone_verifier_parent
 BEFORE UPDATE ON zone_geographique
 FOR EACH ROW
 BEGIN
-    IF NEW.id_zone_parent IS NOT NULL
-       AND NEW.id_zone_parent = NEW.id_zone THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Une zone ne peut pas etre son propre parent';
+    DECLARE v_parent BIGINT;
+    DECLARE v_steps INT DEFAULT 0;
+    DECLARE v_max_steps INT DEFAULT 0;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_parent = NULL;
+
+    IF NEW.id_zone_parent IS NOT NULL THEN
+        SET v_parent = NEW.id_zone_parent;
+        SELECT COUNT(*) INTO v_max_steps FROM zone_geographique;
+
+        WHILE v_parent IS NOT NULL DO
+            IF v_parent = NEW.id_zone THEN
+                SIGNAL SQLSTATE '45000'
+                    SET MESSAGE_TEXT = 'La hierarchie geographique ne peut pas contenir de cycle';
+            END IF;
+
+            SET v_steps = v_steps + 1;
+            IF v_steps > v_max_steps THEN
+                SIGNAL SQLSTATE '45000'
+                    SET MESSAGE_TEXT = 'Un cycle existe deja dans la hierarchie geographique';
+            END IF;
+
+            SELECT id_zone_parent INTO v_parent
+              FROM zone_geographique
+             WHERE id_zone = v_parent;
+        END WHILE;
     END IF;
-END$$
+END$
 
 CREATE TRIGGER ai_signalement_verifier_original
 AFTER INSERT ON signalement
