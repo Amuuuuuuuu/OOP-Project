@@ -61,9 +61,6 @@ CREATE TABLE zone_geographique (
     CONSTRAINT chk_zone_type CHECK (
         type_zone IN ('GOUVERNORAT', 'DELEGATION', 'MUNICIPALITE', 'QUARTIER')
     ),
-    CONSTRAINT chk_zone_no_self_parent CHECK (
-        id_zone_parent IS NULL OR id_zone_parent <> id_zone
-    ),
     INDEX idx_zone_parent (id_zone_parent)
 ) ENGINE=InnoDB;
 
@@ -249,7 +246,6 @@ CREATE TABLE signalement (
         (
             statut = 'DOUBLON'
             AND id_signalement_original IS NOT NULL
-            AND id_signalement_original <> id_signalement
         )
         OR
         (
@@ -656,6 +652,50 @@ CREATE TABLE notification (
 -- elles sont donc documentées après les objets SQL et non exécutées ici.
 
 DELIMITER $$
+
+CREATE TRIGGER ai_zone_verifier_parent
+AFTER INSERT ON zone_geographique
+FOR EACH ROW
+BEGIN
+    IF NEW.id_zone_parent IS NOT NULL
+       AND NEW.id_zone_parent = NEW.id_zone THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Une zone ne peut pas etre son propre parent';
+    END IF;
+END$
+
+CREATE TRIGGER bu_zone_verifier_parent
+BEFORE UPDATE ON zone_geographique
+FOR EACH ROW
+BEGIN
+    IF NEW.id_zone_parent IS NOT NULL
+       AND NEW.id_zone_parent = NEW.id_zone THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Une zone ne peut pas etre son propre parent';
+    END IF;
+END$
+
+CREATE TRIGGER ai_signalement_verifier_original
+AFTER INSERT ON signalement
+FOR EACH ROW
+BEGIN
+    IF NEW.id_signalement_original IS NOT NULL
+       AND NEW.id_signalement_original = NEW.id_signalement THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Un signalement ne peut pas etre son propre doublon';
+    END IF;
+END$
+
+CREATE TRIGGER bu_signalement_verifier_original
+BEFORE UPDATE ON signalement
+FOR EACH ROW
+BEGIN
+    IF NEW.id_signalement_original IS NOT NULL
+       AND NEW.id_signalement_original = NEW.id_signalement THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Un signalement ne peut pas etre son propre doublon';
+    END IF;
+END$
 
 CREATE TRIGGER bi_agent_verifier_type
 BEFORE INSERT ON agent
