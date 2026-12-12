@@ -102,4 +102,11 @@ COUNT=$("${MYSQL[@]}" civitrack -Nse "SELECT COUNT(*) FROM employe e JOIN agent 
 test "$COUNT" -eq 1 || fail "creer_employe did not create exactly one Agent subtype"
 pass "creer_employe creates a consistent subtype atomically"
 
+# A Citizen may have only one pending Contestation per Signalement.
+"${MYSQL[@]}" civitrack -e "INSERT INTO contestation (id_signalement,id_citoyen,motif) VALUES (900100,900001,'First pending contestation');"
+if "${MYSQL[@]}" civitrack -e "INSERT INTO contestation (id_signalement,id_citoyen,motif) VALUES (900100,900001,'Second pending contestation');" >/dev/null 2>&1; then
+  fail "a second pending Contestation for the same Citizen and Signalement was accepted"
+fi
+pass "only one pending Contestation per Citizen and Signalement"
+
 echo "All CiviTrack MySQL integrity tests passed."
