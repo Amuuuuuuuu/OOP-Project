@@ -1,4 +1,4 @@
-# CiviTrack — Plan de correction UML consolidé V16
+# CiviTrack — Plan de correction UML consolidé V17
 
 Date : 12 décembre 2026
 Base : `main` après PR #3 et nettoyage post-merge
@@ -121,3 +121,21 @@ REV16-06 : la validation des réponses questionnaire était placée avant la rec
 ## 10. État
 
 REV16-01 à REV16-05 : appliqués et validés par Run #48967209588. REV16-06 : appliqué et validé par Run #48967410528 PASS. `main` reste inchangée. PR #4 demeure ouvert et non fusionné.
+
+
+## 11. Revue finale REV17 — corrections appliquées, validation en attente
+
+- REV17-01/02 : idempotence avant validation métier générale et questionnaire; note page 3 harmonisée. L'autorisation du propriétaire/code anonyme reste obligatoire avant restitution d'un résultat existant.
+- REV17-03/04 : cleanup explicite des tentatives fichiers en cas d'échec de validation Zone et d'échec INSERT ReponseQuestionnaire après rollback. Arrêt heartbeat, libération verrou, suppression fichiers puis manifeste seulement si nettoyage confirmé; sinon conservation pour reconciliation.
+- REV17-05 : descriptionTravaux facultative pendant planification/exécution, obligatoire avant TERMINEE; observation facultative.
+- REV17-06 : règle d'agrégation des statuts Signalement selon toutes les Interventions actives : EN_COURS prioritaire; sinon PLANIFIEE/REPORTEE; sinon AFFECTE_AU_SERVICE_COMPETENT si Affectation active. Aucun statut nouveau.
+- REV17-07 : charger une seule DefinitionQuestionnaire pour validation et calcul de priorité suggérée au sein de la demande.
+- REV17-08 : InterventionService ajouté au Class Diagram avec programmation, transitions et synchronisation du statut agrégé.
+- REV17-09 : Control Flow V12 reste centré sur la création, les échecs transactionnels et la reconciliation. Les séquences validation/affectation/intervention/contestation/résolution/notifications restent des extensions documentaires séparées si une couverture détaillée est exigée; aucun workflow n'est artificiellement inséré dans la séquence de création.
+
+## 12. Pré-merge
+
+1. CI sur le commit de correction : checkonly des quatre sources, rendu de dix SVG et upload artifact.
+2. Inspection visuelle des quatre diagrammes et des pages de séquence générées.
+3. Relecture des notes de cycle de vie et de cohérence multi-interventions.
+4. Vérification du PR #4 ouvert, sans merge automatique.
