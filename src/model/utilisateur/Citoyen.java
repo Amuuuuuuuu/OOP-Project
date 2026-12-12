@@ -37,6 +37,7 @@ public class Citoyen extends Utilisateur {
     }
 
     public void setPoints(int points) {
+        if (points < 0) throw new IllegalArgumentException("Les points ne peuvent pas être négatifs.");
         this.points = points;
     }
 
