@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
  * Représente Commentaire, un élément du modèle métier de CiviTrack.
  */
 public class Commentaire {
-    private int id;
+    private long id;
     private String contenu;
     private LocalDateTime dateCreation;
     private LocalDateTime dateModification;
@@ -19,11 +19,11 @@ public class Commentaire {
         this.dateCreation = LocalDateTime.now();
     }
 
-    public int getId() {
+    public long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(long id) {
         this.id = id;
     }
 
