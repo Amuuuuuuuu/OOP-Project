@@ -44,14 +44,6 @@ View -> Controller : creerSignalement(idOperation, donnees + reponsesQuestionnai
 Controller -> Service : creerSignalement(idOperation, donnees + reponsesQuestionnaire, photos, codeSuivi si anonyme)
 activate Service
 
-== Validation ==
-Service -> Service : validerDonnees(donnees)
-break Donnees invalides
-    Service --> Controller : ResultatCreation(erreursValidation)
-    Controller --> View : afficherErreurs(erreursValidation)
-    View --> User : Afficher les erreurs
-end
-
 == Idempotence : cette demande a-t-elle deja ete enregistree ? ==
 Service -> SDAO : trouverParIdOperation(idOperation)
 SDAO -> DB : SELECT Signalement WHERE idOperation = ?
@@ -92,13 +84,23 @@ break Signalement deja cree pour cet idOperation (rejeu)
     end
 end
 
+== Validation des données pour une nouvelle demande ==
+Service -> Service : validerDonnees(donnees)
+break Donnees invalides
+    Service --> Controller : ResultatCreation(erreursValidation)
+    Controller --> View : afficherErreurs(erreursValidation)
+    View --> User : Afficher les erreurs
+end
+
 == Validation du questionnaire pour une nouvelle demande ==
 note over Service, QuestionnaireService
   Le contrôle d'idempotence précède cette validation :
   un rejeu d'une demande déjà enregistrée retourne son résultat existant,
   sans dépendre d'une éventuelle nouvelle version du questionnaire.
 end note
-Service -> QuestionnaireService : validerReponses(reponsesQuestionnaire)
+Service -> QuestionnaireService : chargerDefinitionActive()
+QuestionnaireService --> Service : definitionQuestionnaire
+Service -> QuestionnaireService : validerReponses(reponsesQuestionnaire, definitionQuestionnaire)
 alt Réponses questionnaire valides
     QuestionnaireService --> Service : validation OK
 else Réponses incomplètes, inconnues ou invalides
@@ -216,6 +218,15 @@ else Détermination automatique impossible
     Service -> ZoneService : validerZonePourCoordonnees(zoneChoisie, latitude, longitude)
     ZoneService --> Service : ZoneGeographique validée ou erreur
     break Zone invalide ou non confirmée
+        opt Photos préparées et idTentative créée
+            Service -> PJService : abandonnerTentativeApresEchecValidation(idTentative)
+            PJService -> PJService : Arrêter le heartbeat et libérer le verrou fichier
+            PJService -> Files : Supprimer tmp/idTentative/ puis le manifeste si nettoyage confirmé
+            alt Nettoyage incomplet ou incertain
+                Files --> PJService : Erreur / état incertain
+                PJService -> Files : Conserver le manifeste pour réconciliation
+            end
+        end
         Service --> Controller : ResultatCreation(erreurZone)
         Controller --> View : afficherErreurZone()
         View --> User : Corriger la localisation ou choisir une zone valide
@@ -223,10 +234,12 @@ else Détermination automatique impossible
 end
 
 note over Service, QuestionnaireService
-  Les réponses ont déjà été validées avant l'idempotence et toute connexion transactionnelle.
-  Le service utilise la définition active du questionnaire pour calculer la priorité suggérée.
+  L'idempotence et la validation générale précèdent cette étape.
+  La même définition/version du questionnaire, chargée une seule fois pour cette demande,
+  est utilisée pour valider les réponses et calculer la priorité suggérée.
+  Une modification concurrente de la définition ne change pas le référentiel en cours.
 end note
-Service -> QuestionnaireService : calculerPrioriteSuggeree(reponsesQuestionnaire)
+Service -> QuestionnaireService : calculerPrioriteSuggeree(reponsesQuestionnaire, definitionQuestionnaire)
 QuestionnaireService --> Service : prioriteSuggeree
 
 == Construction du signalement ==
@@ -379,6 +392,15 @@ break Echec INSERT des réponses
     DB --> RDAO : SQLException
     RDAO --> Service : Exception
     ref over Service, Conn : annulerTransaction(echecReponsesQuestionnaire, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
+    opt Photos temporaires préparées
+        Service -> PJService : abandonnerTentativeApresEchecTransaction(idTentative)
+        PJService -> PJService : Arrêter le heartbeat et libérer le verrou fichier
+        PJService -> Files : Supprimer tmp/idTentative/ puis le manifeste si nettoyage confirmé
+        alt Nettoyage incomplet ou incertain
+            Files --> PJService : Erreur / état incertain
+            PJService -> Files : Conserver le manifeste pour réconciliation
+        end
+    end
     Service --> Controller : ResultatCreation(echecQuestionnaire)
     Controller --> View : afficherErreurTechnique()
     View --> User : Création annulée ; aucune réponse ni Signalement partiel n'est conservé.
@@ -569,7 +591,10 @@ end
 deactivate Service
 
 note over Service, Files
-  Invariants métier de création : une ZoneGeographique est déterminée et associée avant INSERT ;
+  Invariants métier de création : idempotence contrôlée avant toute validation métier dépendante du payload ;
+  pour une nouvelle demande, validation générale puis validation questionnaire avant préparation des fichiers ;
+  une seule définition/version du questionnaire est utilisée pour valider et calculer la priorité suggérée.
+  Une ZoneGeographique est déterminée et associée avant INSERT ;
   les réponses questionnaire et leur priorité suggérée sont persistées avec le Signalement ;
   la priorité finale reste non définie jusqu'à la validation par l'Administrateur central ;
   le citoyen lié provient uniquement du contexte authentifié Backend ; la création anonyme
