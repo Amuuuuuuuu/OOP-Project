@@ -96,6 +96,33 @@ if "${MYSQL[@]}" civitrack -e "INSERT INTO zone_geographique (id_zone,id_zone_pa
 fi
 pass "Zone cannot be its own parent"
 
+# The prototype permits exactly one central Administrator.
+# The generated constant key + UNIQUE constraint must reject a second subtype row.
+if "${MYSQL[@]}" civitrack -e "
+  START TRANSACTION;
+  INSERT INTO utilisateur (nom,prenom,email,mot_de_passe)
+    VALUES ('Second','Admin','second-admin-direct@test.invalid','hash');
+  SET @second_admin_id = LAST_INSERT_ID();
+  INSERT INTO employe (id_utilisateur,matricule,fonction,date_recrutement,id_service,type_employe)
+    VALUES (@second_admin_id,'ADM-SECOND-DIRECT','Administrateur','2026-01-01',NULL,'ADMINISTRATEUR');
+  INSERT INTO administrateur (id_employe) VALUES (@second_admin_id);
+  COMMIT;
+" >/dev/null 2>&1; then
+  fail "a second central Administrator was accepted by MySQL"
+fi
+pass "MySQL enforces one central Administrator"
+
+# The controlled provisioning procedure must also reject a second Administrator
+# and roll back its preceding Utilisateur + Employe inserts.
+if "${MYSQL[@]}" civitrack -e "CALL creer_employe('Second','Admin','second-admin-procedure@test.invalid',NULL,'hash','ADM-SECOND-PROC','Administrateur','2026-01-01',NULL,'ADMINISTRATEUR');" >/dev/null 2>&1; then
+  fail "creer_employe accepted a second central Administrator"
+fi
+COUNT="$("${MYSQL[@]}" civitrack -Nse "SELECT COUNT(*) FROM utilisateur WHERE email='second-admin-procedure@test.invalid';")"
+test "$COUNT" -eq 0 || fail "failed Administrator provisioning left an Utilisateur row"
+COUNT="$("${MYSQL[@]}" civitrack -Nse "SELECT COUNT(*) FROM employe WHERE matricule='ADM-SECOND-PROC';")"
+test "$COUNT" -eq 0 || fail "failed Administrator provisioning left an Employe row"
+pass "second Administrator provisioning is rejected and rolled back"
+
 # Procedure must create exactly one subtype and matching discriminator.
 "${MYSQL[@]}" civitrack -e "CALL creer_employe('Proc','Agent','proc-agent@test.invalid',NULL,'hash','PROC-AGT','Agent','2026-01-01',900010,'AGENT');"
 COUNT=$("${MYSQL[@]}" civitrack -Nse "SELECT COUNT(*) FROM employe e JOIN agent a ON a.id_employe=e.id_utilisateur LEFT JOIN administrateur ad ON ad.id_employe=e.id_utilisateur WHERE e.matricule='PROC-AGT' AND e.type_employe='AGENT' AND ad.id_employe IS NULL;")
