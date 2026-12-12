@@ -1,0 +1,14 @@
+{
+    "java.project.sourcePaths": [
+        "src"
+    ],
+    "java.project.outputPath": "bin",
+    "java.project.referencedLibraries": [],
+    "files.exclude": {
+        "**/*.class": true
+    },
+    "code-runner.executorMap": {
+        "java": "cd $workspaceRoot && javac -encoding UTF-8 -d bin -sourcepath src src/model/Main.java && java -cp bin model.Main"
+    },
+    "code-runner.runInTerminal": true
+}

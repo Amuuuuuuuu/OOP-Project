@@ -1,0 +1,20 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Compiler CiviTrack",
+            "type": "shell",
+            "command": "javac -d bin $(find src -name '*.java')",
+            "windows": {
+                "command": "powershell",
+                "args": [
+                    "-NoProfile",
+                    "-Command",
+                    "New-Item -ItemType Directory -Force bin | Out-Null; $files = Get-ChildItem -Recurse src -Filter *.java | ForEach-Object { $_.FullName }; javac -d bin $files"
+                ]
+            },
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": "$javac"
+        }
+    ]
+}
