@@ -35,6 +35,8 @@ jobs:
           java -jar plantuml.jar -version
 
       - name: Diagnose each CiviTrack diagram
+        id: diagnose
+        continue-on-error: true
         run: |
           files=(
             CiviTrack_Architecture_V1.puml
@@ -53,23 +55,34 @@ jobs:
             fi
             echo "::endgroup::"
           done
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
           exit "$failed"
 
-      - name: Render all CiviTrack diagrams
-        if: success()
+      - name: Render diagnostic SVGs, including error diagrams
+        if: always()
         run: |
           mkdir -p plantuml-rendered
-          java -jar plantuml.jar -tsvg -o plantuml-rendered \
+          for file in \
             CiviTrack_Architecture_V1.puml \
             CiviTrack_Diagramme_Classes_V13.puml \
             CiviTrack_Use_Case_Diagramme_General_V12.puml \
-            CiviTrack_Control_Flow_V11.puml
-          test "$(find plantuml-rendered -maxdepth 1 -name '*.svg' | wc -l)" -eq 4
+            CiviTrack_Control_Flow_V11.puml; do
+            echo "::group::Rendering $file"
+            java -jar plantuml.jar -tsvg -o plantuml-rendered "$file" || true
+            echo "::endgroup::"
+          done
+          find plantuml-rendered -maxdepth 1 -type f -print
 
-      - name: Upload SVG renders
+      - name: Upload SVG diagnostic artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: civitrack-plantuml-svg
-          path: plantuml-rendered/*.svg
+          name: civitrack-plantuml-diagnostics
+          path: plantuml-rendered/*
           if-no-files-found: warn
+
+      - name: Enforce successful validation and rendering
+        if: always()
+        run: |
+          test "${{ steps.diagnose.outputs.failed }}" = "0"
+          test "$(find plantuml-rendered -maxdepth 1 -name '*.svg' | wc -l)" -eq 4
