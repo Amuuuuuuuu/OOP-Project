@@ -782,7 +782,7 @@ BEGIN
         RESIGNAL;
     END;
 
-    IF p_type_employe NOT IN ('AGENT', 'ADMINISTRATEUR') THEN
+    IF p_type_employe IS NULL OR p_type_employe NOT IN ('AGENT', 'ADMINISTRATEUR') THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Type Employe invalide';
     END IF;
