@@ -1,0 +1,119 @@
+package model.utilisateur;
+
+import model.enums.*;
+import model.signalement.*;
+
+import java.util.ArrayList;
+
+/**
+ * Représente Citoyen, un élément du modèle métier de CiviTrack.
+ */
+public class Citoyen extends Utilisateur {
+    private String adresse;
+    private int points;
+    private double rayonNotification;
+    private boolean notificationsInApp;
+    private boolean notificationsEmail;
+    private boolean notificationsSMS;
+    private ArrayList<Signalement> signalements = new ArrayList<>();
+    private ArrayList<Confirmation> confirmations = new ArrayList<>();
+    private ArrayList<Contestation> contestations = new ArrayList<>();
+
+    public Citoyen() {
+    }
+
+    public String getAdresse() {
+        return adresse;
+    }
+
+    public void setAdresse(String adresse) {
+        this.adresse = adresse;
+    }
+
+    public int getPoints() {
+        return points;
+    }
+
+    public void setPoints(int points) {
+        this.points = points;
+    }
+
+    public double getRayonNotification() {
+        return rayonNotification;
+    }
+
+    public void setRayonNotification(double rayonNotification) {
+        this.rayonNotification = rayonNotification;
+    }
+
+    public boolean isNotificationsInApp() {
+        return notificationsInApp;
+    }
+
+    public void setNotificationsInApp(boolean notificationsInApp) {
+        this.notificationsInApp = notificationsInApp;
+    }
+
+    public boolean isNotificationsEmail() {
+        return notificationsEmail;
+    }
+
+    public void setNotificationsEmail(boolean notificationsEmail) {
+        this.notificationsEmail = notificationsEmail;
+    }
+
+    public boolean isNotificationsSMS() {
+        return notificationsSMS;
+    }
+
+    public void setNotificationsSMS(boolean notificationsSMS) {
+        this.notificationsSMS = notificationsSMS;
+    }
+
+    public ArrayList<Signalement> getSignalements() {
+        return signalements;
+    }
+
+    public void setSignalements(ArrayList<Signalement> signalements) {
+        this.signalements = signalements;
+    }
+
+    public ArrayList<Confirmation> getConfirmations() {
+        return confirmations;
+    }
+
+    public void setConfirmations(ArrayList<Confirmation> confirmations) {
+        this.confirmations = confirmations;
+    }
+
+    public ArrayList<Contestation> getContestations() {
+        return contestations;
+    }
+
+    public void setContestations(ArrayList<Contestation> contestations) {
+        this.contestations = contestations;
+    }
+
+    // Met à jour les canaux de notification choisis.
+    public void modifierPreferences(boolean inApp, boolean email, boolean sms) {
+        this.notificationsInApp = inApp;
+        this.notificationsEmail = email;
+        this.notificationsSMS = sms;
+    }
+
+    // Modifie le rayon de réception des notifications.
+    public void modifierRayonNotification(double rayon) {
+        this.rayonNotification = rayon;
+    }
+
+    @Override
+    // Exécute cette opération métier de la classe.
+    public boolean accepteCanal(CanalNotification canal) {
+        switch (canal) {
+            case APPLICATION: return notificationsInApp;
+            case EMAIL: return notificationsEmail;
+            case SMS: return notificationsSMS;
+            default: return false;
+        }
+    }
+}
