@@ -1,6 +1,6 @@
 package model.utilisateur;
 
-import model.intervention.*;
+import model.intervention.Intervention;
 import java.util.ArrayList;
 
 /**

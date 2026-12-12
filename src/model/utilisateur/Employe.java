@@ -1,6 +1,6 @@
 package model.utilisateur;
 
-import model.intervention.*;
+import model.intervention.Service;
 import java.time.LocalDate;
 
 /**
