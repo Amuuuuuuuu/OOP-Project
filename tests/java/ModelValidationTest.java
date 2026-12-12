@@ -8,6 +8,8 @@ import model.signalement.Contestation;
 import model.signalement.Signalement;
 import model.utilisateur.Citoyen;
 import model.utilisateur.Administrateur;
+import model.utilisateur.Agent;
+import model.intervention.Service;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -30,6 +32,7 @@ public final class ModelValidationTest {
         testDecimalAndPointConstraints();
         testCitizenNotificationDefaults();
         testSignalementCitizenLink();
+        testAgentRequiresService();
         System.out.println("Java model tests passed: " + assertions + " assertions.");
     }
 
@@ -162,6 +165,16 @@ public final class ModelValidationTest {
         signalement.setCitoyenLie(citoyen);
         check(signalement.getCitoyenLie() == citoyen,
                 "signalement citizen association uses the citoyenLie model role");
+    }
+
+
+    private static void testAgentRequiresService() {
+        Agent agent = new Agent();
+        expect(IllegalArgumentException.class, () -> agent.setService(null),
+                "agent cannot be detached from its required service");
+        Service service = new Service();
+        agent.setService(service);
+        check(agent.getService() == service, "agent can be attached to a service");
     }
 
     private static void check(boolean condition, String message) {
