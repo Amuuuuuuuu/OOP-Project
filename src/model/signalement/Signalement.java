@@ -20,7 +20,7 @@ import java.util.ArrayList;
  * La persistance doit exclusivement enregistrer son empreinte cryptographique.
  */
 public class Signalement implements Validable {
-    private int id;
+    private long id;
     private String idOperation;
     private String reference;
     private transient String codeSuivi;
@@ -55,8 +55,8 @@ public class Signalement implements Validable {
         this.statut = StatutSignalement.EN_ATTENTE_VALIDATION;
     }
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public long getId() { return id; }
+    public void setId(long id) { this.id = id; }
     public String getIdOperation() { return idOperation; }
     public void setIdOperation(String idOperation) { this.idOperation = idOperation; }
     public String getReference() { return reference; }
