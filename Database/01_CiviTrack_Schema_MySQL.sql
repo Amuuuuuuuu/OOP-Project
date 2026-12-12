@@ -81,6 +81,7 @@ CREATE TABLE citoyen (
         FOREIGN KEY (id_utilisateur)
         REFERENCES utilisateur (id_utilisateur)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
+    CONSTRAINT chk_citoyen_points CHECK (points >= 0),
     CONSTRAINT chk_citoyen_rayon CHECK (rayon_notification >= 0)
 ) ENGINE=InnoDB;
 
