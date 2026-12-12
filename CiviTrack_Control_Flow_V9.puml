@@ -60,7 +60,7 @@ break Signalement deja cree pour cet idOperation (rejeu)
       (meme logique que la reconciliation, voir V6_3_Reconciliation).
       Idempotent : sans effet si tout est deja en place.
     end note
-    Service -> Service : Recalculer codeSuivi = CODE(cleCodeSuivi, idOperation) si anonyme (voir note de la section Construction)
+    Service -> Service : Ne pas recalculer codeSuivi depuis idOperation ; appliquer le parcours de recuperation/rotation securise (a specifier)
     Service --> Controller : ResultatCreation(succes, reference existante, codeSuivi si anonyme)
     Controller --> View : afficherConfirmation(resultat)
     View --> User : Afficher la confirmation (aucun doublon cree)
@@ -148,7 +148,7 @@ end
 newpage CiviTrack - Creation d'un signalement (page 3/5 : construction, connexion, INSERT Signalement)
 == Construction du signalement ==
 Service -> Service : Construire Signalement (idOperation, statut EN_ATTENTE_VALIDATION)
-Service -> Service : Generer reference ; codeSuivi = CODE(cleCodeSuivi, idOperation) si anonyme
+Service -> Service : Generer reference ; generer codeSuivi aleatoire par CSPRNG si anonyme
 Service -> Service : empreinteCode = SHA-256(codeSuivi normalise) ; stocker l'empreinte uniquement (si anonyme)
 note right of Service
   SPECIFICATION PROPOSEE V9 (aucune implementation n'existe dans les sources) :
