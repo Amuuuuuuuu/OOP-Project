@@ -61,7 +61,7 @@ Aucun élément tronqué ou erreur de rendu n'a été constaté dans l'inspectio
 - Audit de cohérence métier et transversal : les décisions consignées dans les rapports V11 à V14 restent applicables.
 - Implémentation Java : non commencée, conformément à l'étape actuelle du projet.
 
-Le run cité valide les sources métier avec la disposition gauche-vers-droite et les connecteurs orthogonaux. Les essais de disposition ultérieurs ont été expérimentaux ; la branche est en cours de retour à cette disposition validée et un nouveau run doit confirmer le commit final.
+Le run cité valide les sources métier avec la disposition gauche-vers-droite et les connecteurs orthogonaux. Les essais de disposition ultérieurs ont été expérimentaux ; la branche a été restaurée à cette disposition validée. Un run sur le commit final confirme la compilation et le rendu.
 
 ## 6. Livrables
 
