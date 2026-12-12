@@ -10,6 +10,7 @@ import model.utilisateur.Administrateur;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /** Lightweight regression tests; no external test framework is required. */
@@ -23,6 +24,7 @@ public final class ModelValidationTest {
         testInterventionLifecycle();
         testAffectationClosure();
         testContestationDecision();
+        testDecimalAndPointConstraints();
         System.out.println("Java model tests passed: " + assertions + " assertions.");
     }
 
@@ -98,11 +100,25 @@ public final class ModelValidationTest {
 
     private static void testContestationDecision() {
         Contestation c = new Contestation();
+        expect(IllegalStateException.class, () -> c.accepter("Décision sans admin"), "decision requires administrator");
         c.setAdministrateurDecision(new Administrateur());
         expect(IllegalArgumentException.class, () -> c.accepter(" "), "empty decision rejected");
         c.accepter("Réexamen accepté");
         check(c.estTraitee(), "contestation treated");
         expect(IllegalStateException.class, () -> c.rejeter("Décision différente"), "second decision rejected");
+    }
+
+    private static void testDecimalAndPointConstraints() {
+        Signalement s = new Signalement();
+        s.setLatitude(new BigDecimal("36.800123456"));
+        check(s.getLatitude().compareTo(new BigDecimal("36.8001235")) == 0, "latitude stored at SQL scale 7");
+        expect(IllegalArgumentException.class, () -> s.setLongitude(new BigDecimal("181")), "longitude outside SQL check rejected");
+
+        Citoyen citoyen = new Citoyen();
+        citoyen.setRayonNotification(new BigDecimal("12.345"));
+        check(citoyen.getRayonNotification().compareTo(new BigDecimal("12.35")) == 0, "notification radius stored at SQL scale 2");
+        expect(IllegalArgumentException.class, () -> citoyen.setRayonNotification(new BigDecimal("-1")), "negative radius rejected");
+        expect(IllegalArgumentException.class, () -> citoyen.setPoints(-1), "negative citizen points rejected");
     }
 
     private static void check(boolean condition, String message) {
