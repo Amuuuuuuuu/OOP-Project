@@ -8,7 +8,7 @@ import java.util.ArrayList;
 
 /** Affectation d'un signalement à un service. */
 public class Affectation {
-    private int id;
+    private long id;
     private LocalDateTime dateAffectation = LocalDateTime.now();
     private LocalDateTime dateFin;
     private String commentaire;
@@ -17,8 +17,8 @@ public class Affectation {
     private Administrateur createur;
     private ArrayList<Intervention> interventions = new ArrayList<>();
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public long getId() { return id; }
+    public void setId(long id) { this.id = id; }
     public LocalDateTime getDateAffectation() { return dateAffectation; }
     public void setDateAffectation(LocalDateTime dateAffectation) { this.dateAffectation = dateAffectation; }
     public LocalDateTime getDateFin() { return dateFin; }
