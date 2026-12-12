@@ -3,7 +3,7 @@
 Date : 12 décembre 2026
 Branche : `civitrack-uml-consolidation-v16`
 Base : `main`
-État : corrections appliquées; compilation et rendu PlantUML PASS sur le commit final de la branche.
+État : corrections de revue appliquées; validation PlantUML des derniers changements à confirmer par le run CI déclenché sur ce commit.
 
 ## 1. Sources consolidées
 
@@ -72,7 +72,7 @@ Le workflow a été mis à jour pour :
 - inclure la branche de consolidation;
 - conserver les contrôles `plantuml -checkonly`, export SVG et contrôle du nombre de pages attendues.
 
-Le workflow mis à jour n'a pas encore produit de run pour cette branche. La validation PlantUML des nouvelles sources n'est donc pas déclarée PASS. Elle devra être confirmée par GitHub Actions après intégration du workflow, puis les SVG devront être inspectés visuellement.
+Validation initiale V16 : Run #47 PASS, quatre sources compilées, dix SVG générés et inspectés visuellement. Après les corrections REV16-01 à REV16-05, un nouveau run CI est requis; son résultat sera ajouté après exécution.
 
 ## 8. Points à vérifier pendant le développement
 
@@ -83,10 +83,19 @@ Le workflow mis à jour n'a pas encore produit de run pour cette branche. La val
 - retries et observabilité Email/SMS;
 - performance des statistiques.
 
-## 9. État final de cette révision
+## 9. Revue PR #4 — REV16-01 à REV16-05
 
-- Corrections sources : appliquées sur la branche V16.
+- REV16-01 : harmoniser les états, le numéro du run et l'état du PR dans ce rapport.
+- REV16-02 : synchroniser le plan de correction avec les travaux réellement effectués.
+- REV16-03 : ajouter QuestionnaireService à l'Architecture et au Class Diagram; centraliser validation et calcul de priorité dans ce service.
+- REV16-04 : orienter explicitement l'association réflexive du doublon vers son original et documenter les rôles/multiplicités.
+- REV16-05 : valider complétude, codes de questions et valeurs des réponses avant toute transaction; ne calculer la priorité suggérée qu'après validation.
+
+Les cinq corrections ont été appliquées sur la branche V16. Le nouveau CI et la revue transversale finale restent à confirmer.
+
+## 10. État
+
 - `main` : non modifiée.
-- PR : à ouvrir pour revue.
-- Compilation/rendu des nouvelles versions : PASS (run #46; 10 SVG générés et inspectés visuellement).
+- PR #4 : ouvert pour revue.
+- Validation initiale : Run #47 PASS; validation des derniers changements en attente.
 - Implémentation Java : non commencée.
