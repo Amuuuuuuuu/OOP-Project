@@ -1,5 +1,5 @@
-@startuml CiviTrack_Architecture_V1
-title CiviTrack - Architecture cible (3 couches)
+@startuml CiviTrack_Architecture_V2
+title CiviTrack - Architecture cible (3 couches) - V2
 left to right direction
 skinparam componentStyle rectangle
 skinparam packageStyle rectangle
@@ -15,7 +15,7 @@ package "Poste utilisateur - zone non fiable" {
 package "Serveur applicatif - zone de confiance" {
   component "API Backend Java\nHTTPS / TLS" as API
   component "Authentification\n& Autorisation" as Auth
-  component "Services métier\nSignalementService\nAffectationService\nInterventionService" as Services
+  component "Services métier\nSignalementService\nQuestionnaireService\nAffectationService\nInterventionService\nStatistiquesService\nNotificationService\nZoneGeographiqueService" as Services
   component "DAO / JDBC" as DAO
   component "Gestion des pièces jointes\nManifeste + réconciliation" as FilesService
 }
@@ -36,6 +36,16 @@ Client <--> API : HTTPS / TLS\nAPI REST
 API --> Auth
 API --> Services
 Services --> DAO
+
+note right of Services
+  Responsabilités métier :
+  - InterventionService : programmer, reporter, annuler et terminer les interventions.
+  - StatistiquesService : agréger les données globales et par Service.
+  - NotificationService : créer les notifications et orchestrer les canaux.
+  - ZoneGeographiqueService : déterminer la zone administrative depuis les coordonnées
+    et les limites géographiques; proposer une sélection manuelle validée en secours.
+  Les passerelles Email/SMS assurent le transport, pas la logique métier.
+end note
 DAO --> DB : JDBC prive
 Services --> FilesService
 FilesService --> Files

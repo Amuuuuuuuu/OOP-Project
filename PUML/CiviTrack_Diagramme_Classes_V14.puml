@@ -5,7 +5,7 @@ skinparam packageStyle rectangle
 skinparam linetype ortho
 hide empty members
 
-title CiviTrack - Diagramme de classes consolidé (V13)
+title CiviTrack - Diagramme de classes consolidé (V14)
 
 interface Notifiable {
   +accepteCanal(canal: CanalNotification): boolean
@@ -142,7 +142,8 @@ package "Signalements et interactions" {
   -dateModification: LocalDateTime
   -dateDecision: LocalDateTime [0..1]
   -typeProbleme: TypeProbleme
-  -priorite: Priorite
+  -prioriteSuggeree: Priorite
+  -priorite: Priorite [0..1]
   -statut: StatutSignalement
   -latitude: double
   -longitude: double
@@ -150,11 +151,17 @@ package "Signalements et interactions" {
   -creeAnonymement: boolean
   +modifierDescription(description: String): void
   +changerStatut(statut: StatutSignalement): void
-  +definirPriorite(priorite: Priorite): void
+  +definirPrioriteFinale(priorite: Priorite): void
   +calculerDureeDepuisCreation(): Duration
   +peutEtreValide(): boolean
   +valider(): void
   +rejeter(): void
+ }
+ class ReponseQuestionnaire {
+  -idReponse: int
+  -codeQuestion: String
+  -valeurReponse: String
+  -dateReponse: LocalDateTime
  }
  class HistoriqueStatut {
   -id: int
@@ -204,20 +211,41 @@ package "Signalements et interactions" {
 }
 Signalement ..|> Validable
 
+package "Services métier" {
+ class QuestionnaireService {
+  +chargerDefinitionActive(): DefinitionQuestionnaire
+  +validerReponses(reponses: List<ReponseQuestionnaire>, definition: DefinitionQuestionnaire): List<String> { erreurs }
+  +calculerPrioriteSuggeree(reponses: List<ReponseQuestionnaire>, definition: DefinitionQuestionnaire): Priorite
+ }
+ class DefinitionQuestionnaire <<value object>>
+}
+
 package "Services et interventions" {
+ class InterventionService {
+  +programmerIntervention(affectation: Affectation, date: LocalDateTime, duree: int): Intervention
+  +demarrerIntervention(intervention: Intervention): void
+  +reporterIntervention(intervention: Intervention, nouvelleDate: LocalDateTime): void
+  +annulerIntervention(intervention: Intervention, motif: String): void
+  +terminerIntervention(intervention: Intervention, description: String, observation: String): void
+  -synchroniserStatutSignalement(signalement: Signalement): void
+ }
  class Intervention {
   -id: int
   -dateProgrammation: LocalDateTime
   -dateDebut: LocalDateTime [0..1]
   -dateFin: LocalDateTime [0..1]
+  -dateAnnulation: LocalDateTime [0..1]
+  -motifAnnulation: String [0..1]
   -dureeEstimee: int
   -nomEquipe: String
   -statut: StatutIntervention
-  -descriptionTravaux: String
+  -descriptionTravaux: String [0..1]
   -observation: String [0..1]
   +demarrerIntervention(): void
+  +enregistrerTravaux(description: String, observation: String): void
   +terminerIntervention(): void
-  +modifierProgrammation(date: LocalDateTime): void
+  +reporterIntervention(nouvelleDate: LocalDateTime): void
+  +annulerIntervention(motif: String): void
   +calculerDureeReelle(): Duration
  }
  class Affectation {
@@ -256,6 +284,7 @@ package "Geographie et notifications" {
   -typeZone: TypeZone
   -codePostal: String [0..1]
   -description: String [0..1]
+  -limitesGeographiques: Geometry [0..1]
   +modifierInformations(...): void
   +estSousZoneDe(zone: ZoneGeographique): boolean
   +obtenirZoneParente(): ZoneGeographique
@@ -276,10 +305,15 @@ package "Geographie et notifications" {
  }
 }
 
-' Citoyen : chaque citoyen peut créer plusieurs signalements ; un signalement a 0 ou 1 citoyen lié.
-Citoyen "0..*" -- "0..1" Signalement : createur
-' Chaque élément ci-dessous appartient à exactement un signalement.
-Signalement "1" -- "0..*" HistoriqueStatut
+' Un Citoyen peut être lié à plusieurs Signalements ; chaque Signalement a au plus un Citoyen lié.
+Citoyen "0..1" -- "0..*" Signalement : citoyenLie
+' Un doublon référence au plus un Signalement original ; un original peut avoir plusieurs doublons.
+' L'extremite droite represente le doublon : chaque doublon reference 0..1 original.
+' L'extremite gauche represente l'original : un original peut avoir 0..* doublons.
+Signalement "0..1" <-- "0..*" Signalement : original
+' Chaque élément ci-dessous appartient à exactement un Signalement.
+Signalement "1" -- "1..*" HistoriqueStatut
+Signalement "1" -- "1..*" ReponseQuestionnaire
 Signalement "1" -- "0..*" Commentaire
 Utilisateur "1" -- "0..*" Commentaire : auteur
 Signalement "1" -- "0..*" Confirmation
@@ -314,6 +348,18 @@ Contraintes métier :
 - Une seule Contestation en attente par Citoyen et Signalement ; uniquement après RESOLU.
 - Agent responsable d'une Intervention appartient au Service de l'Affectation au moment de sa création.
 - Chaque Signalement appartient à une ZoneGeographique.
+- Chaque Signalement possède un HistoriqueStatut initial : ancienStatut = null, nouveauStatut = EN_ATTENTE_VALIDATION, date = dateCreation ; acteur = Citoyen authentifié ou null si création anonyme.
+- Les réponses au questionnaire sont conservées et liées au Signalement ; prioriteSuggeree est calculée à partir des réponses, tandis que priorite est la décision finale de l'Administrateur central. QuestionnaireService valide la complétude, les codes de questions et les valeurs selon la définition active du questionnaire, puis calcule la priorité suggérée ; Signalement conserve les résultats, sans porter l'algorithme.
+- Un Signalement au statut DOUBLON référence exactement un Signalement original distinct, qui ne peut lui-même être un doublon ; aucun auto-référencement ni chaîne de doublons. Dans l'association réflexive, le doublon pointe vers 0..1 original et l'original peut être référencé par 0..* doublons.
+- Chaque pièce jointe APRES_INTERVENTION est liée à exactement une Intervention ; une pièce AVANT_INTERVENTION est liée au Signalement.
+- Une Intervention reportée conserve son identité, sa nouvelle date et le statut REPORTEE jusqu'à son démarrage ; elle reste considérée comme une intervention programmée pour le Signalement.
+- Une Intervention au statut PLANIFIEE ou REPORTEE peut être démarrée ; une Intervention ANNULEE ou TERMINEE ne peut pas être redémarrée. Une Intervention annulée est conservée ; une nouvelle programmation après annulation crée une nouvelle Intervention sur la même Affectation.
+- descriptionTravaux est facultative pendant la planification et l'exécution ; elle devient obligatoire lors de la transition vers TERMINEE. observation est facultative. Si une Intervention déjà démarrée est annulée, les travaux partiels réalisés sont consignés avant l'annulation.
+- La synchronisation du statut du Signalement agrège toutes ses Interventions actives : si au moins une est EN_COURS, le Signalement est EN_COURS_INTERVENTION ; sinon, si au moins une est PLANIFIEE ou REPORTEE, il est INTERVENTION_PROGRAMMEE ; sinon, si l'Affectation reste active, il revient à AFFECTE_AU_SERVICE_COMPETENT. Une Intervention terminée ou annulée reste conservée et n'est pas considérée active.
+- Une Affectation n'est créée que si le Service est actif, possède la compétence correspondant au TypeProbleme et couvre la ZoneGeographique du Signalement.
+- Si une Notification référence à la fois un Signalement et une Intervention, l'Affectation de cette Intervention doit appartenir au même Signalement.
+- La hiérarchie ZoneGeographique autorise un parent au maximum et plusieurs enfants ; l'auto-parenté et tout cycle sont interdits.
+- Toute transition de statut est validée selon la transition autorisée et le rôle ; changement de statut et insertion HistoriqueStatut sont atomiques.
 - Chaque Notification a exactement un destinataire ; ses liens vers Signalement et Intervention sont facultatifs.
 - Une Intervention terminée ne rend pas automatiquement le Signalement RESOLU.
 - Seul l'Administrateur central peut passer un Signalement à RESOLU ; contrôle dans la couche Service, pas dans l'entité Signalement.
@@ -326,7 +372,7 @@ Contraintes métier :
 - Transfert : clôturer l'ancienne Affectation puis créer la nouvelle.
 - Référence et code secret vérifiés avant rattachement d un signalement anonyme.
 - Relation Service–Employe : un Employe est rattache a 0..1 Service au niveau generique ; contrainte metier : Agent = exactement 1 Service, Administrateur = 0..1 Service. Un Service peut regrouper 0..* Employes.
-- Transitions autorisees : EN_ATTENTE_VALIDATION -> VALIDE, REJETE ou DOUBLON ; VALIDE -> AFFECTE_AU_SERVICE_COMPETENT ; AFFECTE_AU_SERVICE_COMPETENT -> INTERVENTION_PROGRAMMEE ; INTERVENTION_PROGRAMMEE -> EN_COURS_INTERVENTION ; la fin de l Intervention ne change pas automatiquement le statut du Signalement ; seul l Administrateur decide RESOLU apres examen. Contestation acceptee : RESOLU -> VALIDE, puis nouvelle affectation. Aucun statut REOUVERT.
+- Transitions autorisées agrégées : AFFECTE_AU_SERVICE_COMPETENT -> INTERVENTION_PROGRAMMEE dès qu'une Intervention PLANIFIEE ou REPORTEE existe ; AFFECTE_AU_SERVICE_COMPETENT ou INTERVENTION_PROGRAMMEE -> EN_COURS_INTERVENTION dès qu'au moins une Intervention est EN_COURS ; EN_COURS_INTERVENTION -> INTERVENTION_PROGRAMMEE lorsqu'aucune Intervention n'est EN_COURS mais qu'au moins une est PLANIFIEE ou REPORTEE ; INTERVENTION_PROGRAMMEE ou EN_COURS_INTERVENTION -> AFFECTE_AU_SERVICE_COMPETENT lorsqu'aucune Intervention active ne subsiste et que l'Affectation reste active. La fin d'une Intervention ne change jamais automatiquement le Signalement en RESOLU ; seul l'Administrateur décide RESOLU après examen. Contestation acceptée : RESOLU -> VALIDE, puis nouvelle affectation. Aucun statut REOUVERT.
 - codeSuivi : facultatif ; présent uniquement pour un Signalement créé anonymement. La base ne conserve que SHA-256(code normalise), jamais le code en clair. Pour un Signalement créé avec un compte, l'accès repose sur l'authentification et l'autorisation du propriétaire. Le client conserve et renvoie le meme code avec le meme idOperation pendant les retries. L empreinte seule ne permet pas de restituer le code apres perte cote client ; une rotation exige une verification independante du proprietaire. Ne jamais deriver le code depuis idOperation.
 end note
 
