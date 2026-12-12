@@ -1,7 +1,7 @@
 package model.intervention;
 
-import model.geographie.*;
-import model.utilisateur.*;
+import model.geographie.ZoneGeographique;
+import model.utilisateur.Employe;
 
 import java.util.ArrayList;
 
@@ -104,7 +104,7 @@ public class Service {
         this.zonesCouvertes = zonesCouvertes;
     }
 
-    // Met à jour les informations descriptives de la zone.
+    // Met à jour les informations descriptives du service.
     public void modifierInformations(String nom, String description, String email, String telephone) {
         this.nom = nom;
         this.description = description;
@@ -112,12 +112,10 @@ public class Service {
         this.telephone = telephone;
     }
 
-    // Exécute cette opération métier de la classe.
     public void activerService() {
         this.actif = true;
     }
 
-    // Exécute cette opération métier de la classe.
     public void desactiverService() {
         this.actif = false;
     }

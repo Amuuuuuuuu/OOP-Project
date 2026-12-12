@@ -56,12 +56,30 @@ public class ZoneGeographique {
 
     public ArrayList<ZoneGeographique> getEnfants() { return new ArrayList<>(enfants); }
 
-    /** Remplace les enfants en maintenant la cohérence des relations parentales. */
+    /**
+     * Remplace les enfants après validation complète, afin qu'une entrée
+     * invalide ne laisse pas la hiérarchie partiellement modifiée.
+     */
     public void setEnfants(ArrayList<ZoneGeographique> nouveauxEnfants) {
-        for (ZoneGeographique enfant : new ArrayList<>(enfants)) enfant.setParent(null);
+        if (nouveauxEnfants != null) {
+            for (ZoneGeographique enfant : nouveauxEnfants) {
+                if (enfant == null)
+                    throw new IllegalArgumentException("Un enfant ne peut pas être null.");
+
+                for (ZoneGeographique courant = this; courant != null; courant = courant.parent) {
+                    if (courant == enfant)
+                        throw new IllegalArgumentException("La hiérarchie géographique ne peut pas contenir de cycle.");
+                }
+            }
+        }
+
+        for (ZoneGeographique enfant : new ArrayList<>(enfants)) {
+            enfant.setParent(null);
+        }
+
         if (nouveauxEnfants == null) return;
+
         for (ZoneGeographique enfant : nouveauxEnfants) {
-            if (enfant == null) throw new IllegalArgumentException("Un enfant ne peut pas être null.");
             enfant.setParent(this);
         }
     }

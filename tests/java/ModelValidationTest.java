@@ -1,3 +1,4 @@
+import model.enums.CanalNotification;
 import model.enums.StatutIntervention;
 import model.enums.StatutSignalement;
 import model.geographie.ZoneGeographique;
@@ -7,11 +8,14 @@ import model.signalement.Contestation;
 import model.signalement.Signalement;
 import model.utilisateur.Citoyen;
 import model.utilisateur.Administrateur;
+import model.utilisateur.Agent;
+import model.intervention.Service;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 
 /** Lightweight regression tests; no external test framework is required. */
 public final class ModelValidationTest {
@@ -21,10 +25,14 @@ public final class ModelValidationTest {
         testSignalementTransitions();
         testAnonymousTrackingCodeIsTransient();
         testZoneHierarchyRejectsCycles();
+        testZoneChildrenReplacementIsAtomic();
         testInterventionLifecycle();
         testAffectationClosure();
         testContestationDecision();
         testDecimalAndPointConstraints();
+        testCitizenNotificationDefaults();
+        testSignalementCitizenLink();
+        testAgentRequiresService();
         System.out.println("Java model tests passed: " + assertions + " assertions.");
     }
 
@@ -64,6 +72,24 @@ public final class ModelValidationTest {
         check(c.getParent() == null && !b.getEnfants().contains(c), "detaching child synchronized");
     }
 
+    private static void testZoneChildrenReplacementIsAtomic() {
+        ZoneGeographique parent = new ZoneGeographique();
+        ZoneGeographique existingChild = new ZoneGeographique();
+        ZoneGeographique candidate = new ZoneGeographique();
+        existingChild.setParent(parent);
+
+        ArrayList<ZoneGeographique> invalidChildren = new ArrayList<>();
+        invalidChildren.add(candidate);
+        invalidChildren.add(null);
+
+        expect(IllegalArgumentException.class, () -> parent.setEnfants(invalidChildren),
+                "invalid child list rejected before mutation");
+        check(parent.getEnfants().size() == 1 && parent.getEnfants().contains(existingChild),
+                "existing children preserved after failed replacement");
+        check(existingChild.getParent() == parent && candidate.getParent() == null,
+                "parent links unchanged after failed replacement");
+    }
+
     private static void testInterventionLifecycle() {
         Intervention i = new Intervention();
         expect(IllegalArgumentException.class, () -> i.setDureeEstimee(0), "zero estimated duration rejected");
@@ -77,7 +103,7 @@ public final class ModelValidationTest {
                 "cannot cancel in-progress work without recording partial work");
         i.enregistrerTravaux("Réparation partielle", null);
         i.annulerIntervention("Intervention interrompue");
-        check(i.getStatut() == StatutIntervention.ANNULEE, "in-progress intervention can be cancelled after recording work");
+        check(i.getStatut() == StatutIntervention.ANNULEE, "in-progress intervention can be cancelled after work is recorded");
         expect(IllegalStateException.class, i::demarrerIntervention, "cancelled intervention cannot restart");
 
         Intervention second = new Intervention();
@@ -121,6 +147,34 @@ public final class ModelValidationTest {
         check(citoyen.getRayonNotification().compareTo(new BigDecimal("12.35")) == 0, "notification radius stored at SQL scale 2");
         expect(IllegalArgumentException.class, () -> citoyen.setRayonNotification(new BigDecimal("-1")), "negative radius rejected");
         expect(IllegalArgumentException.class, () -> citoyen.setPoints(-1), "negative citizen points rejected");
+    }
+
+    private static void testCitizenNotificationDefaults() {
+        Citoyen citoyen = new Citoyen();
+        check(citoyen.isNotificationsInApp(), "in-app notifications default to true like SQL");
+        check(!citoyen.isNotificationsEmail(), "email notifications default to false like SQL");
+        check(!citoyen.isNotificationsSMS(), "SMS notifications default to false like SQL");
+        check(!citoyen.accepteCanal(null), "null notification channel is rejected safely");
+        check(citoyen.accepteCanal(CanalNotification.APPLICATION), "in-app channel enabled by default");
+    }
+
+
+    private static void testSignalementCitizenLink() {
+        Signalement signalement = new Signalement();
+        Citoyen citoyen = new Citoyen();
+        signalement.setCitoyenLie(citoyen);
+        check(signalement.getCitoyenLie() == citoyen,
+                "signalement citizen association uses the citoyenLie model role");
+    }
+
+
+    private static void testAgentRequiresService() {
+        Agent agent = new Agent();
+        expect(IllegalArgumentException.class, () -> agent.setService(null),
+                "agent cannot be detached from its required service");
+        Service service = new Service();
+        agent.setService(service);
+        check(agent.getService() == service, "agent can be attached to a service");
     }
 
     private static void check(boolean condition, String message) {

@@ -1,6 +1,7 @@
 package model.utilisateur;
 
-import model.intervention.*;
+import model.intervention.Intervention;
+import model.intervention.Service;
 import java.util.ArrayList;
 
 /**
@@ -10,6 +11,17 @@ public class Agent extends Employe {
     private ArrayList<Intervention> interventions = new ArrayList<>();
 
     public Agent() {
+    }
+
+    /**
+     * Un Agent doit toujours être rattaché à un Service, conformément
+     * à la contrainte métier et à la contrainte SQL.
+     */
+    @Override
+    public void setService(Service service) {
+        if (service == null)
+            throw new IllegalArgumentException("Un agent doit être rattaché à un service.");
+        super.setService(service);
     }
 
     public ArrayList<Intervention> getInterventions() {

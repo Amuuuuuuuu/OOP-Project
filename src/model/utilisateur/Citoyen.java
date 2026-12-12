@@ -1,7 +1,9 @@
 package model.utilisateur;
 
-import model.enums.*;
-import model.signalement.*;
+import model.enums.CanalNotification;
+import model.signalement.Confirmation;
+import model.signalement.Contestation;
+import model.signalement.Signalement;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -14,7 +16,7 @@ public class Citoyen extends Utilisateur {
     private String adresse;
     private int points;
     private BigDecimal rayonNotification = BigDecimal.ZERO.setScale(2);
-    private boolean notificationsInApp;
+    private boolean notificationsInApp = true;
     private boolean notificationsEmail;
     private boolean notificationsSMS;
     private ArrayList<Signalement> signalements = new ArrayList<>();
@@ -125,8 +127,9 @@ public class Citoyen extends Utilisateur {
     }
 
     @Override
-    // Exécute cette opération métier de la classe.
     public boolean accepteCanal(CanalNotification canal) {
+        if (canal == null) return false;
+
         switch (canal) {
             case APPLICATION: return notificationsInApp;
             case EMAIL: return notificationsEmail;
