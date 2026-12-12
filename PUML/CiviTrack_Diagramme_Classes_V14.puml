@@ -213,7 +213,7 @@ Signalement ..|> Validable
 
 package "Services métier" {
  class QuestionnaireService {
-  +validerReponses(reponses: List<ReponseQuestionnaire>): ResultatValidation
+  +validerReponses(reponses: List<ReponseQuestionnaire>): List<String> { erreurs }
   +calculerPrioriteSuggeree(reponses: List<ReponseQuestionnaire>): Priorite
  }
 }
