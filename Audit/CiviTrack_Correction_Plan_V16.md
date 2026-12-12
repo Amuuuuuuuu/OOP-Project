@@ -93,6 +93,24 @@ Le Control Flow de création reste centré sur la création, l'annulation transa
 6. Mise à jour du rapport d'audit avec les résultats réellement obtenus.
 7. PR vers main; aucun merge automatique.
 
-## 7. État
+## 7. Corrections de revue REV16-01 à REV16-05
 
-Ce document est le plan consolidé. Les corrections ont été appliquées sur cette branche aux quatre sources canoniques. La compilation/rendu des versions corrigées reste à exécuter et à documenter; aucune réussite n'est présumée.
+- REV16-01 : rapport d'audit harmonisé avec Run #47 et l'état ouvert du PR #4; un nouveau run sera inscrit après validation des derniers changements.
+- REV16-02 : plan de correction synchronisé avec les corrections réellement appliquées et les validations restantes.
+- REV16-03 : QuestionnaireService ajouté à l'Architecture et au Class Diagram. La classe Signalement conserve prioriteSuggeree mais ne porte plus l'algorithme; QuestionnaireService valide les réponses et calcule la suggestion.
+- REV16-04 : association réflexive orientée explicitement du doublon vers son original; multiplicités documentées : 0..1 original par doublon et 0..* doublons par original.
+- REV16-05 : validation des réponses (complétude, codeQuestion reconnu et valeur autorisée selon la définition active) placée avant idempotence et toute transaction. Le calcul de priorité intervient après cette validation.
+
+## 8. Validation requise avant merge
+
+1. Relecture des cinq corrections REV16.
+2. `plantuml -checkonly` sur les quatre sources et toutes les pages du Control Flow.
+3. Export et inspection visuelle des SVG.
+4. Vérification des rôles et multiplicités de l'association réflexive.
+5. Vérification que QuestionnaireService est cohérent dans Architecture, Class Diagram et Control Flow.
+6. Mise à jour du rapport avec le résultat réel du dernier run.
+7. Revue finale du PR #4; aucun merge automatique.
+
+## 9. État
+
+Les corrections REV16-01 à REV16-05 sont appliquées sur la branche. `main` reste inchangée. La validation CI des derniers changements et la revue finale restent en attente.
