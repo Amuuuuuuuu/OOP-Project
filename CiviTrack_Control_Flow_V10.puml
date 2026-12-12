@@ -61,7 +61,7 @@ break Signalement deja cree pour cet idOperation (rejeu)
       Idempotent : sans effet si tout est deja en place.
     end note
     alt Signalement anonyme
-        Service -> Service : Verifier SHA-256(codeSuivi fourni) contre empreinte stockee
+        Service -> Service : Verifier SHA-256(codeSuivi fourni) en temps constant contre empreinte stockee
         alt Code correspondant
             Service -> PJService : completerPromotionSiNecessaire(idOperation)
             Service --> Controller : ResultatCreation(succes, reference existante)
