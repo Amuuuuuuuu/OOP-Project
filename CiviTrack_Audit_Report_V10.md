@@ -55,8 +55,9 @@ Les sources V8 et V9 sont conservées. La branche main n'a pas été modifiée.
 ## 4. Vérifications effectuées
 
 - Vérification des trois sources V10 et de leurs identifiants.
-- Contrôle statique des blocs @startuml/@enduml et du nombre de fragments combinés du Control Flow.
-- Contrôle ciblé : absence de HMAC dérivé de idOperation, absence de retour du code en clair lors d'un rejeu, UC04 → UC08 include, multiplicité Service–Employe corrigée et absence de break dans V6_3.
+- Diagramme de classes : 17 classes, 2 interfaces et 11 énumérations détectées dans la source.
+- Control Flow : 3 blocs @startuml et 3 blocs @enduml ; fragments combinés équilibrés séparément pour V6_1 (50), V6_2 (5) et V6_3 (17). V6_3 ne contient plus de fragment break.
+- Contrôle ciblé : absence de HMAC dérivé de idOperation, absence de retour du code en clair lors d'un rejeu, UC04 → UC08 include, multiplicité Service–Employe corrigée et vérification en temps constant du code.
 - Les originaux V8/V9 et main n'ont pas été modifiés.
 
 ## 5. Vérifications non effectuées
