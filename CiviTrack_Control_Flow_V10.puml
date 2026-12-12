@@ -434,14 +434,18 @@ else COMMIT en erreur ou resultat incertain
         Service -> Conn : abort() : connexion invalidee, jamais remise au pool
         Service -> Service : Journaliser l'echec du rollback (empreinte SHA-256 d'idOperation) ; ne masque pas l'exception du COMMIT
     end
-    Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu et connexion non abortee
-    alt RELEASE_LOCK confirme
+    alt Connexion deja abortee
+        Service -> Service : Attendre la fermeture effective de la session MySQL ; ne pas reutiliser la connexion
+    else Connexion encore utilisable
+        Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu
+        alt RELEASE_LOCK confirme
         Conn --> Service : 1
         Service -> Conn : close()
     else RELEASE_LOCK en erreur ou resultat inconnu
         Conn --> Service : SQLException / NULL
         Service -> Conn : abort() / invalider la connexion ; ne jamais la rendre au pool
         Service -> Log : ERREUR ; fermeture de session necessaire pour liberer le verrou
+        end
     end
     note right of Service
       Ne pas supprimer les fichiers finaux a l'aveugle :
@@ -520,8 +524,11 @@ else rollback en erreur (connexion coupee, timeout, etat inconnu)
     end
 end
 
-Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu et connexion non abortee
-alt RELEASE_LOCK confirme
+alt Connexion deja abortee
+    Service -> Service : Attendre la fermeture effective de la session MySQL ; ne pas reutiliser la connexion
+else Connexion encore utilisable
+    Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu
+    alt RELEASE_LOCK confirme
     Conn --> Service : 1
     Service -> Conn : close()
     alt close confirme
@@ -535,6 +542,7 @@ else RELEASE_LOCK en erreur ou resultat inconnu
     Conn --> Service : SQLException / NULL
     Service -> Conn : abort() / invalider ; ne pas remettre au pool
     Service -> Log : ERREUR ; fermeture de session necessaire pour liberer le verrou
+    end
 end
 
 note over Service
@@ -645,7 +653,13 @@ loop Pour chaque manifeste
                                 end
                             else Chemins en base differents et ne referencent aucun fichier de cette tentative
                                 Recon -> Files : Supprimer uniquement les fichiers propres a cette tentative
-                                Recon -> Files : Supprimer manifeste apres nettoyage confirme
+                                alt Nettoyage confirme
+                                    Files --> Recon : Nettoyage confirme
+                                    Recon -> Files : Supprimer manifeste
+                                else Nettoyage partiel ou incertain
+                                    Files --> Recon : Erreur
+                                    Recon -> Log : Conserver manifeste et retenter ; aucun autre fichier supprime
+                                end
                             else Correspondance ambigue ou incoherente
                                 Recon -> Log : ALERTE ; aucune suppression automatique
                                 Recon -> Recon : Conserver fichiers et manifeste pour intervention
