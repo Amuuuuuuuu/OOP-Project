@@ -3,6 +3,8 @@ package model.utilisateur;
 import model.enums.*;
 import model.signalement.*;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 
 /**
@@ -11,7 +13,7 @@ import java.util.ArrayList;
 public class Citoyen extends Utilisateur {
     private String adresse;
     private int points;
-    private double rayonNotification;
+    private BigDecimal rayonNotification;
     private boolean notificationsInApp;
     private boolean notificationsEmail;
     private boolean notificationsSMS;
@@ -38,12 +40,23 @@ public class Citoyen extends Utilisateur {
         this.points = points;
     }
 
-    public double getRayonNotification() {
+    public BigDecimal getRayonNotification() {
         return rayonNotification;
     }
 
+    public void setRayonNotification(BigDecimal rayonNotification) {
+        if (rayonNotification == null || rayonNotification.signum() < 0)
+            throw new IllegalArgumentException("Le rayon de notification doit être positif ou nul.");
+        BigDecimal value = rayonNotification.setScale(2, RoundingMode.HALF_UP);
+        if (value.precision() > 8)
+            throw new IllegalArgumentException("Le rayon dépasse la précision DECIMAL(8,2).");
+        this.rayonNotification = value;
+    }
+
     public void setRayonNotification(double rayonNotification) {
-        this.rayonNotification = rayonNotification;
+        if (!Double.isFinite(rayonNotification))
+            throw new IllegalArgumentException("Le rayon de notification doit être fini.");
+        setRayonNotification(BigDecimal.valueOf(rayonNotification));
     }
 
     public boolean isNotificationsInApp() {
@@ -103,7 +116,11 @@ public class Citoyen extends Utilisateur {
 
     // Modifie le rayon de réception des notifications.
     public void modifierRayonNotification(double rayon) {
-        this.rayonNotification = rayon;
+        setRayonNotification(rayon);
+    }
+
+    public void modifierRayonNotification(BigDecimal rayon) {
+        setRayonNotification(rayon);
     }
 
     @Override
