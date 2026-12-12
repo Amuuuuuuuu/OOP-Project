@@ -151,7 +151,6 @@ package "Signalements et interactions" {
   -creeAnonymement: boolean
   +modifierDescription(description: String): void
   +changerStatut(statut: StatutSignalement): void
-  +calculerPrioriteSuggeree(): Priorite
   +definirPrioriteFinale(priorite: Priorite): void
   +calculerDureeDepuisCreation(): Duration
   +peutEtreValide(): boolean
@@ -211,6 +210,13 @@ package "Signalements et interactions" {
  }
 }
 Signalement ..|> Validable
+
+package "Services métier" {
+ class QuestionnaireService {
+  +validerReponses(reponses: List<ReponseQuestionnaire>): ResultatValidation
+  +calculerPrioriteSuggeree(reponses: List<ReponseQuestionnaire>): Priorite
+ }
+}
 
 package "Services et interventions" {
  class Intervention {
@@ -292,7 +298,9 @@ package "Geographie et notifications" {
 ' Un Citoyen peut être lié à plusieurs Signalements ; chaque Signalement a au plus un Citoyen lié.
 Citoyen "0..1" -- "0..*" Signalement : citoyenLie
 ' Un doublon référence au plus un Signalement original ; un original peut avoir plusieurs doublons.
-Signalement "0..1" -- "0..*" Signalement : original / doublons
+' L'extremite droite represente le doublon : chaque doublon reference 0..1 original.
+' L'extremite gauche represente l'original : un original peut avoir 0..* doublons.
+Signalement "0..1" <-- "0..*" Signalement : original
 ' Chaque élément ci-dessous appartient à exactement un Signalement.
 Signalement "1" -- "1..*" HistoriqueStatut
 Signalement "1" -- "1..*" ReponseQuestionnaire
@@ -331,8 +339,8 @@ Contraintes métier :
 - Agent responsable d'une Intervention appartient au Service de l'Affectation au moment de sa création.
 - Chaque Signalement appartient à une ZoneGeographique.
 - Chaque Signalement possède un HistoriqueStatut initial : ancienStatut = null, nouveauStatut = EN_ATTENTE_VALIDATION, date = dateCreation ; acteur = Citoyen authentifié ou null si création anonyme.
-- Les réponses au questionnaire sont conservées et liées au Signalement ; prioriteSuggeree est calculée à partir des réponses, tandis que priorite est la décision finale de l'Administrateur central.
-- Un Signalement au statut DOUBLON référence exactement un Signalement original distinct, qui ne peut lui-même être un doublon ; aucun auto-référencement ni chaîne de doublons.
+- Les réponses au questionnaire sont conservées et liées au Signalement ; prioriteSuggeree est calculée à partir des réponses, tandis que priorite est la décision finale de l'Administrateur central. QuestionnaireService valide la complétude, les codes de questions et les valeurs selon la définition active du questionnaire, puis calcule la priorité suggérée ; Signalement conserve les résultats, sans porter l'algorithme.
+- Un Signalement au statut DOUBLON référence exactement un Signalement original distinct, qui ne peut lui-même être un doublon ; aucun auto-référencement ni chaîne de doublons. Dans l'association réflexive, le doublon pointe vers 0..1 original et l'original peut être référencé par 0..* doublons.
 - Chaque pièce jointe APRES_INTERVENTION est liée à exactement une Intervention ; une pièce AVANT_INTERVENTION est liée au Signalement.
 - Une Intervention reportée conserve son identité, sa nouvelle date et le statut REPORTEE jusqu'à son démarrage ; elle reste considérée comme une intervention programmée pour le Signalement.
 - Une Intervention au statut PLANIFIEE ou REPORTEE peut être démarrée ; une Intervention ANNULEE ou TERMINEE ne peut pas être redémarrée. Une Intervention annulée est conservée ; une nouvelle programmation après annulation crée une nouvelle Intervention sur la même Affectation.
