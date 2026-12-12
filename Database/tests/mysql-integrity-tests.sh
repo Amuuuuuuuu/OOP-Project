@@ -180,4 +180,11 @@ if "${MYSQL[@]}" civitrack -e "UPDATE employe SET type_employe='ADMINISTRATEUR' 
 fi
 pass "Employe discriminator is immutable"
 
+# A Citizen may have only one pending Contestation per Signalement.
+"${MYSQL[@]}" civitrack -e "INSERT INTO contestation (id_signalement,id_citoyen,motif) VALUES (900100,900001,'First pending contestation');"
+if "${MYSQL[@]}" civitrack -e "INSERT INTO contestation (id_signalement,id_citoyen,motif) VALUES (900100,900001,'Second pending contestation');" >/dev/null 2>&1; then
+  fail "a second pending Contestation for the same Citizen and Signalement was accepted"
+fi
+pass "only one pending Contestation per Citizen and Signalement"
+
 echo "All CiviTrack MySQL integrity tests passed."
