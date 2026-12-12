@@ -1,5 +1,5 @@
 @startuml CiviTrack_V6_1_Principal
-title CiviTrack - Creation d'un signalement (revision V10) - Sequence principale (page 1/5 : formulaire, validation, idempotence)
+title CiviTrack - Creation d'un signalement (revision V11) - Sequence principale (page 1/5 : formulaire, validation, idempotence)
 hide footbox
 autonumber
 
@@ -15,6 +15,13 @@ database "MySQL" as DB
 participant "SignalementDAO" as SDAO
 participant "HistoriqueStatutDAO" as HDAO
 participant "PieceJointeDAO" as PJDAO
+
+note over View, Service
+  Vue logique de sequence : les appels Controller -> Service representent
+  des requetes HTTPS via l API Backend de l architecture cible.
+  Les Services metier, DAO/JDBC et la gestion des fichiers s executent cote serveur.
+  Les details HTTP (DTO, codes de reponse, serialisation) sont abstraits ici.
+end note
 
 == Ouverture du formulaire ==
 User -> View : Ouvrir le formulaire
