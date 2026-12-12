@@ -44,6 +44,10 @@ public class Contestation {
     public void setAdministrateurDecision(Administrateur administrateurDecision) {
         if (statutContestation != StatutContestation.EN_ATTENTE && administrateurDecision == null)
             throw new IllegalArgumentException("L'administrateur décisionnaire est obligatoire après traitement.");
+        if (statutContestation != StatutContestation.EN_ATTENTE
+                && this.administrateurDecision != null
+                && this.administrateurDecision != administrateurDecision)
+            throw new IllegalStateException("L'administrateur décisionnaire ne peut plus être modifié.");
         this.administrateurDecision = administrateurDecision;
     }
 
