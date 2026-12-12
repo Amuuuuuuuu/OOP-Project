@@ -23,6 +23,7 @@ public final class ModelValidationTest {
 
     public static void main(String[] args) throws Exception {
         testSignalementTransitions();
+        testSignalementDuplicateConsistency();
         testAnonymousTrackingCodeIsTransient();
         testZoneHierarchyRejectsCycles();
         testZoneChildrenReplacementIsAtomic();
@@ -47,6 +48,28 @@ public final class ModelValidationTest {
         s.changerStatut(StatutSignalement.RESOLU);
         s.changerStatut(StatutSignalement.VALIDE);
         check(s.getStatut() == StatutSignalement.VALIDE, "accepted contestation revalidates report");
+    }
+
+    private static void testSignalementDuplicateConsistency() {
+        Signalement duplicate = new Signalement();
+        expect(IllegalStateException.class,
+                () -> duplicate.changerStatut(StatutSignalement.DOUBLON),
+                "a report cannot become a duplicate without an original");
+
+        Signalement original = new Signalement();
+        duplicate.marquerCommeDoublon(original);
+        check(duplicate.getStatut() == StatutSignalement.DOUBLON,
+                "marking a duplicate updates its status");
+        check(duplicate.getSignalementOriginal() == original,
+                "marking a duplicate associates its original atomically");
+
+        Signalement secondDuplicate = new Signalement();
+        expect(IllegalArgumentException.class,
+                () -> secondDuplicate.marquerCommeDoublon(duplicate),
+                "a duplicate cannot be used as another duplicate's original");
+        check(secondDuplicate.getStatut() == StatutSignalement.EN_ATTENTE_VALIDATION
+                        && secondDuplicate.getSignalementOriginal() == null,
+                "failed duplicate operation leaves the report unchanged");
     }
 
     private static void testAnonymousTrackingCodeIsTransient() throws Exception {

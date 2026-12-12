@@ -151,6 +151,7 @@ package "Signalements et interactions" {
   -creeAnonymement: boolean
   +modifierDescription(description: String): void
   +changerStatut(statut: StatutSignalement): void
+  +marquerCommeDoublon(original: Signalement): void
   +definirPrioriteFinale(priorite: Priorite): void
   +calculerDureeDepuisCreation(): Duration
   +peutEtreValide(): boolean
