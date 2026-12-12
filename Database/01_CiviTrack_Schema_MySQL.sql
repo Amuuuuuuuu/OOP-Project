@@ -698,7 +698,7 @@ BEGIN
              WHERE id_zone = v_parent;
         END WHILE;
     END IF;
-END$
+END$$
 
 CREATE TRIGGER ai_signalement_verifier_original
 AFTER INSERT ON signalement
@@ -722,7 +722,7 @@ BEGIN
                 SET MESSAGE_TEXT = 'Un doublon ne peut pas etre l original d un autre doublon';
         END IF;
     END IF;
-END$
+END$$
 
 CREATE TRIGGER bu_signalement_verifier_original
 BEFORE UPDATE ON signalement
@@ -756,7 +756,7 @@ BEGIN
                 SET MESSAGE_TEXT = 'Un original deja reference ne peut pas devenir un doublon';
         END IF;
     END IF;
-END$
+END$$
 
 CREATE TRIGGER bi_agent_verifier_type
 BEFORE INSERT ON agent
