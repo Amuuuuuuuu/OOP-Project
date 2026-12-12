@@ -91,12 +91,13 @@ Validation V16 après corrections REV16-01 à REV16-05 : Run #48967209588 PASS s
 - REV16-04 : orienter explicitement l'association réflexive du doublon vers son original et documenter les rôles/multiplicités.
 - REV16-05 : valider complétude, codes de questions et valeurs des réponses avant toute transaction; ne calculer la priorité suggérée qu'après validation.
 
-Les cinq corrections REV16-01 à REV16-05 ont été appliquées et leur CI passe. La seconde revue a toutefois identifié REV16-06 : la validation du questionnaire précédait le contrôle d'idempotence. Elle est déplacée après le contrôle afin qu'un rejeu valide retourne son enregistrement existant même si la définition active du questionnaire a changé. Un nouveau CI est requis après cette correction.
+Les cinq corrections REV16-01 à REV16-05 ont été appliquées et leur CI passe. La seconde revue a identifié REV16-06 : la validation du questionnaire précédait le contrôle d'idempotence. Elle a été déplacée après ce contrôle afin qu'un rejeu retourne son enregistrement existant même si la définition active du questionnaire a changé. Le dernier CI Run #48967410528 passe sur le commit `cf68d3b7de5e8b7b991bdce9992f75d2e15c82d7`.
 
 ## 10. État
 
 - `main` : non modifiée.
 - PR #4 : ouvert pour revue.
 - Validation des corrections REV16-01 à REV16-05 : Run #48967209588 PASS.
-- REV16-06 : correction du séquencement appliquée; nouveau CI en attente.
+- REV16-06 : correction appliquée et validée par Run #48967410528 PASS.
+- Dernier artifact : dix SVG générés; quatre diagrammes/séquences sources compilés, sans erreur de rendu détectée.
 - Implémentation Java : non commencée.
