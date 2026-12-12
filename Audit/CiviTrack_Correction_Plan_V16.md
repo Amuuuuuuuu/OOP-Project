@@ -101,7 +101,13 @@ Le Control Flow de création reste centré sur la création, l'annulation transa
 - REV16-04 : association réflexive orientée explicitement du doublon vers son original; multiplicités documentées : 0..1 original par doublon et 0..* doublons par original.
 - REV16-05 : validation des réponses (complétude, codeQuestion reconnu et valeur autorisée selon la définition active) placée avant idempotence et toute transaction. Le calcul de priorité intervient après cette validation.
 
-## 8. Validation requise avant merge
+## 8. Seconde revue — REV16-06
+
+Le Run #48967209588 valide les corrections REV16-01 à REV16-05 et génère dix SVG. L'inspection confirme que les diagrammes sont rendus sans troncature observée; le Class Diagram et le Use Case restent denses à l'échelle globale.
+
+REV16-06 : la validation des réponses questionnaire était placée avant la recherche par `idOperation`. En cas de rejeu d'une demande déjà enregistrée, une nouvelle version du questionnaire pouvait alors faire échouer la validation avant que le système ne retrouve le résultat existant. La validation a été déplacée après le contrôle d'idempotence et reste avant la préparation des fichiers et toute transaction de création.
+
+## 9. Validation requise avant merge
 
 1. Relecture des cinq corrections REV16.
 2. `plantuml -checkonly` sur les quatre sources et toutes les pages du Control Flow.
@@ -110,7 +116,8 @@ Le Control Flow de création reste centré sur la création, l'annulation transa
 5. Vérification que QuestionnaireService est cohérent dans Architecture, Class Diagram et Control Flow.
 6. Mise à jour du rapport avec le résultat réel du dernier run.
 7. Revue finale du PR #4; aucun merge automatique.
+8. Vérifier que le rejeu idempotent court-circuite la validation liée à la version courante du questionnaire.
 
-## 9. État
+## 10. État
 
-Les corrections REV16-01 à REV16-05 sont appliquées sur la branche. `main` reste inchangée. La validation CI des derniers changements et la revue finale restent en attente.
+REV16-01 à REV16-05 : appliqués et validés par Run #48967209588. REV16-06 : correction appliquée; nouveau CI et revue finale encore requis. `main` reste inchangée.
