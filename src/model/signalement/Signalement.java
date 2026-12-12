@@ -9,6 +9,8 @@ import model.notification.Notification;
 import model.utilisateur.Citoyen;
 import model.interfaces.Validable;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -33,8 +35,8 @@ public class Signalement implements Validable {
     private Priorite prioriteSuggeree;
     private Priorite priorite;
     private StatutSignalement statut;
-    private double latitude;
-    private double longitude;
+    private BigDecimal latitude;
+    private BigDecimal longitude;
     private String adresse;
     private boolean creeAnonymement;
     private Citoyen createur;
@@ -99,18 +101,24 @@ public class Signalement implements Validable {
         this.statut = statut;
     }
 
-    public double getLatitude() { return latitude; }
-    public void setLatitude(double latitude) {
-        if (!Double.isFinite(latitude) || latitude < -90 || latitude > 90)
+    public BigDecimal getLatitude() { return latitude; }
+    public void setLatitude(BigDecimal latitude) {
+        if (latitude == null) throw new IllegalArgumentException("Latitude obligatoire.");
+        BigDecimal value = latitude.setScale(7, RoundingMode.HALF_UP);
+        if (value.compareTo(BigDecimal.valueOf(-90)) < 0 || value.compareTo(BigDecimal.valueOf(90)) > 0)
             throw new IllegalArgumentException("Latitude invalide.");
-        this.latitude = latitude;
+        this.latitude = value;
     }
-    public double getLongitude() { return longitude; }
-    public void setLongitude(double longitude) {
-        if (!Double.isFinite(longitude) || longitude < -180 || longitude > 180)
+    public void setLatitude(double latitude) { setLatitude(BigDecimal.valueOf(latitude)); }
+    public BigDecimal getLongitude() { return longitude; }
+    public void setLongitude(BigDecimal longitude) {
+        if (longitude == null) throw new IllegalArgumentException("Longitude obligatoire.");
+        BigDecimal value = longitude.setScale(7, RoundingMode.HALF_UP);
+        if (value.compareTo(BigDecimal.valueOf(-180)) < 0 || value.compareTo(BigDecimal.valueOf(180)) > 0)
             throw new IllegalArgumentException("Longitude invalide.");
-        this.longitude = longitude;
+        this.longitude = value;
     }
+    public void setLongitude(double longitude) { setLongitude(BigDecimal.valueOf(longitude)); }
     public String getAdresse() { return adresse; }
     public void setAdresse(String adresse) { this.adresse = adresse; }
     public boolean isCreeAnonymement() { return creeAnonymement; }
