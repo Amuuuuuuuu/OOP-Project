@@ -1,0 +1,58 @@
+name: CiviTrack PlantUML validation
+
+on:
+  push:
+    branches:
+      - civitrack-architecture-audit-v11
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y graphviz
+
+      - name: Download PlantUML
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/plantuml/plantuml/releases/latest/download/plantuml.jar \
+            --output plantuml.jar
+          java -jar plantuml.jar -version
+
+      - name: Compile all CiviTrack diagrams
+        run: |
+          mkdir -p plantuml-rendered
+          java -jar plantuml.jar -checkonly \
+            CiviTrack_Architecture_V1.puml \
+            CiviTrack_Diagramme_Classes_V13.puml \
+            CiviTrack_Use_Case_Diagramme_General_V12.puml \
+            CiviTrack_Control_Flow_V11.puml
+          java -jar plantuml.jar -tsvg -o plantuml-rendered \
+            CiviTrack_Architecture_V1.puml \
+            CiviTrack_Diagramme_Classes_V13.puml \
+            CiviTrack_Use_Case_Diagramme_General_V12.puml \
+            CiviTrack_Control_Flow_V11.puml
+          test "$(find plantuml-rendered -maxdepth 1 -name '*.svg' | wc -l)" -eq 4
+
+      - name: Upload SVG renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: civitrack-plantuml-svg
+          path: plantuml-rendered/*.svg
+          if-no-files-found: warn
