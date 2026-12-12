@@ -96,11 +96,11 @@ package "Utilisateurs" {
   -prenom: String
   -email: String {unique}
   -telephone: String
-  -motDePasse: String {hash}
+  -motDePasseHash: String {hash}
   -dateCreation: LocalDateTime
   -actif: boolean
   +modifierProfil(...): void
-  +changerMotDePasse(...): void
+  +changerMotDePasseHache(nouvelleEmpreinte: String): void
   +activerCompte(): void
   +desactiverCompte(): void
   +accepteCanal(canal: CanalNotification): boolean
@@ -135,7 +135,7 @@ package "Signalements et interactions" {
   -id: long
   -idOperation: UUID {unique}
   -reference: String {unique}
-  -codeSuivi: String [0..1] {empreinte SHA-256, uniquement si création anonyme}
+  -codeSuivi: String [0..1] {secret temporaire en mémoire, jamais persisté en clair}
   -titre: String
   -description: String
   -dateCreation: LocalDateTime
@@ -193,7 +193,6 @@ package "Signalements et interactions" {
   -statutContestation: StatutContestation
   -decisionAdmin: String [0..1]
   -dateDecision: LocalDateTime [0..1]
-  -administrateurDecision: Administrateur [0..1]
   +estEnAttente(): boolean
   +estTraitee(): boolean
   +accepter(decision: String): void
