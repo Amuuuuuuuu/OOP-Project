@@ -85,5 +85,5 @@ jobs:
         if: always()
         run: |
           test "${{ steps.diagnose.outputs.failed }}" = "0"
-          # 3 standalone diagrams + 7 diagrams contained in the Control Flow source.
+          # 3 standalone SVGs + 7 SVG pages generated from the Control Flow source (including page splits).
           test "$(find plantuml-rendered -maxdepth 1 -name '*.svg' | wc -l)" -eq 10
