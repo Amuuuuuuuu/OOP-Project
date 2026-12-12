@@ -1,4 +1,4 @@
-@startuml CiviTrack_Use_Case_General_V12
+@startuml CiviTrack_Use_Case_General_V13
 left to right direction
 skinparam packageStyle rectangle
 skinparam shadowing false
@@ -181,6 +181,12 @@ note bottom of UC01
   Les fonds de carte sont chargés depuis le service de tuiles OSM.
 end note
 
+note bottom of UC05
+  Les coordonnées servent à déterminer la ZoneGeographique administrative via les limites géographiques.
+  Si la détermination automatique échoue, une sélection manuelle validée est demandée.
+  Les tuiles OSM servent à afficher la carte et ne déterminent pas l'appartenance administrative.
+end note
+
 note bottom of UC46
   Intégration prévue avec les tuiles OpenStreetMap,
   affichées dans Leaflet au sein de JavaFX WebView.
@@ -188,6 +194,22 @@ end note
 
 note bottom of UC22
   Les signalements en attente de validation sont réservés à l’administration.
+end note
+
+note bottom of UC08
+  Les réponses au questionnaire sont conservées avec le Signalement.
+  L'application calcule une priorité suggérée à partir des réponses.
+  Cette suggestion n'est pas la décision finale.
+end note
+
+note bottom of UC24
+  L'administrateur central fixe la priorité finale pendant la validation.
+  Il peut confirmer ou modifier la priorité suggérée par l'application.
+end note
+
+note bottom of UC16
+  Le rattachement exige la vérification de la référence et du code secret.
+  Le lien Citoyen est créé côté Backend après authentification ; creeAnonymement reste vrai.
 end note
 
 note bottom of UC23
@@ -213,6 +235,22 @@ end note
 note bottom of UC35
   L'agent ne peut intervenir que
   sur les dossiers affectés à son service.
+end note
+
+note bottom of UC37
+  Reporter conserve la même Intervention, met à jour sa date et conserve le statut REPORTEE jusqu'au démarrage.
+  Le Signalement reste INTERVENTION_PROGRAMMEE.
+end note
+
+note bottom of UC38
+  Annuler conserve l'Intervention avec le statut ANNULEE.
+  Si aucune autre Intervention n'est planifiée ou en cours, le Signalement revient à AFFECTE_AU_SERVICE_COMPETENT.
+  Une nouvelle programmation après annulation crée une nouvelle Intervention sur la même Affectation.
+end note
+
+note bottom of UC40
+  La description des travaux est obligatoire avant de terminer l'Intervention.
+  L'observation est facultative.
 end note
 
 note bottom of UC39

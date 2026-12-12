@@ -5,7 +5,7 @@ skinparam packageStyle rectangle
 skinparam linetype ortho
 hide empty members
 
-title CiviTrack - Diagramme de classes consolidé (V13)
+title CiviTrack - Diagramme de classes consolidé (V14)
 
 interface Notifiable {
   +accepteCanal(canal: CanalNotification): boolean
@@ -142,7 +142,8 @@ package "Signalements et interactions" {
   -dateModification: LocalDateTime
   -dateDecision: LocalDateTime [0..1]
   -typeProbleme: TypeProbleme
-  -priorite: Priorite
+  -prioriteSuggeree: Priorite
+  -priorite: Priorite [0..1]
   -statut: StatutSignalement
   -latitude: double
   -longitude: double
@@ -150,11 +151,18 @@ package "Signalements et interactions" {
   -creeAnonymement: boolean
   +modifierDescription(description: String): void
   +changerStatut(statut: StatutSignalement): void
-  +definirPriorite(priorite: Priorite): void
+  +calculerPrioriteSuggeree(): Priorite
+  +definirPrioriteFinale(priorite: Priorite): void
   +calculerDureeDepuisCreation(): Duration
   +peutEtreValide(): boolean
   +valider(): void
   +rejeter(): void
+ }
+ class ReponseQuestionnaire {
+  -idReponse: int
+  -codeQuestion: String
+  -valeurReponse: String
+  -dateReponse: LocalDateTime
  }
  class HistoriqueStatut {
   -id: int
@@ -210,14 +218,18 @@ package "Services et interventions" {
   -dateProgrammation: LocalDateTime
   -dateDebut: LocalDateTime [0..1]
   -dateFin: LocalDateTime [0..1]
+  -dateAnnulation: LocalDateTime [0..1]
+  -motifAnnulation: String [0..1]
   -dureeEstimee: int
   -nomEquipe: String
   -statut: StatutIntervention
   -descriptionTravaux: String
   -observation: String [0..1]
   +demarrerIntervention(): void
+  +enregistrerTravaux(description: String, observation: String): void
   +terminerIntervention(): void
-  +modifierProgrammation(date: LocalDateTime): void
+  +reporterIntervention(nouvelleDate: LocalDateTime): void
+  +annulerIntervention(motif: String): void
   +calculerDureeReelle(): Duration
  }
  class Affectation {
@@ -256,6 +268,7 @@ package "Geographie et notifications" {
   -typeZone: TypeZone
   -codePostal: String [0..1]
   -description: String [0..1]
+  -limitesGeographiques: Geometry [0..1]
   +modifierInformations(...): void
   +estSousZoneDe(zone: ZoneGeographique): boolean
   +obtenirZoneParente(): ZoneGeographique
@@ -276,10 +289,13 @@ package "Geographie et notifications" {
  }
 }
 
-' Citoyen : chaque citoyen peut créer plusieurs signalements ; un signalement a 0 ou 1 citoyen lié.
-Citoyen "0..*" -- "0..1" Signalement : createur
-' Chaque élément ci-dessous appartient à exactement un signalement.
-Signalement "1" -- "0..*" HistoriqueStatut
+' Un Citoyen peut être lié à plusieurs Signalements ; chaque Signalement a au plus un Citoyen lié.
+Citoyen "0..1" -- "0..*" Signalement : citoyenLie
+' Un doublon référence au plus un Signalement original ; un original peut avoir plusieurs doublons.
+Signalement "0..1" -- "0..*" Signalement : original / doublons
+' Chaque élément ci-dessous appartient à exactement un Signalement.
+Signalement "1" -- "1..*" HistoriqueStatut
+Signalement "1" -- "1..*" ReponseQuestionnaire
 Signalement "1" -- "0..*" Commentaire
 Utilisateur "1" -- "0..*" Commentaire : auteur
 Signalement "1" -- "0..*" Confirmation
@@ -314,6 +330,18 @@ Contraintes métier :
 - Une seule Contestation en attente par Citoyen et Signalement ; uniquement après RESOLU.
 - Agent responsable d'une Intervention appartient au Service de l'Affectation au moment de sa création.
 - Chaque Signalement appartient à une ZoneGeographique.
+- Chaque Signalement possède un HistoriqueStatut initial : ancienStatut = null, nouveauStatut = EN_ATTENTE_VALIDATION, date = dateCreation ; acteur = Citoyen authentifié ou null si création anonyme.
+- Les réponses au questionnaire sont conservées et liées au Signalement ; prioriteSuggeree est calculée à partir des réponses, tandis que priorite est la décision finale de l'Administrateur central.
+- Un Signalement au statut DOUBLON référence exactement un Signalement original distinct, qui ne peut lui-même être un doublon ; aucun auto-référencement ni chaîne de doublons.
+- Chaque pièce jointe APRES_INTERVENTION est liée à exactement une Intervention ; une pièce AVANT_INTERVENTION est liée au Signalement.
+- Une Intervention reportée conserve son identité, sa nouvelle date et le statut REPORTEE jusqu'à son démarrage ; elle reste considérée comme une intervention programmée pour le Signalement.
+- Une Intervention au statut PLANIFIEE ou REPORTEE peut être démarrée ; une Intervention ANNULEE ou TERMINEE ne peut pas être redémarrée. Une Intervention annulée est conservée ; une nouvelle programmation après annulation crée une nouvelle Intervention sur la même Affectation.
+- Une Intervention ne peut être terminée qu'après enregistrement de descriptionTravaux ; observation est facultative. Si une Intervention déjà démarrée est annulée, les travaux partiels réalisés sont consignés avant l'annulation.
+- L'annulation d'une Intervention enregistre le motif et la date d'annulation, sans clôturer l'Affectation. Si aucune autre Intervention n'est planifiée ou en cours pour le Signalement, son statut revient à AFFECTE_AU_SERVICE_COMPETENT.
+- Une Affectation n'est créée que si le Service est actif, possède la compétence correspondant au TypeProbleme et couvre la ZoneGeographique du Signalement.
+- Si une Notification référence à la fois un Signalement et une Intervention, l'Affectation de cette Intervention doit appartenir au même Signalement.
+- La hiérarchie ZoneGeographique autorise un parent au maximum et plusieurs enfants ; l'auto-parenté et tout cycle sont interdits.
+- Toute transition de statut est validée selon la transition autorisée et le rôle ; changement de statut et insertion HistoriqueStatut sont atomiques.
 - Chaque Notification a exactement un destinataire ; ses liens vers Signalement et Intervention sont facultatifs.
 - Une Intervention terminée ne rend pas automatiquement le Signalement RESOLU.
 - Seul l'Administrateur central peut passer un Signalement à RESOLU ; contrôle dans la couche Service, pas dans l'entité Signalement.

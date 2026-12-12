@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - civitrack-architecture-audit-v11
+      - civitrack-uml-consolidation-v16
   workflow_dispatch:
 
 permissions:
@@ -40,10 +41,10 @@ jobs:
         continue-on-error: true
         run: |
           files=(
-            CiviTrack_Architecture_V1.puml
-            CiviTrack_Diagramme_Classes_V13.puml
-            CiviTrack_Use_Case_Diagramme_General_V12.puml
-            CiviTrack_Control_Flow_V11.puml
+            PUML/CiviTrack_Architecture_V2.puml
+            PUML/CiviTrack_Diagramme_Classes_V14.puml
+            PUML/CiviTrack_Use_Case_Diagramme_General_V13.puml
+            PUML/CiviTrack_Control_Flow_V12.puml
           )
           failed=0
           for file in "${files[@]}"; do
@@ -64,10 +65,10 @@ jobs:
         run: |
           mkdir -p plantuml-rendered
           for file in \
-            CiviTrack_Architecture_V1.puml \
-            CiviTrack_Diagramme_Classes_V13.puml \
-            CiviTrack_Use_Case_Diagramme_General_V12.puml \
-            CiviTrack_Control_Flow_V11.puml; do
+            PUML/CiviTrack_Architecture_V2.puml \
+            PUML/CiviTrack_Diagramme_Classes_V14.puml \
+            PUML/CiviTrack_Use_Case_Diagramme_General_V13.puml \
+            PUML/CiviTrack_Control_Flow_V12.puml; do
             echo "::group::Rendering $file"
             java -jar plantuml.jar -tsvg -o plantuml-rendered "$file" || true
             echo "::endgroup::"

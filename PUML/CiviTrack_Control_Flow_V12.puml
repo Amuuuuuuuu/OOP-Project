@@ -1,5 +1,5 @@
 @startuml CiviTrack_V6_1_Principal
-title CiviTrack - Creation d'un signalement (revision V11) - Sequence principale (page 1/5 : formulaire, validation, idempotence)
+title CiviTrack - Creation d'un signalement (revision V12) - Sequence principale (page 1/5 : formulaire, validation, idempotence)
 hide footbox
 autonumber
 
@@ -14,7 +14,11 @@ participant "JDBC Connection" as Conn
 database "MySQL" as DB
 participant "SignalementDAO" as SDAO
 participant "HistoriqueStatutDAO" as HDAO
+participant "ReponseQuestionnaireDAO" as RDAO
 participant "PieceJointeDAO" as PJDAO
+control "ContexteAuthentification" as AuthContext
+control "ZoneGeographiqueService" as ZoneService
+control "QuestionnaireService" as QuestionnaireService
 
 note over View, Service
   Vue logique de sequence : les appels Controller -> Service representent
@@ -34,10 +38,10 @@ note right of View
   Regenere uniquement apres un succes confirme ou un nouveau formulaire.
 end note
 View --> User : Afficher le formulaire
-User -> View : Saisir les donnees et choisir 0..n photos
+User -> View : Saisir les donnees, repondre au questionnaire et choisir 0..n photos
 View -> View : Generer codeSuivi via SecureRandom si signalement anonyme (100 bits)
-View -> Controller : creerSignalement(idOperation, donnees, photos, codeSuivi si anonyme)
-Controller -> Service : creerSignalement(idOperation, donnees, photos, codeSuivi si anonyme)
+View -> Controller : creerSignalement(idOperation, donnees + reponsesQuestionnaire, photos, codeSuivi si anonyme)
+Controller -> Service : creerSignalement(idOperation, donnees + reponsesQuestionnaire, photos, codeSuivi si anonyme)
 activate Service
 
 == Validation ==
@@ -168,8 +172,43 @@ opt Photos jointes
 end
 
 newpage CiviTrack - Creation d'un signalement (page 3/5 : construction, connexion, INSERT Signalement)
+== Résolution du contexte, de la zone et de la priorité suggérée ==
+alt Session authentifiée
+    Service -> AuthContext : obtenirCitoyenDepuisSession()
+    AuthContext --> Service : Citoyen authentifié
+    note right of AuthContext
+      L'identité est dérivée du contexte d'authentification côté Backend.
+      Aucun citoyenId fourni par JavaFX n'est accepté comme preuve d'identité.
+    end note
+else Déclaration anonyme
+    Service -> Service : citoyenLie = null ; creeAnonymement = true
+end
+
+Service -> ZoneService : determinerZone(latitude, longitude, zoneChoisie si nécessaire)
+alt Coordonnées couvertes par une limite administrative connue
+    ZoneService --> Service : ZoneGeographique déterminée automatiquement
+else Détermination automatique impossible
+    ZoneService --> Service : Demander une sélection manuelle
+    Service --> Controller : demanderSelectionZone()
+    Controller --> View : afficherChoixZone()
+    View --> User : Choisir la zone administrative
+    User -> View : Confirmer la zone
+    View -> Controller : zoneChoisie
+    Controller -> Service : confirmerZoneChoisie(zoneChoisie)
+    Service -> ZoneService : validerZonePourCoordonnees(zoneChoisie, latitude, longitude)
+    ZoneService --> Service : ZoneGeographique validée ou erreur
+    break Zone invalide ou non confirmée
+        Service --> Controller : ResultatCreation(erreurZone)
+        Controller --> View : afficherErreurZone()
+        View --> User : Corriger la localisation ou choisir une zone valide
+    end
+end
+
+Service -> QuestionnaireService : calculerPrioriteSuggeree(reponsesQuestionnaire)
+QuestionnaireService --> Service : prioriteSuggeree
+
 == Construction du signalement ==
-Service -> Service : Construire Signalement (idOperation, statut EN_ATTENTE_VALIDATION)
+Service -> Service : Construire Signalement (idOperation, zone, citoyenLie, creeAnonymement, prioriteSuggeree, priorite finale = null, statut EN_ATTENTE_VALIDATION)
 Service -> Service : Generer reference ; normaliser codeSuivi recu du client si anonyme
 Service -> Service : empreinteCode = SHA-256(codeSuivi normalise) ; stocker l empreinte uniquement (si anonyme)
 note right of Service
@@ -311,7 +350,22 @@ DB --> SDAO : idSignalement
 SDAO --> Service : Signalement enregistre
 
 newpage CiviTrack - Creation d'un signalement (page 4/5 : historique, pieces jointes, promotion, lease)
-== INSERT HistoriqueStatut ==
+== INSERT ReponseQuestionnaire ==
+Service -> RDAO : enregistrerToutes(reponsesQuestionnaire, idSignalement, Conn)
+RDAO -> DB : INSERT ReponseQuestionnaire
+break Echec INSERT des réponses
+    DB --> RDAO : SQLException
+    RDAO --> Service : Exception
+    ref over Service, Conn : annulerTransaction(echecReponsesQuestionnaire, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
+    Service --> Controller : ResultatCreation(echecQuestionnaire)
+    Controller --> View : afficherErreurTechnique()
+    View --> User : Création annulée ; aucune réponse ni Signalement partiel n'est conservé.
+end
+DB --> RDAO : Confirmation
+RDAO --> Service : OK
+
+== INSERT HistoriqueStatut initial ==
+Service -> Service : Construire historiqueInitial (ancienStatut = null, nouveauStatut = EN_ATTENTE_VALIDATION, date = dateCreation, acteur = Citoyen authentifié ou null si anonyme)
 Service -> HDAO : enregistrer(historiqueInitial, Conn)
 HDAO -> DB : INSERT HistoriqueStatut
 break Echec INSERT HistoriqueStatut
@@ -331,7 +385,7 @@ HDAO --> Service : OK
 
 == Pieces jointes : metadonnees puis promotion des fichiers ==
 opt Photos jointes
-    Service -> PJDAO : enregistrerMetadonnees(cheminsFinaux, Conn)
+    Service -> PJDAO : enregistrerMetadonnees(cheminsFinaux, categorie = AVANT_INTERVENTION, Conn)
     PJDAO -> DB : INSERT PieceJointe
     break Echec INSERT PieceJointe
         DB --> PJDAO : SQLException
@@ -493,6 +547,12 @@ end
 deactivate Service
 
 note over Service, Files
+  Invariants métier de création : une ZoneGeographique est déterminée et associée avant INSERT ;
+  les réponses questionnaire et leur priorité suggérée sont persistées avec le Signalement ;
+  la priorité finale reste non définie jusqu'à la validation par l'Administrateur central ;
+  le citoyen lié provient uniquement du contexte authentifié Backend ; la création anonyme
+  conserve citoyenLie = null et creeAnonymement = true.
+  L HistoriqueStatut initial est obligatoire et est inséré dans la même transaction.
   MySQL et filesystem ne partagent pas une transaction ACID.
   Avant COMMIT : rollback SQL + suppression compensatoire des fichiers de la tentative.
   Apres crash ou COMMIT incertain : reconciliation avant tout nettoyage (V6_3_Reconciliation).
