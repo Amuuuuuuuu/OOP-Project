@@ -213,12 +213,22 @@ Signalement ..|> Validable
 
 package "Services métier" {
  class QuestionnaireService {
-  +validerReponses(reponses: List<ReponseQuestionnaire>): List<String> { erreurs }
-  +calculerPrioriteSuggeree(reponses: List<ReponseQuestionnaire>): Priorite
+  +chargerDefinitionActive(): DefinitionQuestionnaire
+  +validerReponses(reponses: List<ReponseQuestionnaire>, definition: DefinitionQuestionnaire): List<String> { erreurs }
+  +calculerPrioriteSuggeree(reponses: List<ReponseQuestionnaire>, definition: DefinitionQuestionnaire): Priorite
  }
+ class DefinitionQuestionnaire <<value object>>
 }
 
 package "Services et interventions" {
+ class InterventionService {
+  +programmerIntervention(affectation: Affectation, date: LocalDateTime, duree: int): Intervention
+  +demarrerIntervention(intervention: Intervention): void
+  +reporterIntervention(intervention: Intervention, nouvelleDate: LocalDateTime): void
+  +annulerIntervention(intervention: Intervention, motif: String): void
+  +terminerIntervention(intervention: Intervention, description: String, observation: String): void
+  -synchroniserStatutSignalement(signalement: Signalement): void
+ }
  class Intervention {
   -id: int
   -dateProgrammation: LocalDateTime
@@ -229,7 +239,7 @@ package "Services et interventions" {
   -dureeEstimee: int
   -nomEquipe: String
   -statut: StatutIntervention
-  -descriptionTravaux: String
+  -descriptionTravaux: String [0..1]
   -observation: String [0..1]
   +demarrerIntervention(): void
   +enregistrerTravaux(description: String, observation: String): void
