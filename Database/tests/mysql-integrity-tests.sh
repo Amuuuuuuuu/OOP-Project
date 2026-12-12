@@ -209,4 +209,15 @@ if "${MYSQL[@]}" civitrack -e "INSERT INTO notification (id_utilisateur,id_signa
 fi
 pass "Notification Intervention must match its Signalement"
 
+# Force a mid-procedure failure: duplicate matricule after Utilisateur insertion.
+# The EXIT HANDLER must roll back the newly inserted Utilisateur.
+if "${MYSQL[@]}" civitrack -e "CALL creer_employe('Rollback','Agent','rollback-agent@test.invalid',NULL,'hash','AGT-TEST','Agent','2026-01-01',900010,'AGENT');" >/dev/null 2>&1; then
+  fail "creer_employe accepted a duplicate matricule"
+fi
+COUNT="$("${MYSQL[@]}" civitrack -Nse "SELECT COUNT(*) FROM utilisateur WHERE email='rollback-agent@test.invalid';")"
+test "$COUNT" -eq 0 || fail "creer_employe did not roll back Utilisateur after a mid-procedure failure"
+COUNT="$("${MYSQL[@]}" civitrack -Nse "SELECT COUNT(*) FROM employe WHERE matricule='AGT-TEST';")"
+test "$COUNT" -eq 1 || fail "failed procedure altered the pre-existing Employe row"
+pass "creer_employe rolls back all writes after a mid-procedure failure"
+
 echo "All CiviTrack MySQL integrity tests passed."
