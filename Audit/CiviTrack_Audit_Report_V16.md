@@ -1,9 +1,9 @@
-# CiviTrack — Rapport d'audit et de consolidation UML V16
+# CiviTrack — Rapport d'audit et de consolidation UML V17
 
 Date : 12 décembre 2026
 Branche : `civitrack-uml-consolidation-v16`
 Base : `main`
-État : corrections de revue appliquées; validation PlantUML des derniers changements à confirmer par le run CI déclenché sur ce commit.
+État : corrections REV17 appliquées sur la branche de revue; validation PlantUML et inspection visuelle de cette révision restent à confirmer par le prochain CI.
 
 ## 1. Sources consolidées
 
@@ -101,3 +101,20 @@ Les cinq corrections REV16-01 à REV16-05 ont été appliquées et leur CI passe
 - REV16-06 : correction appliquée et validée par Run #48967410528 PASS.
 - Dernier artifact : dix SVG générés; quatre diagrammes/séquences sources compilés, sans erreur de rendu détectée.
 - Implémentation Java : non commencée.
+
+
+## 11. Revue finale UML — REV17
+
+Les constats REV17 ont été identifiés lors de la revue croisée des sources V2/V14/V13/V12 et de l'artifact CI #58. Les corrections suivantes sont appliquées dans cette révision, sous réserve du nouveau CI :
+
+- REV17-01 : déplacer la validation métier générale après le contrôle d'idempotence; un rejeu autorisé retourne le résultat existant sans dépendre d'une évolution du payload. Les contrôles d'identité/autorisation restent obligatoires avant divulgation.
+- REV17-02 : corriger la note contradictoire de la page 3; elle reflète maintenant l'ordre idempotence, validation générale/questionnaire, puis calcul.
+- REV17-03 : sur échec de résolution/validation de Zone, arrêter heartbeat, libérer le verrou fichier et nettoyer les fichiers temporaires/manifeste; conserver le manifeste si le nettoyage est incertain.
+- REV17-04 : sur échec d'insertion des réponses questionnaire, après rollback, arrêter heartbeat, libérer le verrou fichier et nettoyer la tentative; conserver le manifeste si le nettoyage est incertain.
+- REV17-05 : descriptionTravaux devient facultative avant terminaison et obligatoire à la transition TERMINEE; observation reste facultative.
+- REV17-06 : formaliser l'agrégation des statuts Signalement selon toutes les Interventions actives : EN_COURS prioritaire, sinon PLANIFIEE/REPORTEE, sinon retour à AFFECTE_AU_SERVICE_COMPETENT si l'Affectation reste active. Aucun nouveau statut ajouté.
+- REV17-07 : charger une définition/version du questionnaire une seule fois et la réutiliser pour validation et calcul de priorité dans la même demande.
+- REV17-08 : ajouter InterventionService au Class Diagram, aligné sur l'Architecture V2 et la responsabilité de programmation déjà documentée (CF-13).
+- REV17-09 : le périmètre de Control Flow reste explicitement limité à la création et à ses sous-séquences transactionnelles/fichiers. Les autres workflows seront représentés par des séquences séparées si le dossier exige une couverture détaillée; ce point est une limite de couverture, pas un défaut de la séquence de création.
+
+Le Cahier de Conception est exclu de cet audit conformément au périmètre demandé. L'implémentation Java n'a pas commencé. Aucun merge n'est effectué.
