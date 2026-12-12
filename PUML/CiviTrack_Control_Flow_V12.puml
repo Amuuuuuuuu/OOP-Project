@@ -52,6 +52,18 @@ break Donnees invalides
     View --> User : Afficher les erreurs
 end
 
+Service -> QuestionnaireService : validerReponses(reponsesQuestionnaire)
+alt Réponses questionnaire valides
+    QuestionnaireService --> Service : validation OK
+else Réponses incomplètes, inconnues ou invalides
+    QuestionnaireService --> Service : erreursQuestionnaire
+    Service --> Controller : ResultatCreation(erreursQuestionnaire)
+    Controller --> View : afficherErreursQuestionnaire()
+    View --> User : Compléter ou corriger les réponses
+    break Fin avant toute transaction
+    end
+end
+
 == Idempotence : cette demande a-t-elle deja ete enregistree ? ==
 Service -> SDAO : trouverParIdOperation(idOperation)
 SDAO -> DB : SELECT Signalement WHERE idOperation = ?
@@ -204,6 +216,10 @@ else Détermination automatique impossible
     end
 end
 
+note over Service, QuestionnaireService
+  Les réponses ont déjà été validées avant l'idempotence et toute connexion transactionnelle.
+  Le service utilise la définition active du questionnaire pour calculer la priorité suggérée.
+end note
 Service -> QuestionnaireService : calculerPrioriteSuggeree(reponsesQuestionnaire)
 QuestionnaireService --> Service : prioriteSuggeree
 
