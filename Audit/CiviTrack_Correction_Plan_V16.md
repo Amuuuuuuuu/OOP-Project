@@ -103,9 +103,9 @@ Le Control Flow de création reste centré sur la création, l'annulation transa
 
 ## 8. Seconde revue — REV16-06
 
-Le Run #48967209588 valide les corrections REV16-01 à REV16-05 et génère dix SVG. L'inspection confirme que les diagrammes sont rendus sans troncature observée; le Class Diagram et le Use Case restent denses à l'échelle globale.
+Le Run #48967209588 valide les corrections REV16-01 à REV16-05 et génère dix SVG. L'inspection de l'artifact final du Run #48967410528 confirme dix SVG générés sans erreur de rendu. Architecture lisible; Class Diagram et Use Case denses à l'échelle globale; Control Flow réparti sur quatre pages principales et deux séquences auxiliaires.
 
-REV16-06 : la validation des réponses questionnaire était placée avant la recherche par `idOperation`. En cas de rejeu d'une demande déjà enregistrée, une nouvelle version du questionnaire pouvait alors faire échouer la validation avant que le système ne retrouve le résultat existant. La validation a été déplacée après le contrôle d'idempotence et reste avant la préparation des fichiers et toute transaction de création.
+REV16-06 : la validation des réponses questionnaire était placée avant la recherche par `idOperation`. En cas de rejeu d'une demande déjà enregistrée, une nouvelle version du questionnaire pouvait alors faire échouer la validation avant que le système ne retrouve le résultat existant. La validation a été déplacée après le contrôle d'idempotence et reste avant la préparation des fichiers et toute transaction de création. Le changement est validé par Run #48967410528 PASS.
 
 ## 9. Validation requise avant merge
 
@@ -120,4 +120,4 @@ REV16-06 : la validation des réponses questionnaire était placée avant la rec
 
 ## 10. État
 
-REV16-01 à REV16-05 : appliqués et validés par Run #48967209588. REV16-06 : correction appliquée; nouveau CI et revue finale encore requis. `main` reste inchangée.
+REV16-01 à REV16-05 : appliqués et validés par Run #48967209588. REV16-06 : appliqué et validé par Run #48967410528 PASS. `main` reste inchangée. PR #4 demeure ouvert et non fusionné.
