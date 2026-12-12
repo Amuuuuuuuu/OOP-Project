@@ -13,7 +13,7 @@ import java.util.ArrayList;
 public class Citoyen extends Utilisateur {
     private String adresse;
     private int points;
-    private BigDecimal rayonNotification;
+    private BigDecimal rayonNotification = BigDecimal.ZERO.setScale(2);
     private boolean notificationsInApp;
     private boolean notificationsEmail;
     private boolean notificationsSMS;
