@@ -121,7 +121,7 @@ CREATE TABLE agent (
 
 CREATE TABLE administrateur (
     id_employe BIGINT NOT NULL,
-    id_administrateur_central TINYINT
+    id_administrateur_central TINYINT UNSIGNED
         GENERATED ALWAYS AS (1) STORED,
     CONSTRAINT pk_administrateur PRIMARY KEY (id_employe),
     CONSTRAINT uq_administrateur_central UNIQUE (id_administrateur_central),
