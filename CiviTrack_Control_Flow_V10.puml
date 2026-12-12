@@ -1,5 +1,5 @@
 @startuml CiviTrack_V6_1_Principal
-title CiviTrack - Creation d'un signalement (revue V6) - Sequence principale (page 1/5 : formulaire, validation, idempotence)
+title CiviTrack - Creation d'un signalement (revision V10) - Sequence principale (page 1/5 : formulaire, validation, idempotence)
 hide footbox
 autonumber
 
@@ -376,7 +376,7 @@ opt Photos jointes
     PJService -> Files : Relire le manifeste ; lease et verrou d'execution toujours detenus ?
     break Lease perdue ou verification impossible
         Files --> PJService : Lease perdue / Exception
-        PJService -> PJService : Arreter le heartbeat (la lease expirera)
+        PJService -> PJService : Arreter le heartbeat et liberer le verrou fichier ; ne rien supprimer
         PJService --> Service : ErreurLease
         ref over Service, Conn : annulerTransaction(leasePerdue, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
         note right of Service
@@ -395,7 +395,15 @@ newpage CiviTrack - Creation d'un signalement (page 5/5 : COMMIT et resultat inc
 Service -> Conn : commit()
 alt COMMIT confirme
     Conn --> Service : Confirmation
-    Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu, puis close() (erreurs journalisees puis ignorees)
+    Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu
+    alt RELEASE_LOCK confirme
+        Conn --> Service : 1
+        Service -> Conn : close()
+    else RELEASE_LOCK en erreur ou resultat inconnu
+        Conn --> Service : SQLException / NULL
+        Service -> Conn : abort() / invalider la connexion ; ne jamais la rendre au pool
+        Service -> Service : Journaliser ; la fermeture de session libere le verrou cote MySQL
+    end
     opt Photos jointes
         Service -> PJService : finaliserOperation(idTentative)
         PJService -> Files : Supprimer tmp/idTentative/ et manifeste
@@ -426,7 +434,15 @@ else COMMIT en erreur ou resultat incertain
         Service -> Conn : abort() : connexion invalidee, jamais remise au pool
         Service -> Service : Journaliser l'echec du rollback (empreinte SHA-256 d'idOperation) ; ne masque pas l'exception du COMMIT
     end
-    Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu et connexion non abortee, puis close() (meilleur effort)
+    Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu et connexion non abortee
+    alt RELEASE_LOCK confirme
+        Conn --> Service : 1
+        Service -> Conn : close()
+    else RELEASE_LOCK en erreur ou resultat inconnu
+        Conn --> Service : SQLException / NULL
+        Service -> Conn : abort() / invalider la connexion ; ne jamais la rendre au pool
+        Service -> Log : ERREUR ; fermeture de session necessaire pour liberer le verrou
+    end
     note right of Service
       Ne pas supprimer les fichiers finaux a l'aveugle :
       le COMMIT a peut-etre ete valide cote serveur.
@@ -504,10 +520,21 @@ else rollback en erreur (connexion coupee, timeout, etat inconnu)
     end
 end
 
-Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu et connexion non abortee (meilleur effort), puis close()
-alt close en erreur
-    Conn --> Service : SQLException
-    Service -> Log : AVERTISSEMENT (ignore)
+Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu et connexion non abortee
+alt RELEASE_LOCK confirme
+    Conn --> Service : 1
+    Service -> Conn : close()
+    alt close confirme
+        Conn --> Service : OK
+    else close en erreur
+        Conn --> Service : SQLException
+        Service -> Conn : abort() / invalider ; ne pas remettre au pool
+        Service -> Log : ERREUR ; connexion dediee invalidee
+    end
+else RELEASE_LOCK en erreur ou resultat inconnu
+    Conn --> Service : SQLException / NULL
+    Service -> Conn : abort() / invalider ; ne pas remettre au pool
+    Service -> Log : ERREUR ; fermeture de session necessaire pour liberer le verrou
 end
 
 note over Service
@@ -547,9 +574,13 @@ loop Pour chaque manifeste
             Recon -> Files : Relire manifeste et lease sous verrou
             alt Manifeste absent ou lease renouvelee
                 Files --> Recon : Ne plus traiter
+            else Erreur lecture manifeste
+                Files --> Recon : Erreur
+                Recon -> Log : AVERTISSEMENT ; conserver les fichiers, ne pas ouvrir de nettoyage SQL
             else Tentative toujours candidate
                 Files --> Recon : Manifeste stable
                 Recon -> Recon : Ouvrir connexion JDBC dediee vers la base primaire
+                alt Connexion primaire ouverte
                 Recon -> ReconConn : GET_LOCK(nomVerrou(idTentative), 0)
                 ReconConn -> DB : GET_LOCK(nomVerrou(idTentative), 0)
                 alt GET_LOCK retourne 1
@@ -597,11 +628,21 @@ loop Pour chaque manifeste
                                         Recon -> Recon : Rien a faire
                                     else Fichier temporaire present
                                         Recon -> Files : Deplacer temp vers final (atomique et idempotent)
+                                        alt Deplacement confirme
+                                            Files --> Recon : Fichier final present
+                                        else Echec deplacement
+                                            Files --> Recon : Erreur
+                                            Recon -> Log : ALERTE ; promotion incomplete
+                                        end
                                     else Aucun fichier present
-                                        Recon -> Log : ALERTE ; piece jointe referencee mais absente
+                                        Recon -> Log : ALERTE ; piece jointe referencee mais absente ; promotion incomplete
                                     end
                                 end
-                                Recon -> Files : Supprimer dossier temporaire puis manifeste si promotion confirme
+                                alt Toutes les pieces sont presentes en final
+                                    Recon -> Files : Supprimer dossier temporaire puis manifeste apres verification
+                                else Au moins une piece manque ou deplacement incertain
+                                    Recon -> Log : Conserver manifeste et retenter ; aucune suppression du manifeste
+                                end
                             else Chemins en base differents et ne referencent aucun fichier de cette tentative
                                 Recon -> Files : Supprimer uniquement les fichiers propres a cette tentative
                                 Recon -> Files : Supprimer manifeste apres nettoyage confirme
@@ -624,6 +665,9 @@ loop Pour chaque manifeste
                     Recon -> Log : INFO/AVERTISSEMENT ; ne rien supprimer et retenter plus tard
                 end
                 Recon -> ReconConn : close() ; si fermeture incertaine, invalider la connexion dediee
+                else Echec ouverture connexion primaire
+                    Recon -> Log : AVERTISSEMENT ; aucun nettoyage, retenter plus tard
+                end
             end
             Recon -> Files : Liberer le verrou fichier de reconciliation dans finally
             alt Echec liberation verrou fichier
