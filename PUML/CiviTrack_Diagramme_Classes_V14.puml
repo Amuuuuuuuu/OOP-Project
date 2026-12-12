@@ -330,7 +330,7 @@ Signalement "1" -- "0..*" Affectation
 Service "1" -- "0..*" Affectation
 Administrateur "1" -- "0..*" Affectation : cree
 Affectation "1" -- "0..*" Intervention
-Agent "1" -- "0..*" Intervention : responsable
+Agent "0..1" -- "0..*" Intervention : responsable
 Service "0..1" -- "0..*" Employe : rattachement
 Service "1" -- "0..*" CompetenceService
 Service "0..*" -- "0..*" ZoneGeographique : couverture

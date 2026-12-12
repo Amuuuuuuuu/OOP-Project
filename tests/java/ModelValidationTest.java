@@ -29,6 +29,7 @@ public final class ModelValidationTest {
         testContestationDecision();
         testDecimalAndPointConstraints();
         testCitizenNotificationDefaults();
+        testSignalementCitizenLink();
         System.out.println("Java model tests passed: " + assertions + " assertions.");
     }
 
@@ -152,6 +153,15 @@ public final class ModelValidationTest {
         check(!citoyen.isNotificationsSMS(), "SMS notifications default to false like SQL");
         check(!citoyen.accepteCanal(null), "null notification channel is rejected safely");
         check(citoyen.accepteCanal(CanalNotification.APPLICATION), "in-app channel enabled by default");
+    }
+
+
+    private static void testSignalementCitizenLink() {
+        Signalement signalement = new Signalement();
+        Citoyen citoyen = new Citoyen();
+        signalement.setCitoyenLie(citoyen);
+        check(signalement.getCitoyenLie() == citoyen,
+                "signalement citizen association uses the citoyenLie model role");
     }
 
     private static void check(boolean condition, String message) {

@@ -40,7 +40,7 @@ public class Signalement implements Validable {
     private BigDecimal longitude = BigDecimal.ZERO.setScale(7);
     private String adresse;
     private boolean creeAnonymement;
-    private Citoyen createur;
+    private Citoyen citoyenLie;
     private ZoneGeographique zone;
     private Signalement signalementOriginal;
     private ArrayList<ReponseQuestionnaire> reponsesQuestionnaire = new ArrayList<>();
@@ -128,8 +128,8 @@ public class Signalement implements Validable {
             throw new IllegalStateException("Supprimez le code de suivi avant de lier le signalement à un compte.");
         this.creeAnonymement = creeAnonymement;
     }
-    public Citoyen getCreateur() { return createur; }
-    public void setCreateur(Citoyen createur) { this.createur = createur; }
+    public Citoyen getCitoyenLie() { return citoyenLie; }
+    public void setCitoyenLie(Citoyen citoyenLie) { this.citoyenLie = citoyenLie; }
     public ZoneGeographique getZone() { return zone; }
     public void setZone(ZoneGeographique zone) { this.zone = zone; }
     public Signalement getSignalementOriginal() { return signalementOriginal; }
