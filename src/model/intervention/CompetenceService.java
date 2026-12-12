@@ -5,7 +5,7 @@ import model.enums.*;
  * Représente CompetenceService, un élément du modèle métier de CiviTrack.
  */
 public class CompetenceService {
-    private int id;
+    private long id;
     private TypeProbleme typeProbleme;
     private String description;
     private Service service;
@@ -13,11 +13,11 @@ public class CompetenceService {
     public CompetenceService() {
     }
 
-    public int getId() {
+    public long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(long id) {
         this.id = id;
     }
 
