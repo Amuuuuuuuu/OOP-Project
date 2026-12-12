@@ -41,7 +41,7 @@ public class Intervention {
     public void setMotifAnnulation(String motifAnnulation) { this.motifAnnulation = motifAnnulation; }
     public int getDureeEstimee() { return dureeEstimee; }
     public void setDureeEstimee(int dureeEstimee) {
-        if (dureeEstimee < 0) throw new IllegalArgumentException("La durée estimée ne peut pas être négative.");
+        if (dureeEstimee <= 0) throw new IllegalArgumentException("La durée estimée doit être strictement positive.");
         this.dureeEstimee = dureeEstimee;
     }
     public String getNomEquipe() { return nomEquipe; }
