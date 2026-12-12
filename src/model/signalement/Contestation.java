@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 
 /** Contestation déposée par un citoyen au sujet d'un signalement résolu. */
 public class Contestation {
-    private int id;
+    private long id;
     private String motif;
     private LocalDateTime dateCreation = LocalDateTime.now();
     private StatutContestation statutContestation = StatutContestation.EN_ATTENTE;
@@ -16,8 +16,8 @@ public class Contestation {
     private Signalement signalement;
     private Citoyen citoyen;
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public long getId() { return id; }
+    public void setId(long id) { this.id = id; }
     public String getMotif() { return motif; }
     public void setMotif(String motif) { this.motif = motif; }
     public LocalDateTime getDateCreation() { return dateCreation; }
