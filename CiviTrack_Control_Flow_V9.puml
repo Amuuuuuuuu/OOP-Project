@@ -532,13 +532,18 @@ loop Pour chaque manifeste
                     DB --> ReconConn : 0
                     ReconConn --> Recon : Verrou refuse
                     Recon -> Log : INFO (rien n'est supprime ; nouvel essai au prochain passage)
+                    break Aucun nettoyage sans verrou MySQL
+                    end
                 else Erreur du verrou MySQL ou connexion impossible
                     DB --> ReconConn : NULL / SQLException
                     ReconConn --> Recon : Erreur
                     Recon -> Log : AVERTISSEMENT (rien n'est supprime ; nouvel essai ulterieur)
+                    break Aucun nettoyage sans verrou MySQL
+                    end
                 else Verrou MySQL obtenu : aucune session de creation ne detient ce verrou
                     DB --> ReconConn : 1
                     ReconConn --> Recon : Verrou acquis
+                end
                 Recon -> SDAO : trouverParIdOperation(idOperation, ConnRecon)
         SDAO -> ReconConn : SELECT Signalement WHERE idOperation = ?
         alt Lecture impossible
