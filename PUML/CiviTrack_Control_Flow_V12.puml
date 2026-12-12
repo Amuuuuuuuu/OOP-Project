@@ -52,18 +52,6 @@ break Donnees invalides
     View --> User : Afficher les erreurs
 end
 
-Service -> QuestionnaireService : validerReponses(reponsesQuestionnaire)
-alt Réponses questionnaire valides
-    QuestionnaireService --> Service : validation OK
-else Réponses incomplètes, inconnues ou invalides
-    QuestionnaireService --> Service : erreursQuestionnaire
-    Service --> Controller : ResultatCreation(erreursQuestionnaire)
-    Controller --> View : afficherErreursQuestionnaire()
-    View --> User : Compléter ou corriger les réponses
-    break Fin avant toute transaction
-    end
-end
-
 == Idempotence : cette demande a-t-elle deja ete enregistree ? ==
 Service -> SDAO : trouverParIdOperation(idOperation)
 SDAO -> DB : SELECT Signalement WHERE idOperation = ?
@@ -101,6 +89,24 @@ break Signalement deja cree pour cet idOperation (rejeu)
         Service --> Controller : ResultatCreation(succes, reference existante)
         Controller --> View : afficherConfirmation(resultat)
         View --> User : Afficher la confirmation (aucun doublon cree)
+    end
+end
+
+== Validation du questionnaire pour une nouvelle demande ==
+note over Service, QuestionnaireService
+  Le contrôle d'idempotence précède cette validation :
+  un rejeu d'une demande déjà enregistrée retourne son résultat existant,
+  sans dépendre d'une éventuelle nouvelle version du questionnaire.
+end note
+Service -> QuestionnaireService : validerReponses(reponsesQuestionnaire)
+alt Réponses questionnaire valides
+    QuestionnaireService --> Service : validation OK
+else Réponses incomplètes, inconnues ou invalides
+    QuestionnaireService --> Service : erreursQuestionnaire
+    Service --> Controller : ResultatCreation(erreursQuestionnaire)
+    Controller --> View : afficherErreursQuestionnaire()
+    View --> User : Compléter ou corriger les réponses
+    break Fin avant toute transaction
     end
 end
 
