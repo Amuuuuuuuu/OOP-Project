@@ -98,7 +98,7 @@ pass "Zone cannot be its own parent"
 
 # Procedure must create exactly one subtype and matching discriminator.
 "${MYSQL[@]}" civitrack -e "CALL creer_employe('Proc','Agent','proc-agent@test.invalid',NULL,'hash','PROC-AGT','Agent','2026-01-01',900010,'AGENT');"
-COUNT=$("${MYSQL[@]}" -Nse "SELECT COUNT(*) FROM employe e JOIN agent a ON a.id_employe=e.id_utilisateur LEFT JOIN administrateur ad ON ad.id_employe=e.id_utilisateur WHERE e.matricule='PROC-AGT' AND e.type_employe='AGENT' AND ad.id_employe IS NULL;")
+COUNT=$("${MYSQL[@]}" civitrack -Nse "SELECT COUNT(*) FROM employe e JOIN agent a ON a.id_employe=e.id_utilisateur LEFT JOIN administrateur ad ON ad.id_employe=e.id_utilisateur WHERE e.matricule='PROC-AGT' AND e.type_employe='AGENT' AND ad.id_employe IS NULL;")
 test "$COUNT" -eq 1 || fail "creer_employe did not create exactly one Agent subtype"
 pass "creer_employe creates a consistent subtype atomically"
 
