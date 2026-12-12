@@ -14,6 +14,7 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.UUID;
 
 /**
  * Entité métier représentant un signalement CiviTrack.
@@ -23,7 +24,7 @@ import java.util.ArrayList;
  */
 public class Signalement implements Validable {
     private long id;
-    private String idOperation;
+    private UUID idOperation;
     private String reference;
     private transient String codeSuivi;
     private String titre;
@@ -59,8 +60,8 @@ public class Signalement implements Validable {
 
     public long getId() { return id; }
     public void setId(long id) { this.id = id; }
-    public String getIdOperation() { return idOperation; }
-    public void setIdOperation(String idOperation) { this.idOperation = idOperation; }
+    public UUID getIdOperation() { return idOperation; }
+    public void setIdOperation(UUID idOperation) { this.idOperation = idOperation; }
     public String getReference() { return reference; }
     public void setReference(String reference) { this.reference = reference; }
 
