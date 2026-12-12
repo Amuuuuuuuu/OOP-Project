@@ -9,7 +9,7 @@ import java.util.ArrayList;
  * Représente Service, un élément du modèle métier de CiviTrack.
  */
 public class Service {
-    private int id;
+    private long id;
     private String nom;
     private String description;
     private String email;
@@ -24,11 +24,11 @@ public class Service {
         this.actif = true;
     }
 
-    public int getId() {
+    public long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(long id) {
         this.id = id;
     }
 
