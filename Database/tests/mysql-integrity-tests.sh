@@ -58,6 +58,16 @@ VALUES
  (900001, 900100, 900300, 'Test', 'Notification fixture', 'PROGRAMMATION', 'APPLICATION');
 SQL
 pass "valid relational fixtures insert"
+# Build a valid Intervention belonging to the second Signalement for mismatch tests.
+"${MYSQL[@]}" civitrack <<'SQL'
+INSERT INTO affectation (id_affectation,id_signalement,id_service,id_administrateur)
+VALUES (900201,900101,900010,900002);
+INSERT INTO intervention
+ (id_intervention,id_affectation,id_signalement,date_programmation,duree_estimee,nom_equipe,statut)
+VALUES
+ (900301,900201,900101,'2026-12-22 09:00:00',45,'Second fixture team','PLANIFIEE');
+SQL
+
 
 # A duplicate active assignment for the same Signalement must be rejected.
 if "${MYSQL[@]}" civitrack -e "INSERT INTO affectation (id_signalement,id_service,id_administrateur) VALUES (900100,900010,900002);" >/dev/null 2>&1; then
@@ -186,5 +196,17 @@ if "${MYSQL[@]}" civitrack -e "INSERT INTO contestation (id_signalement,id_citoy
   fail "a second pending Contestation for the same Citizen and Signalement was accepted"
 fi
 pass "only one pending Contestation per Citizen and Signalement"
+
+# Composite FK must reject a PieceJointe whose Intervention belongs to another Signalement.
+if "${MYSQL[@]}" civitrack -e "INSERT INTO piece_jointe (id_signalement,id_intervention,nom_fichier,chemin_fichier,type_fichier,categorie_piece_jointe) VALUES (900100,900301,'mismatch.jpg','tests/mismatch.jpg','IMAGE','APRES_INTERVENTION');" >/dev/null 2>&1; then
+  fail "PieceJointe accepted an Intervention belonging to another Signalement"
+fi
+pass "PieceJointe Intervention must match its Signalement"
+
+# The same composite FK rule applies to Notification.
+if "${MYSQL[@]}" civitrack -e "INSERT INTO notification (id_utilisateur,id_signalement,id_intervention,titre,contenu,type_notification,canal) VALUES (900001,900100,900301,'Mismatch','Invalid pair','PROGRAMMATION','APPLICATION');" >/dev/null 2>&1; then
+  fail "Notification accepted an Intervention belonging to another Signalement"
+fi
+pass "Notification Intervention must match its Signalement"
 
 echo "All CiviTrack MySQL integrity tests passed."
