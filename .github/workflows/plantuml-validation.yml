@@ -85,4 +85,5 @@ jobs:
         if: always()
         run: |
           test "${{ steps.diagnose.outputs.failed }}" = "0"
-          test "$(find plantuml-rendered -maxdepth 1 -name '*.svg' | wc -l)" -eq 4
+          # 3 standalone diagrams + 7 diagrams contained in the Control Flow source.
+          test "$(find plantuml-rendered -maxdepth 1 -name '*.svg' | wc -l)" -eq 10
