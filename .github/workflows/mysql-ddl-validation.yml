@@ -58,7 +58,7 @@ jobs:
           echo "Procedures: $PROCEDURES"
 
           test "$TABLES" -eq 19
-          test "$TRIGGERS" -eq 7
+          test "$TRIGGERS" -eq 11
           test "$PROCEDURES" -eq 1
 
       - name: Show schema summary
