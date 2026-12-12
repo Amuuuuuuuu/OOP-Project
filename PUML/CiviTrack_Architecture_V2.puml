@@ -15,7 +15,7 @@ package "Poste utilisateur - zone non fiable" {
 package "Serveur applicatif - zone de confiance" {
   component "API Backend Java\nHTTPS / TLS" as API
   component "Authentification\n& Autorisation" as Auth
-  component "Services métier\nSignalementService\nAffectationService\nInterventionService\nStatistiquesService\nNotificationService\nZoneGeographiqueService" as Services
+  component "Services métier\nSignalementService\nQuestionnaireService\nAffectationService\nInterventionService\nStatistiquesService\nNotificationService\nZoneGeographiqueService" as Services
   component "DAO / JDBC" as DAO
   component "Gestion des pièces jointes\nManifeste + réconciliation" as FilesService
 }
