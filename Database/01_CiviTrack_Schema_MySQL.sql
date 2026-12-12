@@ -52,7 +52,7 @@ CREATE TABLE zone_geographique (
     type_zone               VARCHAR(30) NOT NULL,
     code_postal             VARCHAR(20) NULL,
     description             TEXT NULL,
-    limites_geographiques   GEOMETRY SRID 4326 NULL,
+    limites_geographiques   GEOMETRY NULL SRID 4326,
     CONSTRAINT pk_zone_geographique PRIMARY KEY (id_zone),
     CONSTRAINT fk_zone_parent
         FOREIGN KEY (id_zone_parent)
