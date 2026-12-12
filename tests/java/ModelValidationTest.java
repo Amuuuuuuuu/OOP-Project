@@ -101,10 +101,12 @@ public final class ModelValidationTest {
     private static void testContestationDecision() {
         Contestation c = new Contestation();
         expect(IllegalStateException.class, () -> c.accepter("Décision sans admin"), "decision requires administrator");
-        c.setAdministrateurDecision(new Administrateur());
+        Administrateur decisionnaire = new Administrateur();
+        c.setAdministrateurDecision(decisionnaire);
         expect(IllegalArgumentException.class, () -> c.accepter(" "), "empty decision rejected");
         c.accepter("Réexamen accepté");
         check(c.estTraitee(), "contestation treated");
+        expect(IllegalStateException.class, () -> c.setAdministrateurDecision(new Administrateur()), "decision administrator cannot be replaced");
         expect(IllegalStateException.class, () -> c.rejeter("Décision différente"), "second decision rejected");
     }
 
