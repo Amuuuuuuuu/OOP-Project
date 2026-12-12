@@ -64,6 +64,9 @@ public final class ModelValidationTest {
 
     private static void testInterventionLifecycle() {
         Intervention i = new Intervention();
+        expect(IllegalArgumentException.class, () -> i.setDureeEstimee(0), "zero estimated duration rejected");
+        expect(IllegalArgumentException.class, () -> i.setDureeEstimee(-1), "negative estimated duration rejected");
+        i.setDureeEstimee(60);
         i.setDateProgrammation(LocalDateTime.now().plusDays(1));
         i.demarrerIntervention();
         check(i.getStatut() == StatutIntervention.EN_COURS, "intervention starts");
