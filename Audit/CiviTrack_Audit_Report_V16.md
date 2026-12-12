@@ -72,7 +72,7 @@ Le workflow a été mis à jour pour :
 - inclure la branche de consolidation;
 - conserver les contrôles `plantuml -checkonly`, export SVG et contrôle du nombre de pages attendues.
 
-Validation initiale V16 : Run #47 PASS, quatre sources compilées, dix SVG générés et inspectés visuellement. Après les corrections REV16-01 à REV16-05, un nouveau run CI est requis; son résultat sera ajouté après exécution.
+Validation V16 après corrections REV16-01 à REV16-05 : Run #48967209588 PASS sur le commit `bd5f503d59f55ca06dc3cf79a41fd673f4fb2847`; quatre sources validées, dix SVG générés et artifact téléversé. Inspection visuelle effectuée : Architecture et Use Case complets; Class Diagram très large/dense, lisible avec zoom; les cinq pages de séquence et les deux séquences auxiliaires sont générées sans erreur observée.
 
 ## 8. Points à vérifier pendant le développement
 
@@ -91,11 +91,12 @@ Validation initiale V16 : Run #47 PASS, quatre sources compilées, dix SVG gén�
 - REV16-04 : orienter explicitement l'association réflexive du doublon vers son original et documenter les rôles/multiplicités.
 - REV16-05 : valider complétude, codes de questions et valeurs des réponses avant toute transaction; ne calculer la priorité suggérée qu'après validation.
 
-Les cinq corrections ont été appliquées sur la branche V16. Le nouveau CI et la revue transversale finale restent à confirmer.
+Les cinq corrections REV16-01 à REV16-05 ont été appliquées et leur CI passe. La seconde revue a toutefois identifié REV16-06 : la validation du questionnaire précédait le contrôle d'idempotence. Elle est déplacée après le contrôle afin qu'un rejeu valide retourne son enregistrement existant même si la définition active du questionnaire a changé. Un nouveau CI est requis après cette correction.
 
 ## 10. État
 
 - `main` : non modifiée.
 - PR #4 : ouvert pour revue.
-- Validation initiale : Run #47 PASS; validation des derniers changements en attente.
+- Validation des corrections REV16-01 à REV16-05 : Run #48967209588 PASS.
+- REV16-06 : correction du séquencement appliquée; nouveau CI en attente.
 - Implémentation Java : non commencée.
