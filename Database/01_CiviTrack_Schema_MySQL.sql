@@ -71,7 +71,7 @@ CREATE TABLE zone_geographique (
 CREATE TABLE citoyen (
     id_utilisateur       BIGINT NOT NULL,
     adresse              VARCHAR(255) NULL,
-    points               INT UNSIGNED NOT NULL DEFAULT 0,
+    points               INT NOT NULL DEFAULT 0,
     rayon_notification   DECIMAL(8,2) NOT NULL,
     notifications_in_app BOOLEAN NOT NULL DEFAULT TRUE,
     notifications_email  BOOLEAN NOT NULL DEFAULT FALSE,
@@ -121,7 +121,7 @@ CREATE TABLE agent (
 
 CREATE TABLE administrateur (
     id_employe BIGINT NOT NULL,
-    id_administrateur_central TINYINT UNSIGNED
+    id_administrateur_central TINYINT
         GENERATED ALWAYS AS (1) STORED,
     CONSTRAINT pk_administrateur PRIMARY KEY (id_employe),
     CONSTRAINT uq_administrateur_central UNIQUE (id_administrateur_central),
@@ -464,7 +464,7 @@ CREATE TABLE intervention (
     date_fin              DATETIME NULL,
     date_annulation       DATETIME NULL,
     motif_annulation      TEXT NULL,
-    duree_estimee         INT UNSIGNED NOT NULL,
+    duree_estimee         INT NOT NULL,
     nom_equipe            VARCHAR(120) NOT NULL,
     statut                VARCHAR(20) NOT NULL DEFAULT 'PLANIFIEE',
     description_travaux   TEXT NULL,
