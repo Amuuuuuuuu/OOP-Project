@@ -63,24 +63,24 @@ jobs:
       - name: Render diagnostic SVGs, including error diagrams
         if: always()
         run: |
-          mkdir -p plantuml-rendered
+          mkdir -p "$GITHUB_WORKSPACE/plantuml-rendered"
           for file in \
             PUML/CiviTrack_Architecture_V2.puml \
             PUML/CiviTrack_Diagramme_Classes_V14.puml \
             PUML/CiviTrack_Use_Case_Diagramme_General_V13.puml \
             PUML/CiviTrack_Control_Flow_V12.puml; do
             echo "::group::Rendering $file"
-            java -jar plantuml.jar -tsvg -o plantuml-rendered "$file" || true
+            java -jar plantuml.jar -tsvg -o "$GITHUB_WORKSPACE/plantuml-rendered" "$file" || true
             echo "::endgroup::"
           done
-          find plantuml-rendered -maxdepth 1 -type f -print
+          find "$GITHUB_WORKSPACE/plantuml-rendered" -maxdepth 1 -type f -print
 
       - name: Upload SVG diagnostic artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: civitrack-plantuml-diagnostics
-          path: plantuml-rendered/*
+          path: ${{ github.workspace }}/plantuml-rendered/*
           if-no-files-found: warn
 
       - name: Enforce successful validation and rendering
@@ -88,4 +88,4 @@ jobs:
         run: |
           test "${{ steps.diagnose.outputs.failed }}" = "0"
           # 3 standalone SVGs + 7 SVG pages generated from the Control Flow source (including page splits).
-          test "$(find plantuml-rendered -maxdepth 1 -name '*.svg' | wc -l)" -eq 10
+          test "$(find "$GITHUB_WORKSPACE/plantuml-rendered" -maxdepth 1 -name '*.svg' | wc -l)" -eq 10
