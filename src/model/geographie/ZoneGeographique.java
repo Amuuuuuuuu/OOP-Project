@@ -8,7 +8,7 @@ import java.util.ArrayList;
 
 /** Représente une zone géographique et sa hiérarchie. */
 public class ZoneGeographique {
-    private int id;
+    private long id;
     private String nom;
     private TypeZone typeZone;
     private String codePostal;
@@ -18,8 +18,8 @@ public class ZoneGeographique {
     private ArrayList<Service> services = new ArrayList<>();
     private ArrayList<Signalement> signalements = new ArrayList<>();
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public long getId() { return id; }
+    public void setId(long id) { this.id = id; }
     public String getNom() { return nom; }
     public void setNom(String nom) { this.nom = nom; }
     public TypeZone getTypeZone() { return typeZone; }
