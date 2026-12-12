@@ -6,6 +6,7 @@ import model.intervention.Intervention;
 import model.signalement.Contestation;
 import model.signalement.Signalement;
 import model.utilisateur.Citoyen;
+import model.utilisateur.Administrateur;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -94,6 +95,7 @@ public final class ModelValidationTest {
 
     private static void testContestationDecision() {
         Contestation c = new Contestation();
+        c.setAdministrateurDecision(new Administrateur());
         expect(IllegalArgumentException.class, () -> c.accepter(" "), "empty decision rejected");
         c.accepter("Réexamen accepté");
         check(c.estTraitee(), "contestation treated");
