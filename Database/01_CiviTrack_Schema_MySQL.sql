@@ -704,23 +704,59 @@ CREATE TRIGGER ai_signalement_verifier_original
 AFTER INSERT ON signalement
 FOR EACH ROW
 BEGIN
-    IF NEW.id_signalement_original IS NOT NULL
-       AND NEW.id_signalement_original = NEW.id_signalement THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Un signalement ne peut pas etre son propre doublon';
+    DECLARE v_original BIGINT;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_original = NULL;
+
+    IF NEW.id_signalement_original IS NOT NULL THEN
+        IF NEW.id_signalement_original = NEW.id_signalement THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Un signalement ne peut pas etre son propre doublon';
+        END IF;
+
+        SELECT id_signalement_original INTO v_original
+          FROM signalement
+         WHERE id_signalement = NEW.id_signalement_original;
+
+        IF v_original IS NOT NULL THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Un doublon ne peut pas etre l original d un autre doublon';
+        END IF;
     END IF;
-END$$
+END$
 
 CREATE TRIGGER bu_signalement_verifier_original
 BEFORE UPDATE ON signalement
 FOR EACH ROW
 BEGIN
-    IF NEW.id_signalement_original IS NOT NULL
-       AND NEW.id_signalement_original = NEW.id_signalement THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Un signalement ne peut pas etre son propre doublon';
+    DECLARE v_original BIGINT;
+    DECLARE v_nombre_doublons BIGINT DEFAULT 0;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_original = NULL;
+
+    IF NEW.id_signalement_original IS NOT NULL THEN
+        IF NEW.id_signalement_original = NEW.id_signalement THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Un signalement ne peut pas etre son propre doublon';
+        END IF;
+
+        SELECT id_signalement_original INTO v_original
+          FROM signalement
+         WHERE id_signalement = NEW.id_signalement_original;
+
+        IF v_original IS NOT NULL THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Un doublon ne peut pas etre l original d un autre doublon';
+        END IF;
+
+        SELECT COUNT(*) INTO v_nombre_doublons
+          FROM signalement
+         WHERE id_signalement_original = NEW.id_signalement;
+
+        IF v_nombre_doublons > 0 THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Un original deja reference ne peut pas devenir un doublon';
+        END IF;
     END IF;
-END$$
+END$
 
 CREATE TRIGGER bi_agent_verifier_type
 BEFORE INSERT ON agent
