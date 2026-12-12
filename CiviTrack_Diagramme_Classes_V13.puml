@@ -1,8 +1,8 @@
 @startuml CiviTrack
-left to right direction
+top to bottom direction
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
-skinparam linetype ortho
+skinparam linetype polyline
 hide empty members
 
 title CiviTrack - Diagramme de classes consolidé (V13)
