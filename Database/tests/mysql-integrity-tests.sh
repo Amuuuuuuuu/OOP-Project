@@ -96,11 +96,89 @@ if "${MYSQL[@]}" civitrack -e "INSERT INTO zone_geographique (id_zone,id_zone_pa
 fi
 pass "Zone cannot be its own parent"
 
+# The prototype permits exactly one central Administrator.
+# The generated constant key + UNIQUE constraint must reject a second subtype row.
+if "${MYSQL[@]}" civitrack -e "
+  START TRANSACTION;
+  INSERT INTO utilisateur (nom,prenom,email,mot_de_passe)
+    VALUES ('Second','Admin','second-admin-direct@test.invalid','hash');
+  SET @second_admin_id = LAST_INSERT_ID();
+  INSERT INTO employe (id_utilisateur,matricule,fonction,date_recrutement,id_service,type_employe)
+    VALUES (@second_admin_id,'ADM-SECOND-DIRECT','Administrateur','2026-01-01',NULL,'ADMINISTRATEUR');
+  INSERT INTO administrateur (id_employe) VALUES (@second_admin_id);
+  COMMIT;
+" >/dev/null 2>&1; then
+  fail "a second central Administrator was accepted by MySQL"
+fi
+pass "MySQL enforces one central Administrator"
+
+# The controlled provisioning procedure must also reject a second Administrator
+# and roll back its preceding Utilisateur + Employe inserts.
+if "${MYSQL[@]}" civitrack -e "CALL creer_employe('Second','Admin','second-admin-procedure@test.invalid',NULL,'hash','ADM-SECOND-PROC','Administrateur','2026-01-01',NULL,'ADMINISTRATEUR');" >/dev/null 2>&1; then
+  fail "creer_employe accepted a second central Administrator"
+fi
+COUNT="$("${MYSQL[@]}" civitrack -Nse "SELECT COUNT(*) FROM utilisateur WHERE email='second-admin-procedure@test.invalid';")"
+test "$COUNT" -eq 0 || fail "failed Administrator provisioning left an Utilisateur row"
+COUNT="$("${MYSQL[@]}" civitrack -Nse "SELECT COUNT(*) FROM employe WHERE matricule='ADM-SECOND-PROC';")"
+test "$COUNT" -eq 0 || fail "failed Administrator provisioning left an Employe row"
+pass "second Administrator provisioning is rejected and rolled back"
+
 # Procedure must create exactly one subtype and matching discriminator.
 "${MYSQL[@]}" civitrack -e "CALL creer_employe('Proc','Agent','proc-agent@test.invalid',NULL,'hash','PROC-AGT','Agent','2026-01-01',900010,'AGENT');"
 COUNT=$("${MYSQL[@]}" civitrack -Nse "SELECT COUNT(*) FROM employe e JOIN agent a ON a.id_employe=e.id_utilisateur LEFT JOIN administrateur ad ON ad.id_employe=e.id_utilisateur WHERE e.matricule='PROC-AGT' AND e.type_employe='AGENT' AND ad.id_employe IS NULL;")
 test "$COUNT" -eq 1 || fail "creer_employe did not create exactly one Agent subtype"
 pass "creer_employe creates a consistent subtype atomically"
+
+# UPDATE trigger must reject a Zone becoming its own parent.
+if "${MYSQL[@]}" civitrack -e "UPDATE zone_geographique SET id_zone_parent=id_zone WHERE id_zone=900020;" >/dev/null 2>&1; then
+  fail "Zone UPDATE trigger accepted self-parenting"
+fi
+pass "Zone UPDATE trigger rejects self-parenting"
+
+# Signalement UPDATE trigger must reject direct self-reference.
+if "${MYSQL[@]}" civitrack -e "UPDATE signalement SET id_signalement_original=id_signalement WHERE id_signalement=900100;" >/dev/null 2>&1; then
+  fail "Signalement UPDATE trigger accepted self-reference"
+fi
+pass "Signalement UPDATE trigger rejects self-reference"
+
+# Subtype triggers must reject an Agent row for an Administrateur Employe.
+if "${MYSQL[@]}" civitrack -e "INSERT INTO agent (id_employe) VALUES (900002);" >/dev/null 2>&1; then
+  fail "Agent subtype trigger accepted an Administrateur Employe"
+fi
+pass "Agent subtype trigger validates Employe discriminator"
+
+# Subtype triggers must reject an Administrateur row for an Agent Employe.
+if "${MYSQL[@]}" civitrack -e "INSERT INTO administrateur (id_employe) VALUES (900003);" >/dev/null 2>&1; then
+  fail "Administrateur subtype trigger accepted an Agent Employe"
+fi
+pass "Administrateur subtype trigger validates Employe discriminator"
+
+# Subtype primary keys are immutable and direct subtype deletion is blocked.
+if "${MYSQL[@]}" civitrack -e "UPDATE agent SET id_employe=900002 WHERE id_employe=900003;" >/dev/null 2>&1; then
+  fail "Agent subtype trigger accepted primary-key mutation"
+fi
+pass "Agent subtype primary key is immutable"
+
+if "${MYSQL[@]}" civitrack -e "UPDATE administrateur SET id_employe=900003 WHERE id_employe=900002;" >/dev/null 2>&1; then
+  fail "Administrateur subtype trigger accepted primary-key mutation"
+fi
+pass "Administrateur subtype primary key is immutable"
+
+if "${MYSQL[@]}" civitrack -e "DELETE FROM agent WHERE id_employe=900003;" >/dev/null 2>&1; then
+  fail "direct Agent subtype deletion was accepted"
+fi
+pass "direct Agent subtype deletion is blocked"
+
+if "${MYSQL[@]}" civitrack -e "DELETE FROM administrateur WHERE id_employe=900002;" >/dev/null 2>&1; then
+  fail "direct Administrateur subtype deletion was accepted"
+fi
+pass "direct Administrateur subtype deletion is blocked"
+
+# Employe discriminator is immutable through ordinary UPDATE operations.
+if "${MYSQL[@]}" civitrack -e "UPDATE employe SET type_employe='ADMINISTRATEUR' WHERE id_utilisateur=900003;" >/dev/null 2>&1; then
+  fail "Employe discriminator mutation was accepted"
+fi
+pass "Employe discriminator is immutable"
 
 # A Citizen may have only one pending Contestation per Signalement.
 "${MYSQL[@]}" civitrack -e "INSERT INTO contestation (id_signalement,id_citoyen,motif) VALUES (900100,900001,'First pending contestation');"
