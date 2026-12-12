@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
  * Représente PieceJointe, un élément du modèle métier de CiviTrack.
  */
 public class PieceJointe {
-    private int id;
+    private long id;
     private String nomFichier;
     private String cheminFichier;
     private TypeFichier typeFichier;
@@ -25,11 +25,11 @@ public class PieceJointe {
         this.dateAjout = LocalDateTime.now();
     }
 
-    public int getId() {
+    public long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(long id) {
         this.id = id;
     }
 
