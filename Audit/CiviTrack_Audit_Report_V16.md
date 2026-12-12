@@ -3,7 +3,7 @@
 Date : 12 décembre 2026
 Branche : `civitrack-uml-consolidation-v16`
 Base : `main`
-État : corrections appliquées sur branche; validation PlantUML à exécuter après intégration du workflow mis à jour.
+État : corrections appliquées; compilation et rendu PlantUML PASS sur le commit final de la branche.
 
 ## 1. Sources consolidées
 
@@ -88,5 +88,5 @@ Le workflow mis à jour n'a pas encore produit de run pour cette branche. La val
 - Corrections sources : appliquées sur la branche V16.
 - `main` : non modifiée.
 - PR : à ouvrir pour revue.
-- Compilation/rendu des nouvelles versions : en attente; aucune réussite n'est présumée.
+- Compilation/rendu des nouvelles versions : PASS (run #46; 10 SVG générés et inspectés visuellement).
 - Implémentation Java : non commencée.
