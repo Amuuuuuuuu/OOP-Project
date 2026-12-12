@@ -102,4 +102,55 @@ COUNT=$("${MYSQL[@]}" civitrack -Nse "SELECT COUNT(*) FROM employe e JOIN agent 
 test "$COUNT" -eq 1 || fail "creer_employe did not create exactly one Agent subtype"
 pass "creer_employe creates a consistent subtype atomically"
 
+# UPDATE trigger must reject a Zone becoming its own parent.
+if "${MYSQL[@]}" civitrack -e "UPDATE zone_geographique SET id_zone_parent=id_zone WHERE id_zone=900020;" >/dev/null 2>&1; then
+  fail "Zone UPDATE trigger accepted self-parenting"
+fi
+pass "Zone UPDATE trigger rejects self-parenting"
+
+# Signalement UPDATE trigger must reject direct self-reference.
+if "${MYSQL[@]}" civitrack -e "UPDATE signalement SET id_signalement_original=id_signalement WHERE id_signalement=900100;" >/dev/null 2>&1; then
+  fail "Signalement UPDATE trigger accepted self-reference"
+fi
+pass "Signalement UPDATE trigger rejects self-reference"
+
+# Subtype triggers must reject an Agent row for an Administrateur Employe.
+if "${MYSQL[@]}" civitrack -e "INSERT INTO agent (id_employe) VALUES (900002);" >/dev/null 2>&1; then
+  fail "Agent subtype trigger accepted an Administrateur Employe"
+fi
+pass "Agent subtype trigger validates Employe discriminator"
+
+# Subtype triggers must reject an Administrateur row for an Agent Employe.
+if "${MYSQL[@]}" civitrack -e "INSERT INTO administrateur (id_employe) VALUES (900003);" >/dev/null 2>&1; then
+  fail "Administrateur subtype trigger accepted an Agent Employe"
+fi
+pass "Administrateur subtype trigger validates Employe discriminator"
+
+# Subtype primary keys are immutable and direct subtype deletion is blocked.
+if "${MYSQL[@]}" civitrack -e "UPDATE agent SET id_employe=900002 WHERE id_employe=900003;" >/dev/null 2>&1; then
+  fail "Agent subtype trigger accepted primary-key mutation"
+fi
+pass "Agent subtype primary key is immutable"
+
+if "${MYSQL[@]}" civitrack -e "UPDATE administrateur SET id_employe=900003 WHERE id_employe=900002;" >/dev/null 2>&1; then
+  fail "Administrateur subtype trigger accepted primary-key mutation"
+fi
+pass "Administrateur subtype primary key is immutable"
+
+if "${MYSQL[@]}" civitrack -e "DELETE FROM agent WHERE id_employe=900003;" >/dev/null 2>&1; then
+  fail "direct Agent subtype deletion was accepted"
+fi
+pass "direct Agent subtype deletion is blocked"
+
+if "${MYSQL[@]}" civitrack -e "DELETE FROM administrateur WHERE id_employe=900002;" >/dev/null 2>&1; then
+  fail "direct Administrateur subtype deletion was accepted"
+fi
+pass "direct Administrateur subtype deletion is blocked"
+
+# Employe discriminator is immutable through ordinary UPDATE operations.
+if "${MYSQL[@]}" civitrack -e "UPDATE employe SET type_employe='ADMINISTRATEUR' WHERE id_utilisateur=900003;" >/dev/null 2>&1; then
+  fail "Employe discriminator mutation was accepted"
+fi
+pass "Employe discriminator is immutable"
+
 echo "All CiviTrack MySQL integrity tests passed."
