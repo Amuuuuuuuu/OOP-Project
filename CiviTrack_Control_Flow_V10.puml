@@ -54,7 +54,6 @@ end
 DB --> SDAO : Ligne existante ou aucun resultat
 SDAO --> Service : Signalement existant ou vide
 break Signalement deja cree pour cet idOperation (rejeu)
-    Service -> PJService : completerPromotionSiNecessaire(idOperation)
     note right of PJService
       Si un crash a laisse des photos en temporaire alors que
       la base est validee : terminer le deplacement d'apres le manifeste
@@ -266,14 +265,24 @@ break Echec INSERT Signalement
         Service -> SDAO : trouverParIdOperation(idOperation) (nouvelle lecture, hors transaction)
         alt Signalement existant retrouve
             SDAO --> Service : Signalement existant
-            alt Signalement anonyme et empreinte du code fourni correspond
+            alt Signalement anonyme
+                Service -> Service : Verifier SHA-256(codeSuivi fourni) en temps constant
+                alt Empreinte correspondante
+                    Service -> PJService : completerPromotionSiNecessaire(idOperation)
+                    Service --> Controller : ResultatCreation(succes, reference existante)
+                    Controller --> View : afficherConfirmation(resultat)
+                    View --> User : Afficher confirmation ; le client conserve son code
+                else Code absent ou incorrect
+                    Service --> Controller : ResultatCreation(accesNonConfirme) sans divulgation
+                    Controller --> View : afficherErreurAcces()
+                    View --> User : Impossible de confirmer l acces avec les informations fournies
+                end
+            else Signalement rattache a un compte
+                Service -> Service : Verifier authentification et autorisation du proprietaire
+                Service -> PJService : completerPromotionSiNecessaire(idOperation)
                 Service --> Controller : ResultatCreation(succes, reference existante)
                 Controller --> View : afficherConfirmation(resultat)
-                View --> User : Afficher la confirmation ; le client conserve son code
-            else Code absent ou incorrect / proprietaire non verifie
-                Service --> Controller : ResultatCreation(accesNonConfirme) sans divulgation
-                Controller --> View : afficherErreurAcces()
-                View --> User : Impossible de confirmer l acces avec les informations fournies
+                View --> User : Afficher la confirmation (aucun doublon cree)
             end
         else Lecture impossible ou aucun resultat
             SDAO --> Service : Exception ou resultat vide
