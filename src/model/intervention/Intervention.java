@@ -11,7 +11,7 @@ import java.util.ArrayList;
 
 /** Entité métier représentant une intervention affectée à un service. */
 public class Intervention {
-    private int id;
+    private long id;
     private LocalDateTime dateProgrammation;
     private LocalDateTime dateDebut;
     private LocalDateTime dateFin;
@@ -27,8 +27,8 @@ public class Intervention {
     private ArrayList<PieceJointe> piecesJointes = new ArrayList<>();
     private ArrayList<Notification> notifications = new ArrayList<>();
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public long getId() { return id; }
+    public void setId(long id) { this.id = id; }
     public LocalDateTime getDateProgrammation() { return dateProgrammation; }
     public void setDateProgrammation(LocalDateTime dateProgrammation) { this.dateProgrammation = dateProgrammation; }
     public LocalDateTime getDateDebut() { return dateDebut; }
@@ -41,7 +41,7 @@ public class Intervention {
     public void setMotifAnnulation(String motifAnnulation) { this.motifAnnulation = motifAnnulation; }
     public int getDureeEstimee() { return dureeEstimee; }
     public void setDureeEstimee(int dureeEstimee) {
-        if (dureeEstimee < 0) throw new IllegalArgumentException("La durée estimée ne peut pas être négative.");
+        if (dureeEstimee <= 0) throw new IllegalArgumentException("La durée estimée doit être strictement positive.");
         this.dureeEstimee = dureeEstimee;
     }
     public String getNomEquipe() { return nomEquipe; }

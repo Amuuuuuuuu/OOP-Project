@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
  * Représente HistoriqueStatut, un élément du modèle métier de CiviTrack.
  */
 public class HistoriqueStatut {
-    private int id;
+    private long id;
     private StatutSignalement ancienStatut;
     private StatutSignalement nouveauStatut;
     private LocalDateTime dateModification;
@@ -22,11 +22,11 @@ public class HistoriqueStatut {
         this.dateModification = LocalDateTime.now();
     }
 
-    public int getId() {
+    public long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(long id) {
         this.id = id;
     }
 

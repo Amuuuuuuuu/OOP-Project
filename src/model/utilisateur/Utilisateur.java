@@ -10,7 +10,7 @@ import java.util.ArrayList;
 
 /** Classe abstraite regroupant les informations communes aux utilisateurs. */
 public abstract class Utilisateur implements Notifiable {
-    private int id;
+    private long id;
     private String nom;
     private String prenom;
     private String email;
@@ -27,8 +27,8 @@ public abstract class Utilisateur implements Notifiable {
         actif = true;
     }
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public long getId() { return id; }
+    public void setId(long id) { this.id = id; }
     public String getNom() { return nom; }
     public void setNom(String nom) { this.nom = nom; }
     public String getPrenom() { return prenom; }

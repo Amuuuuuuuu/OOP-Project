@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
  * Représente Notification, un élément du modèle métier de CiviTrack.
  */
 public class Notification {
-    private int id;
+    private long id;
     private String titre;
     private String contenu;
     private LocalDateTime dateCreation;
@@ -29,11 +29,11 @@ public class Notification {
         this.statutEnvoi = StatutEnvoi.EN_ATTENTE;
     }
 
-    public int getId() {
+    public long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(long id) {
         this.id = id;
     }
 

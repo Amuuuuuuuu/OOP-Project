@@ -22,7 +22,7 @@ USE civitrack;
 -- ============================================================================
 
 CREATE TABLE utilisateur (
-    id_utilisateur BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_utilisateur BIGINT NOT NULL AUTO_INCREMENT,
     nom             VARCHAR(100) NOT NULL,
     prenom          VARCHAR(100) NOT NULL,
     email           VARCHAR(254) NOT NULL,
@@ -35,7 +35,7 @@ CREATE TABLE utilisateur (
 ) ENGINE=InnoDB;
 
 CREATE TABLE service (
-    id_service BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_service BIGINT NOT NULL AUTO_INCREMENT,
     nom         VARCHAR(120) NOT NULL,
     description TEXT NULL,
     email       VARCHAR(254) NULL,
@@ -46,8 +46,8 @@ CREATE TABLE service (
 ) ENGINE=InnoDB;
 
 CREATE TABLE zone_geographique (
-    id_zone                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_zone_parent          BIGINT UNSIGNED NULL,
+    id_zone                 BIGINT NOT NULL AUTO_INCREMENT,
+    id_zone_parent          BIGINT NULL,
     nom                     VARCHAR(120) NOT NULL,
     type_zone               VARCHAR(30) NOT NULL,
     code_postal             VARCHAR(20) NULL,
@@ -69,9 +69,9 @@ CREATE TABLE zone_geographique (
 -- ============================================================================
 
 CREATE TABLE citoyen (
-    id_utilisateur       BIGINT UNSIGNED NOT NULL,
+    id_utilisateur       BIGINT NOT NULL,
     adresse              VARCHAR(255) NULL,
-    points               INT UNSIGNED NOT NULL DEFAULT 0,
+    points               INT NOT NULL DEFAULT 0,
     rayon_notification   DECIMAL(8,2) NOT NULL,
     notifications_in_app BOOLEAN NOT NULL DEFAULT TRUE,
     notifications_email  BOOLEAN NOT NULL DEFAULT FALSE,
@@ -81,15 +81,16 @@ CREATE TABLE citoyen (
         FOREIGN KEY (id_utilisateur)
         REFERENCES utilisateur (id_utilisateur)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
+    CONSTRAINT chk_citoyen_points CHECK (points >= 0),
     CONSTRAINT chk_citoyen_rayon CHECK (rayon_notification >= 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE employe (
-    id_utilisateur   BIGINT UNSIGNED NOT NULL,
+    id_utilisateur   BIGINT NOT NULL,
     matricule        VARCHAR(50) NOT NULL,
     fonction         VARCHAR(100) NOT NULL,
     date_recrutement DATE NOT NULL,
-    id_service       BIGINT UNSIGNED NULL,
+    id_service       BIGINT NULL,
     type_employe     VARCHAR(20) NOT NULL,
     CONSTRAINT pk_employe PRIMARY KEY (id_utilisateur),
     CONSTRAINT uq_employe_matricule UNIQUE (matricule),
@@ -111,7 +112,7 @@ CREATE TABLE employe (
 ) ENGINE=InnoDB;
 
 CREATE TABLE agent (
-    id_employe BIGINT UNSIGNED NOT NULL,
+    id_employe BIGINT NOT NULL,
     CONSTRAINT pk_agent PRIMARY KEY (id_employe),
     CONSTRAINT fk_agent_employe
         FOREIGN KEY (id_employe)
@@ -120,7 +121,7 @@ CREATE TABLE agent (
 ) ENGINE=InnoDB;
 
 CREATE TABLE administrateur (
-    id_employe BIGINT UNSIGNED NOT NULL,
+    id_employe BIGINT NOT NULL,
     id_administrateur_central TINYINT UNSIGNED
         GENERATED ALWAYS AS (1) STORED,
     CONSTRAINT pk_administrateur PRIMARY KEY (id_employe),
@@ -136,8 +137,8 @@ CREATE TABLE administrateur (
 -- ============================================================================
 
 CREATE TABLE competence_service (
-    id_competence BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_service    BIGINT UNSIGNED NOT NULL,
+    id_competence BIGINT NOT NULL AUTO_INCREMENT,
+    id_service    BIGINT NOT NULL,
     type_probleme VARCHAR(40) NOT NULL,
     description   TEXT NULL,
     CONSTRAINT pk_competence_service PRIMARY KEY (id_competence),
@@ -159,8 +160,8 @@ CREATE TABLE competence_service (
 ) ENGINE=InnoDB;
 
 CREATE TABLE service_zone (
-    id_service BIGINT UNSIGNED NOT NULL,
-    id_zone    BIGINT UNSIGNED NOT NULL,
+    id_service BIGINT NOT NULL,
+    id_zone    BIGINT NOT NULL,
     CONSTRAINT pk_service_zone PRIMARY KEY (id_service, id_zone),
     CONSTRAINT fk_service_zone_service
         FOREIGN KEY (id_service)
@@ -178,12 +179,12 @@ CREATE TABLE service_zone (
 -- ============================================================================
 
 CREATE TABLE signalement (
-    id_signalement          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_signalement          BIGINT NOT NULL AUTO_INCREMENT,
     id_operation            CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     reference               VARCHAR(50) NOT NULL,
-    id_citoyen_lie          BIGINT UNSIGNED NULL,
-    id_zone                 BIGINT UNSIGNED NOT NULL,
-    id_signalement_original BIGINT UNSIGNED NULL,
+    id_citoyen_lie          BIGINT NULL,
+    id_zone                 BIGINT NOT NULL,
+    id_signalement_original BIGINT NULL,
     code_suivi_hash         CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL
                             COMMENT 'SHA-256 hex du code normalisé, jamais le secret en clair',
     titre                   VARCHAR(150) NOT NULL,
@@ -266,8 +267,8 @@ CREATE TABLE signalement (
 ) ENGINE=InnoDB;
 
 CREATE TABLE reponse_questionnaire (
-    id_reponse       BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_signalement   BIGINT UNSIGNED NOT NULL,
+    id_reponse       BIGINT NOT NULL AUTO_INCREMENT,
+    id_signalement   BIGINT NOT NULL,
     code_question    VARCHAR(100) NOT NULL,
     valeur_reponse   TEXT NOT NULL,
     date_reponse     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -280,9 +281,9 @@ CREATE TABLE reponse_questionnaire (
 ) ENGINE=InnoDB;
 
 CREATE TABLE historique_statut (
-    id_historique     BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_signalement    BIGINT UNSIGNED NOT NULL,
-    id_utilisateur    BIGINT UNSIGNED NULL,
+    id_historique     BIGINT NOT NULL AUTO_INCREMENT,
+    id_signalement    BIGINT NOT NULL,
+    id_utilisateur    BIGINT NULL,
     ancien_statut     VARCHAR(40) NULL,
     nouveau_statut    VARCHAR(40) NOT NULL,
     date_modification DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -324,9 +325,9 @@ CREATE TABLE historique_statut (
 ) ENGINE=InnoDB;
 
 CREATE TABLE commentaire (
-    id_commentaire   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_signalement   BIGINT UNSIGNED NOT NULL,
-    id_utilisateur   BIGINT UNSIGNED NOT NULL,
+    id_commentaire   BIGINT NOT NULL AUTO_INCREMENT,
+    id_signalement   BIGINT NOT NULL,
+    id_utilisateur   BIGINT NOT NULL,
     contenu          TEXT NOT NULL,
     date_creation    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     date_modification DATETIME NULL,
@@ -343,13 +344,13 @@ CREATE TABLE commentaire (
 ) ENGINE=InnoDB;
 
 CREATE TABLE confirmation (
-    id_confirmation BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_signalement  BIGINT UNSIGNED NOT NULL,
-    id_citoyen      BIGINT UNSIGNED NOT NULL,
+    id_confirmation BIGINT NOT NULL AUTO_INCREMENT,
+    id_signalement  BIGINT NOT NULL,
+    id_citoyen      BIGINT NOT NULL,
     date_confirmation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     commentaire     TEXT NULL,
     active          BOOLEAN NOT NULL DEFAULT TRUE,
-    id_citoyen_actif BIGINT UNSIGNED
+    id_citoyen_actif BIGINT
         GENERATED ALWAYS AS (
             CASE WHEN active = TRUE THEN id_citoyen ELSE NULL END
         ) STORED,
@@ -366,16 +367,16 @@ CREATE TABLE confirmation (
 ) ENGINE=InnoDB;
 
 CREATE TABLE contestation (
-    id_contestation          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_signalement           BIGINT UNSIGNED NOT NULL,
-    id_citoyen               BIGINT UNSIGNED NOT NULL,
+    id_contestation          BIGINT NOT NULL AUTO_INCREMENT,
+    id_signalement           BIGINT NOT NULL,
+    id_citoyen               BIGINT NOT NULL,
     motif                    TEXT NOT NULL,
     date_creation            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     statut_contestation      VARCHAR(20) NOT NULL DEFAULT 'EN_ATTENTE',
     decision_admin           TEXT NULL,
-    id_administrateur_decision BIGINT UNSIGNED NULL,
+    id_administrateur_decision BIGINT NULL,
     date_decision            DATETIME NULL,
-    id_citoyen_en_attente    BIGINT UNSIGNED
+    id_citoyen_en_attente    BIGINT
         GENERATED ALWAYS AS (
             CASE
                 WHEN statut_contestation = 'EN_ATTENTE' THEN id_citoyen
@@ -422,14 +423,14 @@ CREATE TABLE contestation (
 -- ============================================================================
 
 CREATE TABLE affectation (
-    id_affectation       BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_signalement       BIGINT UNSIGNED NOT NULL,
-    id_service           BIGINT UNSIGNED NOT NULL,
-    id_administrateur    BIGINT UNSIGNED NOT NULL,
+    id_affectation       BIGINT NOT NULL AUTO_INCREMENT,
+    id_signalement       BIGINT NOT NULL,
+    id_service           BIGINT NOT NULL,
+    id_administrateur    BIGINT NOT NULL,
     date_affectation     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     date_fin             DATETIME NULL,
     commentaire          TEXT NULL,
-    id_signalement_actif BIGINT UNSIGNED
+    id_signalement_actif BIGINT
         GENERATED ALWAYS AS (
             CASE WHEN date_fin IS NULL THEN id_signalement ELSE NULL END
         ) STORED,
@@ -455,16 +456,16 @@ CREATE TABLE affectation (
 ) ENGINE=InnoDB;
 
 CREATE TABLE intervention (
-    id_intervention       BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_affectation        BIGINT UNSIGNED NOT NULL,
-    id_signalement        BIGINT UNSIGNED NOT NULL,
-    id_agent_responsable  BIGINT UNSIGNED NULL,
+    id_intervention       BIGINT NOT NULL AUTO_INCREMENT,
+    id_affectation        BIGINT NOT NULL,
+    id_signalement        BIGINT NOT NULL,
+    id_agent_responsable  BIGINT NULL,
     date_programmation    DATETIME NOT NULL,
     date_debut            DATETIME NULL,
     date_fin              DATETIME NULL,
     date_annulation       DATETIME NULL,
     motif_annulation      TEXT NULL,
-    duree_estimee         INT UNSIGNED NOT NULL,
+    duree_estimee         INT NOT NULL,
     nom_equipe            VARCHAR(120) NOT NULL,
     statut                VARCHAR(20) NOT NULL DEFAULT 'PLANIFIEE',
     description_travaux   TEXT NULL,
@@ -553,10 +554,10 @@ CREATE TABLE intervention (
 -- ============================================================================
 
 CREATE TABLE piece_jointe (
-    id_piece_jointe       BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_signalement        BIGINT UNSIGNED NOT NULL,
-    id_intervention       BIGINT UNSIGNED NULL,
-    id_auteur             BIGINT UNSIGNED NULL,
+    id_piece_jointe       BIGINT NOT NULL AUTO_INCREMENT,
+    id_signalement        BIGINT NOT NULL,
+    id_intervention       BIGINT NULL,
+    id_auteur             BIGINT NULL,
     nom_fichier           VARCHAR(255) NOT NULL,
     chemin_fichier        VARCHAR(500) NOT NULL COMMENT 'Chemin interne dans le stockage privé',
     type_fichier          VARCHAR(20) NOT NULL,
@@ -595,10 +596,10 @@ CREATE TABLE piece_jointe (
 ) ENGINE=InnoDB;
 
 CREATE TABLE notification (
-    id_notification BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_utilisateur  BIGINT UNSIGNED NOT NULL,
-    id_signalement  BIGINT UNSIGNED NULL,
-    id_intervention BIGINT UNSIGNED NULL,
+    id_notification BIGINT NOT NULL AUTO_INCREMENT,
+    id_utilisateur  BIGINT NOT NULL,
+    id_signalement  BIGINT NULL,
+    id_intervention BIGINT NULL,
     titre           VARCHAR(150) NOT NULL,
     contenu         TEXT NOT NULL,
     date_creation   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -811,13 +812,13 @@ CREATE PROCEDURE creer_employe(
     IN p_matricule        VARCHAR(50),
     IN p_fonction         VARCHAR(100),
     IN p_date_recrutement DATE,
-    IN p_id_service       BIGINT UNSIGNED,
+    IN p_id_service       BIGINT,
     IN p_type_employe     VARCHAR(20)
 )
 SQL SECURITY DEFINER
 MODIFIES SQL DATA
 BEGIN
-    DECLARE v_id_utilisateur BIGINT UNSIGNED;
+    DECLARE v_id_utilisateur BIGINT;
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN

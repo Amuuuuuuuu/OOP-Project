@@ -8,18 +8,20 @@ import java.util.ArrayList;
 
 /** Représente une zone géographique et sa hiérarchie. */
 public class ZoneGeographique {
-    private int id;
+    private long id;
     private String nom;
     private TypeZone typeZone;
     private String codePostal;
     private String description;
+    /** Limites spatiales au format WKT, converties en GEOMETRY SRID 4326 par le DAO. */
+    private String limitesGeographiques;
     private ZoneGeographique parent;
     private ArrayList<ZoneGeographique> enfants = new ArrayList<>();
     private ArrayList<Service> services = new ArrayList<>();
     private ArrayList<Signalement> signalements = new ArrayList<>();
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public long getId() { return id; }
+    public void setId(long id) { this.id = id; }
     public String getNom() { return nom; }
     public void setNom(String nom) { this.nom = nom; }
     public TypeZone getTypeZone() { return typeZone; }
@@ -28,6 +30,8 @@ public class ZoneGeographique {
     public void setCodePostal(String codePostal) { this.codePostal = codePostal; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getLimitesGeographiques() { return limitesGeographiques; }
+    public void setLimitesGeographiques(String limitesGeographiques) { this.limitesGeographiques = limitesGeographiques; }
     public ZoneGeographique getParent() { return parent; }
 
     /**

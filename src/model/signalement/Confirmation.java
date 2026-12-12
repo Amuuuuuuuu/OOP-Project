@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
  * Représente Confirmation, un élément du modèle métier de CiviTrack.
  */
 public class Confirmation {
-    private int id;
+    private long id;
     private LocalDateTime dateConfirmation;
     private String commentaire;
     private boolean active;
@@ -20,11 +20,11 @@ public class Confirmation {
         this.active = true;
     }
 
-    public int getId() {
+    public long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(long id) {
         this.id = id;
     }
 
