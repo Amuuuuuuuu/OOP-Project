@@ -662,7 +662,7 @@ BEGIN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Une zone ne peut pas etre son propre parent';
     END IF;
-END$
+END$$
 
 CREATE TRIGGER bu_zone_verifier_parent
 BEFORE UPDATE ON zone_geographique
@@ -673,7 +673,7 @@ BEGIN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Une zone ne peut pas etre son propre parent';
     END IF;
-END$
+END$$
 
 CREATE TRIGGER ai_signalement_verifier_original
 AFTER INSERT ON signalement
@@ -684,7 +684,7 @@ BEGIN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Un signalement ne peut pas etre son propre doublon';
     END IF;
-END$
+END$$
 
 CREATE TRIGGER bu_signalement_verifier_original
 BEFORE UPDATE ON signalement
@@ -695,7 +695,7 @@ BEGIN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Un signalement ne peut pas etre son propre doublon';
     END IF;
-END$
+END$$
 
 CREATE TRIGGER bi_agent_verifier_type
 BEFORE INSERT ON agent
