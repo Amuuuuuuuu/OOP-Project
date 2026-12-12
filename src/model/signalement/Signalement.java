@@ -35,8 +35,8 @@ public class Signalement implements Validable {
     private Priorite prioriteSuggeree;
     private Priorite priorite;
     private StatutSignalement statut;
-    private BigDecimal latitude;
-    private BigDecimal longitude;
+    private BigDecimal latitude = BigDecimal.ZERO.setScale(7);
+    private BigDecimal longitude = BigDecimal.ZERO.setScale(7);
     private String adresse;
     private boolean creeAnonymement;
     private Citoyen createur;
