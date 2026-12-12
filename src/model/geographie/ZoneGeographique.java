@@ -13,6 +13,8 @@ public class ZoneGeographique {
     private TypeZone typeZone;
     private String codePostal;
     private String description;
+    /** Limites spatiales au format WKT, converties en GEOMETRY SRID 4326 par le DAO. */
+    private String limitesGeographiques;
     private ZoneGeographique parent;
     private ArrayList<ZoneGeographique> enfants = new ArrayList<>();
     private ArrayList<Service> services = new ArrayList<>();
@@ -28,6 +30,8 @@ public class ZoneGeographique {
     public void setCodePostal(String codePostal) { this.codePostal = codePostal; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getLimitesGeographiques() { return limitesGeographiques; }
+    public void setLimitesGeographiques(String limitesGeographiques) { this.limitesGeographiques = limitesGeographiques; }
     public ZoneGeographique getParent() { return parent; }
 
     /**
