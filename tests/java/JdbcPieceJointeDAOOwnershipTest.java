@@ -9,13 +9,14 @@ import java.util.Map;
 
 public final class JdbcPieceJointeDAOOwnershipTest {
     public static void main(String[] args) throws Exception {
-        verifyOwnerScopedUpdate(1, true);
-        verifyOwnerScopedUpdate(0, false);
+        verifyOwnerScopedUpdate(1, false, true);
+        verifyOwnerScopedUpdate(0, true, true); // Description déjà identique.
+        verifyOwnerScopedUpdate(0, false, false); // Autre auteur ou ligne absente.
         System.out.println("JdbcPieceJointeDAOOwnershipTest: OK");
     }
 
-    private static void verifyOwnerScopedUpdate(int affectedRows, boolean expected)
-            throws Exception {
+    private static void verifyOwnerScopedUpdate(int affectedRows, boolean ownerExists,
+                                                boolean expected) throws Exception {
         Map<Integer, Object> parameters = new HashMap<>();
         String[] sql = new String[1];
 
@@ -29,6 +30,17 @@ public final class JdbcPieceJointeDAOOwnershipTest {
                             return null;
                         }
                         case "executeUpdate" -> { return affectedRows; }
+                        case "executeQuery" -> {
+                            return Proxy.newProxyInstance(
+                                    JdbcPieceJointeDAOOwnershipTest.class.getClassLoader(),
+                                    new Class<?>[]{java.sql.ResultSet.class},
+                                    (rsProxy, rsMethod, rsArgs) -> {
+                                        if (rsMethod.getName().equals("next")) return ownerExists;
+                                        if (rsMethod.getName().equals("close")) return null;
+                                        if (rsMethod.getName().equals("toString")) return "TestResultSet";
+                                        return defaultValue(rsMethod.getReturnType());
+                                    });
+                        }
                         case "close" -> { return null; }
                         case "isClosed" -> { return false; }
                         case "toString" -> { return "TestPreparedStatement"; }
@@ -54,6 +66,8 @@ public final class JdbcPieceJointeDAOOwnershipTest {
         assert updated == expected;
         assert sql[0].contains("id_piece_jointe = ? AND id_auteur = ?")
                 : "L'UPDATE doit inclure l'identifiant de l'auteur.";
+        assert Long.valueOf(17L).equals(parameters.get(4)) || affectedRows == 1;
+        assert Long.valueOf(42L).equals(parameters.get(5)) || affectedRows == 1;
         assert "Description corrigée".equals(parameters.get(1));
         assert Long.valueOf(17L).equals(parameters.get(2));
         assert Long.valueOf(42L).equals(parameters.get(3));
