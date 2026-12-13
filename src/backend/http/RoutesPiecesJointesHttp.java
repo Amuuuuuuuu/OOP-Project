@@ -61,10 +61,20 @@ final class RoutesPiecesJointesHttp {
             if ("GET".equals(method)) {
                 try {
                     List<PieceJointeDto> result = authentification.requetesAuthentifiees()
-                            .executer(token, () -> piecesJointes.consulterParSignalement(signalementId)
-                                    .stream().map(RoutesPiecesJointesHttp::dto).toList());
+                            .executer(token, () -> {
+                                try {
+                                    return piecesJointes.consulterParSignalement(signalementId)
+                                            .stream().map(RoutesPiecesJointesHttp::dto).toList();
+                                } catch (SQLException | SecurityException ex) {
+                                    throw new RouteOperationException(ex);
+                                }
+                            });
                     repondre(e, 200, result);
-                } catch (SecurityException ex) { erreur(e, 401, "Session invalide ou accès non autorisé."); }
+                } catch (SecurityException ex) { erreur(e, 401, "Session invalide."); }
+                catch (RouteOperationException ex) {
+                    if (ex.getCause() instanceof SecurityException) erreur(e, 403, "Consultation non autorisée.");
+                    else erreur(e, 503, "Service temporairement indisponible.");
+                }
                 catch (IllegalArgumentException ex) { erreur(e, 404, "Signalement introuvable."); }
                 catch (SQLException ex) { erreur(e, 503, "Service temporairement indisponible."); }
                 return;
@@ -119,7 +129,7 @@ final class RoutesPiecesJointesHttp {
                     try (InputStream limited = new LimitingInputStream(e.getRequestBody(), TAILLE_MAX_FICHIER)) {
                         return piecesJointes.ajouter(signalementId, finalInterventionId, category,
                                 description, new FichierEntrant(fileName, type, limited));
-                    } catch (IOException | SQLException ex) {
+                    } catch (IOException | SQLException | SecurityException ex) {
                         throw new RouteOperationException(ex);
                     }
                 });
@@ -152,7 +162,7 @@ final class RoutesPiecesJointesHttp {
                     FichierTelecharge file = authentification.requetesAuthentifiees()
                             .executer(token, () -> {
                                 try { return piecesJointes.telecharger(id); }
-                                catch (SQLException | IOException ex) { throw new RouteOperationException(ex); }
+                                catch (SQLException | IOException | SecurityException ex) { throw new RouteOperationException(ex); }
                             });
                     try (InputStream input = file.contenu()) {
                         e.getResponseHeaders().set("Content-Type", "application/octet-stream");
@@ -183,7 +193,7 @@ final class RoutesPiecesJointesHttp {
                 try {
                     authentification.requetesAuthentifiees().executer(token, () -> {
                         try { piecesJointes.modifierDescription(id, demande == null ? null : demande.description); }
-                        catch (SQLException ex) { throw new RouteOperationException(ex); }
+                        catch (SQLException | SecurityException ex) { throw new RouteOperationException(ex); }
                         return null;
                     });
                     e.getResponseHeaders().set("Cache-Control", "no-store");
@@ -200,7 +210,7 @@ final class RoutesPiecesJointesHttp {
                 try {
                     authentification.requetesAuthentifiees().executer(token, () -> {
                         try { piecesJointes.supprimer(id); }
-                        catch (SQLException | IOException ex) { throw new RouteOperationException(ex); }
+                        catch (SQLException | IOException | SecurityException ex) { throw new RouteOperationException(ex); }
                         return null;
                     });
                     e.getResponseHeaders().set("Cache-Control", "no-store");
@@ -271,7 +281,7 @@ final class RoutesPiecesJointesHttp {
                                   String description, String categorie, Long signalementId,
                                   Long interventionId, Long auteurId) { }
     private record CreationPieceJointe(long id) { }
-    private static final class DescriptionDemande { public String description; public DescriptionDemande() { } }
+    public static final class DescriptionDemande { public String description; public DescriptionDemande() { } }
     private static final class FichierTropGrandException extends IOException {
         FichierTropGrandException() { super("Fichier trop volumineux."); }
     }
