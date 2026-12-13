@@ -291,6 +291,54 @@ public final class DiskStockagePrive implements StockagePrive {
         });
     }
 
+    @Override
+    public void reconcilierApresLecturePrimaire(UUID idTentative, List<String> cheminsEnBase) throws IOException {
+        Objects.requireNonNull(cheminsEnBase, "Les chemins SQL sont obligatoires.");
+        avecVerrou(idTentative, manifeste -> {
+            java.util.Set<String> cheminsManifeste = manifeste.fichiers().stream()
+                    .map(EntreeManifesteFichier::cleFinale)
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet());
+            java.util.Set<String> cheminsPersistes = cheminsEnBase.stream()
+                    .map(chemin -> Objects.requireNonNull(chemin, "Chemin SQL nul."))
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet());
+
+            if (!cheminsManifeste.equals(cheminsPersistes)) {
+                boolean intersection = cheminsManifeste.stream().anyMatch(cheminsPersistes::contains);
+                if (intersection) {
+                    throw new IOException("Correspondance partielle ou ambiguë : manifeste conservé.");
+                }
+                supprimerArborescencePrivee(dossierTentative(temporaryRoot, idTentative), temporaryRoot);
+                supprimerArborescencePrivee(dossierTentative(finalRoot, idTentative), finalRoot);
+                Files.deleteIfExists(cheminManifeste(idTentative));
+                return null;
+            }
+
+            for (EntreeManifesteFichier entree : manifeste.fichiers()) {
+                Path temporaire = resoudreCle(entree.cleTemporaire());
+                Path finale = resoudreCle(entree.cleFinale());
+                boolean tempPresent = Files.exists(temporaire, LinkOption.NOFOLLOW_LINKS);
+                boolean finalPresent = Files.exists(finale, LinkOption.NOFOLLOW_LINKS);
+                if (finalPresent) verifierEmpreinte(finale, entree);
+                if (tempPresent) verifierEmpreinte(temporaire, entree);
+                if (!finalPresent && tempPresent) {
+                    try {
+                        Files.move(temporaire, finale, StandardCopyOption.ATOMIC_MOVE);
+                    } catch (AtomicMoveNotSupportedException e) {
+                        throw new IOException("Promotion atomique impossible pendant la réconciliation.", e);
+                    }
+                    finalPresent = true;
+                }
+                if (!finalPresent) {
+                    throw new IOException("Fichier référencé en base absent du stockage privé.");
+                }
+                if (tempPresent) Files.deleteIfExists(temporaire);
+            }
+            supprimerArborescencePrivee(dossierTentative(temporaryRoot, idTentative), temporaryRoot);
+            Files.deleteIfExists(cheminManifeste(idTentative));
+            return null;
+        });
+    }
+
     /**
      * Supprime un fichier final isolé après que la suppression de ses métadonnées
      * a été confirmée par COMMIT. La clé doit pointer strictement sous final/.
