@@ -9,6 +9,9 @@ import model.signalement.ReponseQuestionnaire;
 import service.CreationSignalementService;
 import service.DemandeCreationSignalement;
 import service.ResultatCreationSignalement;
+import service.QuestionnaireService;
+import model.questionnaire.DefinitionQuestionnaire;
+import model.questionnaire.QuestionDefinition;
 import service.authentification.BackendAuthentification;
 
 import java.io.IOException;
@@ -24,20 +27,48 @@ final class RoutesCreationSignalementHttp {
 
     private final BackendAuthentification authentification;
     private final CreationSignalementService creation;
+    private final QuestionnaireService questionnaire;
     private final ObjectMapper json = new ObjectMapper();
 
     RoutesCreationSignalementHttp(
             BackendAuthentification authentification,
-            CreationSignalementService creation) {
-        if (authentification == null || creation == null) {
-            throw new IllegalArgumentException("Authentification et service de création obligatoires.");
+            CreationSignalementService creation,
+            QuestionnaireService questionnaire) {
+        if (authentification == null || creation == null || questionnaire == null) {
+            throw new IllegalArgumentException("Authentification et Services de création/questionnaire obligatoires.");
         }
         this.authentification = authentification;
         this.creation = creation;
+        this.questionnaire = questionnaire;
     }
 
     void enregistrer(HttpServer serveur) {
         serveur.createContext(CHEMIN, this::creer);
+        serveur.createContext("/api/questionnaire/definition-active", this::definitionActive);
+    }
+
+    private void definitionActive(HttpExchange echange) throws IOException {
+        try (echange) {
+            if (!"/api/questionnaire/definition-active".equals(echange.getRequestURI().getPath())) {
+                erreur(echange, 404, "Ressource introuvable.");
+                return;
+            }
+            if (!"GET".equalsIgnoreCase(echange.getRequestMethod())) {
+                echange.getResponseHeaders().set("Allow", "GET");
+                erreur(echange, 405, "Méthode HTTP non autorisée.");
+                return;
+            }
+            try {
+                DefinitionQuestionnaire definition = questionnaire.chargerDefinitionActive();
+                List<QuestionHttp> questions = definition.questions().stream()
+                        .map(q -> new QuestionHttp(q.code(), q.intitule(), q.obligatoire(),
+                                q.options().stream().map(o -> new OptionHttp(o.code(), o.libelle())).toList()))
+                        .toList();
+                repondre(echange, 200, new DefinitionHttp(definition.version(), definition.titre(), questions));
+            } catch (IllegalStateException indisponible) {
+                erreur(echange, 503, "Questionnaire temporairement indisponible.");
+            }
+        }
     }
 
     private void creer(HttpExchange echange) throws IOException {
@@ -203,6 +234,9 @@ final class RoutesCreationSignalementHttp {
 
     public record ReponseCreation(long idSignalement, String reference,
                                   boolean dejaCree, boolean creeAnonymement) { }
+    public record DefinitionHttp(String version, String titre, List<QuestionHttp> questions) { }
+    public record QuestionHttp(String code, String intitule, boolean obligatoire, List<OptionHttp> options) { }
+    public record OptionHttp(String code, String libelle) { }
 
     private static final class RouteCreationException extends Exception {
         private RouteCreationException(Exception cause) { super(cause); }
