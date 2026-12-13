@@ -88,6 +88,9 @@ final class RoutesCreationSignalementHttp {
             } catch (IllegalArgumentException invalide) {
                 erreur(e, 400, "Données de création invalides.");
                 return;
+            } catch (IllegalStateException configurationQuestionnaireInvalide) {
+                erreur(e, 503, "Définition du questionnaire temporairement indisponible.");
+                return;
             }
 
             try {
