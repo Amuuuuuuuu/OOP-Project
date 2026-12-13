@@ -29,7 +29,7 @@ public record DemandeCreationSignalement(
 
     public DemandeCreationSignalement {
         Objects.requireNonNull(idOperation, "L'identifiant d'opération est obligatoire.");
-        reponsesQuestionnaire = reponsesQuestionnaire == null ? List.of() : List.copyOf(reponsesQuestionnaire);
-        fichiers = fichiers == null ? List.of() : List.copyOf(fichiers);
+        reponsesQuestionnaire = reponsesQuestionnaire == null ? List.of() : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(reponsesQuestionnaire));
+        fichiers = fichiers == null ? List.of() : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(fichiers));
     }
 }
