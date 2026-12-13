@@ -386,8 +386,7 @@ public final class DiskStockagePrive implements StockagePrive {
             }
             supprimerDossierVide(dossierTentative(temporaryRoot, idTentative));
             verifierContenuDeclare(dossierTentative(finalRoot, idTentative),
-                    manifeste.fichiers().stream().map(e -> resoudreCle(e.cleFinale()))
-                            .collect(java.util.stream.Collectors.toSet()));
+                    cheminsFinals(manifeste));
             Files.deleteIfExists(cheminManifeste(idTentative));
             return null;
         });
@@ -640,6 +639,14 @@ public final class DiskStockagePrive implements StockagePrive {
         if (Files.isSymbolicLink(path)) throw new IOException("Suppression d'un lien symbolique refusée.");
         Files.deleteIfExists(path);
     }
+    private java.util.Set<Path> cheminsFinals(ManifesteFichier manifeste) throws IOException {
+        java.util.Set<Path> chemins = new java.util.HashSet<>();
+        for (EntreeManifesteFichier entree : manifeste.fichiers()) {
+            chemins.add(resoudreCle(entree.cleFinale()));
+        }
+        return chemins;
+    }
+
     /** Supprime exclusivement les clés listées dans le manifeste, puis les dossiers s'ils sont vides. */
     private void supprimerFichiersManifestes(ManifesteFichier manifeste) throws IOException {
         for (EntreeManifesteFichier entree : manifeste.fichiers()) {
