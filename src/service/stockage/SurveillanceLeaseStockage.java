@@ -22,6 +22,14 @@ public final class SurveillanceLeaseStockage implements AutoCloseable {
         ThreadFactoryNommage factory = new ThreadFactoryNommage(idTentative);
         this.planificateur = Executors.newSingleThreadScheduledExecutor(factory);
         long millis = Math.max(1, intervalle.toMillis());
+        // Renouvellement synchrone initial : la préparation ne dépend pas du
+        // délai de démarrage du scheduler pour prolonger sa première lease.
+        try {
+            stockage.renouvelerLease(idTentative);
+        } catch (IOException | RuntimeException e) {
+            erreur.set(new IOException("Impossible d'initialiser le heartbeat de la tentative "
+                    + idTentative + ".", e));
+        }
         planificateur.scheduleAtFixedRate(() -> {
             if (erreur.get() != null) return;
             try {
@@ -30,7 +38,7 @@ public final class SurveillanceLeaseStockage implements AutoCloseable {
                 erreur.compareAndSet(null, new IOException(
                         "Le heartbeat de la tentative " + idTentative + " a échoué.", e));
             }
-        }, 0, millis, TimeUnit.MILLISECONDS);
+        }, millis, millis, TimeUnit.MILLISECONDS);
     }
 
     public static SurveillanceLeaseStockage demarrer(
