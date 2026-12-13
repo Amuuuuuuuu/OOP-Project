@@ -1,0 +1,244 @@
+import dao.interfaces.ZoneGeographiqueDAO;
+import dao.jdbc.SqlConnectionProvider;
+import model.enums.TypeFichier;
+import model.enums.TypeProbleme;
+import model.geographie.ZoneGeographique;
+import model.signalement.ReponseQuestionnaire;
+import model.utilisateur.Citoyen;
+import service.CreationSignalementService;
+import service.DemandeCreationSignalement;
+import service.QuestionnaireService;
+import service.ResultatCreationSignalement;
+import service.ZoneGeographiqueService;
+import service.stockage.DiskStockagePrive;
+import service.stockage.FichierEntrant;
+
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.time.Duration;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.lang.reflect.Proxy;
+
+/**
+ * Intégration réelle du workflow de création contre un schéma MySQL 8.4 isolé.
+ * La base civitrack_test est créée depuis le DDL dans le job CI, jamais civitrack.
+ */
+public final class CreationSignalementMySqlIntegrationTest {
+    private static final BigDecimal LATITUDE = new BigDecimal("36.8000000");
+    private static final BigDecimal LONGITUDE = new BigDecimal("10.1800000");
+
+    public static void main(String[] args) throws Exception {
+        String url = requiredEnv("CIVITRACK_TEST_DB_URL");
+        String user = requiredEnv("CIVITRACK_TEST_DB_USER");
+        String password = requiredEnv("CIVITRACK_TEST_DB_PASSWORD");
+        SqlConnectionProvider connections = () -> DriverManager.getConnection(url, user, password);
+
+        long citizenId;
+        long zoneId;
+        try (Connection connection = connections.getConnection()) {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO utilisateur(nom, prenom, email, mot_de_passe) VALUES(?,?,?,?)",
+                    java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                statement.setString(1, "Integration");
+                statement.setString(2, "Citizen");
+                statement.setString(3, "creation-it-" + UUID.randomUUID() + "@example.test");
+                statement.setString(4, "test-only-password-hash");
+                statement.executeUpdate();
+                try (ResultSet keys = statement.getGeneratedKeys()) {
+                    if (!keys.next()) throw new AssertionError("Citizen user ID missing.");
+                    citizenId = keys.getLong(1);
+                }
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO citoyen(id_utilisateur, rayon_notification) VALUES(?, 5.00)")) {
+                statement.setLong(1, citizenId);
+                statement.executeUpdate();
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO zone_geographique(nom, type_zone) VALUES(?, 'MUNICIPALITE')",
+                    java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                statement.setString(1, "Integration zone " + UUID.randomUUID());
+                statement.executeUpdate();
+                try (ResultSet keys = statement.getGeneratedKeys()) {
+                    if (!keys.next()) throw new AssertionError("Zone ID missing.");
+                    zoneId = keys.getLong(1);
+                }
+            }
+        }
+
+        Citoyen citizen = new Citoyen();
+        citizen.setId(citizenId);
+        ZoneGeographique zone = new ZoneGeographique();
+        zone.setId(zoneId);
+        zone.setNom("Integration zone");
+        ZoneGeographiqueDAO zoneDao = (ZoneGeographiqueDAO) Proxy.newProxyInstance(
+                CreationSignalementMySqlIntegrationTest.class.getClassLoader(),
+                new Class<?>[]{ZoneGeographiqueDAO.class},
+                (proxy, method, arguments) -> switch (method.getName()) {
+                    case "findContainingPoint", "findById" -> Optional.of(zone);
+                    case "findChildren" -> List.of();
+                    case "contientPoint" -> true;
+                    default -> defaultValue(method.getReturnType());
+                });
+
+        Path storageRoot = Files.createTempDirectory("civitrack-creation-it-");
+        try {
+            DiskStockagePrive storage = new DiskStockagePrive(
+                    storageRoot, Duration.ofSeconds(60), 10 * 1024 * 1024, 5);
+            CreationSignalementService service = new CreationSignalementService(
+                    connections, storage, () -> Optional.of(citizen),
+                    new ZoneGeographiqueService(zoneDao), new QuestionnaireService(), message -> { });
+
+            UUID operation = UUID.randomUUID();
+            byte[] pdf = "%PDF-1.4\n% CiviTrack integration attachment\n".getBytes(StandardCharsets.US_ASCII);
+            DemandeCreationSignalement registeredRequest = new DemandeCreationSignalement(
+                    operation, "Nid de poule", "Dégradation de la chaussée devant le bâtiment.",
+                    TypeProbleme.NID_DE_POULE, LATITUDE, LONGITUDE, null, null, false, null,
+                    answers(), List.of(new FichierEntrant("preuve.pdf", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(pdf))));
+
+            ResultatCreationSignalement created = service.creer(registeredRequest);
+            if (created.dejaCree() || created.creeAnonymement()) {
+                throw new AssertionError("Registered creation returned an invalid result.");
+            }
+            String storagePath;
+            try (Connection connection = connections.getConnection()) {
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "SELECT id_signalement, priorite_suggeree, priorite, statut, cree_anonymement "
+                                + "FROM signalement WHERE id_operation = ?")) {
+                    statement.setString(1, operation.toString());
+                    try (ResultSet rs = statement.executeQuery()) {
+                        if (!rs.next()) throw new AssertionError("Signalement was not committed.");
+                        if (rs.getLong("id_signalement") != created.idSignalement()
+                                || !"FAIBLE".equals(rs.getString("priorite_suggeree"))
+                                || rs.getString("priorite") != null
+                                || !"EN_ATTENTE_VALIDATION".equals(rs.getString("statut"))
+                                || rs.getBoolean("cree_anonymement")) {
+                            throw new AssertionError("Persisted signalement fields do not match the creation contract.");
+                        }
+                    }
+                }
+                assertCount(connection, "reponse_questionnaire", created.idSignalement(), 6);
+                assertCount(connection, "historique_statut", created.idSignalement(), 1);
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "SELECT chemin_fichier FROM piece_jointe WHERE id_signalement = ?")) {
+                    statement.setLong(1, created.idSignalement());
+                    try (ResultSet rs = statement.executeQuery()) {
+                        if (!rs.next()) throw new AssertionError("Attachment metadata was not committed.");
+                        storagePath = rs.getString(1);
+                        if (rs.next()) throw new AssertionError("Unexpected attachment count.");
+                    }
+                }
+            }
+            try (InputStream stored = storage.ouvrirFichierFinal(storagePath)) {
+                if (!java.util.Arrays.equals(pdf, stored.readAllBytes())) {
+                    throw new AssertionError("Promoted attachment content differs from the upload.");
+                }
+            }
+
+            DemandeCreationSignalement replayRequest = new DemandeCreationSignalement(
+                    operation, null, null, null, null, null, null, null, false, null,
+                    List.of(), List.of());
+            ResultatCreationSignalement replay = service.creer(replayRequest);
+            if (!replay.dejaCree() || replay.idSignalement() != created.idSignalement()) {
+                throw new AssertionError("Idempotent replay did not return the stored signalement.");
+            }
+
+            UUID anonymousOperation = UUID.randomUUID();
+            String trackingCode = "ABCDEFGHJKLMNPQRSTUV";
+            ResultatCreationSignalement anonymous = new CreationSignalementService(
+                    connections, storage, Optional::<model.utilisateur.Utilisateur>empty,
+                    new ZoneGeographiqueService(zoneDao), new QuestionnaireService(), message -> { })
+                    .creer(new DemandeCreationSignalement(
+                            anonymousOperation, "Trottoir endommagé", "Un trottoir est impraticable.",
+                            TypeProbleme.TROTTOIR_ENDOMMAGE, LATITUDE, LONGITUDE, null, null,
+                            true, trackingCode, answers(), List.of()));
+            if (!anonymous.creeAnonymement() || anonymous.dejaCree()) {
+                throw new AssertionError("Anonymous creation returned an invalid result.");
+            }
+            String expectedHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(trackingCode.getBytes(StandardCharsets.US_ASCII)));
+            try (Connection connection = connections.getConnection();
+                 PreparedStatement statement = connection.prepareStatement(
+                         "SELECT id_citoyen_lie, cree_anonymement, code_suivi_hash "
+                                 + "FROM signalement WHERE id_signalement = ?")) {
+                statement.setLong(1, anonymous.idSignalement());
+                try (ResultSet rs = statement.executeQuery()) {
+                    if (!rs.next() || rs.getObject("id_citoyen_lie") != null
+                            || !rs.getBoolean("cree_anonymement")
+                            || !expectedHash.equals(rs.getString("code_suivi_hash"))) {
+                        throw new AssertionError("Anonymous tracking secret was not stored as a SHA-256 hash only.");
+                    }
+                }
+            }
+
+            System.out.println("CreationSignalementMySqlIntegrationTest: OK");
+        } finally {
+            try (var paths = Files.walk(storageRoot)) {
+                paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                    try { Files.deleteIfExists(path); }
+                    catch (java.io.IOException e) { throw new RuntimeException(e); }
+                });
+            }
+        }
+    }
+
+    private static List<ReponseQuestionnaire> answers() {
+        return List.of(answer("Q01", "LIMITE"), answer("Q02", "MOINS_24H"),
+                answer("Q03", "POINT_LOCALISE"), answer("Q04", "AUCUN_DANGER"),
+                answer("Q05", "DE_UN_A_CINQ"), answer("Q06", "STABLE_OU_AMELIORE"));
+    }
+
+    private static ReponseQuestionnaire answer(String question, String value) {
+        ReponseQuestionnaire answer = new ReponseQuestionnaire();
+        answer.setCodeQuestion(question);
+        answer.setValeurReponse(value);
+        answer.setVersionDefinition("1.0.0");
+        return answer;
+    }
+
+    private static void assertCount(Connection connection, String table, long signalementId, int expected)
+            throws Exception {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT COUNT(*) FROM " + table + " WHERE id_signalement = ?")) {
+            statement.setLong(1, signalementId);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next() || rs.getInt(1) != expected) {
+                    throw new AssertionError("Unexpected row count in " + table + ".");
+                }
+            }
+        }
+    }
+
+    private static Object defaultValue(Class<?> type) {
+        if (!type.isPrimitive() || type == void.class) return null;
+        if (type == boolean.class) return false;
+        if (type == byte.class) return (byte) 0;
+        if (type == short.class) return (short) 0;
+        if (type == int.class) return 0;
+        if (type == long.class) return 0L;
+        if (type == float.class) return 0F;
+        if (type == double.class) return 0D;
+        if (type == char.class) return '\0';
+        return null;
+    }
+
+    private static String requiredEnv(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) throw new IllegalStateException("Missing environment variable: " + name);
+        return value;
+    }
+}
