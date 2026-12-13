@@ -155,8 +155,11 @@ public final class ReconciliationService implements AutoCloseable {
                 }
 
                 long signalementId = signalement.get().getId();
+                List<String> cheminsManifeste = manifeste.fichiers().stream()
+                        .map(service.stockage.EntreeManifesteFichier::cleFinale).toList();
                 List<String> cheminsEnBase =
-                        pieceJointeDAO.findStoragePathsBySignalementId(signalementId);
+                        pieceJointeDAO.findStoragePathsBySignalementId(signalementId).stream()
+                                .filter(cheminsManifeste::contains).toList();
                 List<String> referencesExternes =
                         pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(signalementId, cheminsManifeste);
                 stockage.reconcilierApresLecturePrimaire(
