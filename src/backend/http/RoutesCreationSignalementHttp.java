@@ -132,10 +132,8 @@ final class RoutesCreationSignalementHttp {
                 repondre(echange, resultat.dejaCree() ? 200 : 201, new ReponseCreation(
                         resultat.idSignalement(), resultat.reference(),
                         resultat.dejaCree(), resultat.creeAnonymement()));
-            } catch (SecurityException refuse) {
-                erreur(echange, jeton == null ? 401 : 403,
-                        jeton == null ? "Une session Citoyen est obligatoire pour cette opération."
-                                : "Action non autorisée pour ce compte.");
+            } catch (SecurityException sessionInvalide) {
+                erreur(echange, 401, "Session invalide ou expirée.");
             } catch (RouteCreationException e) {
                 Throwable cause = e.getCause();
                 if (cause instanceof SecurityException) {
