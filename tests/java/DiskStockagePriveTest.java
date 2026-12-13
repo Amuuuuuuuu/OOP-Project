@@ -215,7 +215,7 @@ public class DiskStockagePriveTest {
             assert Files.exists(root.resolve("manifests").resolve(externallyReferencedAttempt + ".properties"));
 
             DiskStockagePrive slowPreparationStorage = new DiskStockagePrive(
-                    root.resolve("slow-preparation"), Duration.ofMillis(300), 1024 * 1024, 5);
+                    root.resolve("slow-preparation"), Duration.ofSeconds(2), 1024 * 1024, 5);
             UUID slowPreparationAttempt = UUID.randomUUID();
             java.io.InputStream slowStream = new java.io.InputStream() {
                 private int remaining = 10;
@@ -226,7 +226,7 @@ public class DiskStockagePriveTest {
                 }
                 @Override public int read(byte[] buffer, int offset, int length) throws java.io.IOException {
                     if (remaining == 0) return -1;
-                    try { Thread.sleep(50); }
+                    try { Thread.sleep(250); }
                     catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                         throw new java.io.IOException("Slow test stream interrupted.", e);
