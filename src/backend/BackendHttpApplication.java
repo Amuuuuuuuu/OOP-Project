@@ -16,7 +16,8 @@ public final class BackendHttpApplication {
         BackendServices services = new BackendServices(authentification);
         ServeurHttpBackend serveur = new ServeurHttpBackend(
                 authentification, services.signalements(), services.notifications(),
-                services.creationSignalements(), ServeurHttpBackend.adresseLocale(port));
+                services.creationSignalements(), services.questionnaire(),
+                ServeurHttpBackend.adresseLocale(port));
         Runtime.getRuntime().addShutdownHook(new Thread(serveur::close, "civitrack-http-shutdown"));
         serveur.demarrer();
         System.out.println("CiviTrack Backend HTTP démarré sur loopback, port " + serveur.getPort());
