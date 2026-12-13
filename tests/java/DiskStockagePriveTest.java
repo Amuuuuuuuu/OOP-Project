@@ -61,7 +61,29 @@ public class DiskStockagePriveTest {
                 uncertainProtected = true;
             }
             assert uncertainProtected;
-            assert Files.exists(root.resolve("manifests").resolve(uncertainAttempt + ".properties"));
+            Path uncertainManifest = root.resolve("manifests").resolve(uncertainAttempt + ".properties");
+            assert Files.exists(uncertainManifest);
+
+            // Simule une reprise avec une nouvelle instance : le manifeste est relu depuis le disque.
+            DiskStockagePrive restartedStorage = new DiskStockagePrive(
+                    root, Duration.ofMinutes(2), 1024 * 1024, 5);
+            Path uncertainFinalDirectory = root.resolve("final").resolve(uncertainAttempt.toString());
+            restartedStorage.reconcilierCommitIncertain(uncertainAttempt, true);
+            assert !Files.exists(uncertainManifest);
+            try (var files = Files.list(uncertainFinalDirectory)) {
+                assert files.count() == 1;
+            }
+
+            UUID rolledBackAttempt = UUID.randomUUID();
+            restartedStorage.preparer(UUID.randomUUID(), rolledBackAttempt, "test-session",
+                    List.of(new FichierEntrant("preuve-rollback.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(content))));
+            restartedStorage.promouvoir(rolledBackAttempt);
+            restartedStorage.marquerCommitIncertain(rolledBackAttempt);
+            Path rollbackFinalDirectory = root.resolve("final").resolve(rolledBackAttempt.toString());
+            restartedStorage.reconcilierCommitIncertain(rolledBackAttempt, false);
+            assert !Files.exists(root.resolve("manifests").resolve(rolledBackAttempt + ".properties"));
+            assert !Files.exists(rollbackFinalDirectory);
 
             System.out.println("DiskStockagePriveTest: OK");
         } finally {
