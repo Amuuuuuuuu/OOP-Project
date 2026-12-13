@@ -61,4 +61,4 @@ java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" ReconciliationServiceTest
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" CreationSignalementServiceTest
 
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" AuthentificationServiceTest
-java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" GestionnaireSessionsTest
+java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" service.authentification.GestionnaireSessionsTest
