@@ -615,6 +615,15 @@ public final class CreationSignalementMySqlIntegrationTest {
                 if (httpDelete.statusCode() != 204) {
                     throw new AssertionError("HTTP attachment deletion failed: " + httpDelete.statusCode());
                 }
+
+                HttpResponse<Void> repeatedDelete = http.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/pieces-jointes/" + httpAttachmentId))
+                                .header("Authorization", "Bearer " + httpToken).DELETE().build(),
+                        HttpResponse.BodyHandlers.discarding());
+                if (repeatedDelete.statusCode() != 404) {
+                    throw new AssertionError("Deleting a missing attachment must return 404, got "
+                            + repeatedDelete.statusCode());
+                }
             }
 
             DemandeCreationSignalement replayRequest = new DemandeCreationSignalement(
