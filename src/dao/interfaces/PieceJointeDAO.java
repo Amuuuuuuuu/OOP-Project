@@ -16,6 +16,9 @@ public interface PieceJointeDAO {
 
     List<PieceJointe> findBySignalementId(long signalementId) throws SQLException;
 
+    /** Chemins privés associés à toutes les métadonnées d'un signalement. */
+    List<String> findStoragePathsBySignalementId(long signalementId) throws SQLException;
+
     List<PieceJointe> findByInterventionId(long interventionId) throws SQLException;
 
     /**
