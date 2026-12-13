@@ -19,7 +19,7 @@ public final class JdbcTransactionManager {
      * Exécute une opération atomique.
      *
      * - COMMIT si l'opération se termine normalement.
-     * - ROLLBACK si une SQLException ou une RuntimeException survient.
+     * - ROLLBACK si une SQLException, une RuntimeException ou une Error survient.
      * - Ferme toujours la Connection à la fin de l'opération.
      *
      * Les transactions imbriquées ne sont pas prises en charge.
