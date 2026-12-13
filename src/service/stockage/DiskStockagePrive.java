@@ -93,8 +93,18 @@ public final class DiskStockagePrive implements StockagePrive {
             throw new IllegalArgumentException("Paramètres de préparation invalides.");
         }
 
+        List<EntreeManifesteFichier> plan = new ArrayList<>();
+        for (int i = 0; i < fichiers.size(); i++) {
+            FichierEntrant entrant = fichiers.get(i);
+            String nomInterne = (i + 1) + "-" + UUID.randomUUID() + ".bin";
+            plan.add(new EntreeManifesteFichier(
+                    entrant.nomOriginal(), entrant.type(),
+                    "tmp/" + idTentative + "/" + nomInterne,
+                    "final/" + idTentative + "/" + nomInterne,
+                    0, "0".repeat(64)));
+        }
+
         ReentrantLock lock = verrou(idTentative);
-        ManifesteFichier initial;
         lock.lock();
         try {
             Path manifestPath = cheminManifeste(idTentative);
@@ -102,47 +112,42 @@ public final class DiskStockagePrive implements StockagePrive {
                 throw new IOException("Une tentative portant cet identifiant existe déjà.");
             }
             Instant now = clock.instant();
-            initial = new ManifesteFichier(idOperation, idTentative, proprietaire,
-                    EtatManifesteFichier.PREPARATION_EN_COURS, now, now, now.plus(dureeLease), List.of());
-            enregistrer(initial); // Le manifeste existe avant les dossiers et la première copie.
+            ManifesteFichier initial = new ManifesteFichier(
+                    idOperation, idTentative, proprietaire,
+                    EtatManifesteFichier.PREPARATION_EN_COURS,
+                    now, now, now.plus(dureeLease), plan);
+            enregistrer(initial); // Tous les chemins attendus sont persistés avant la première copie.
         } finally {
             lock.unlock();
         }
 
         try (SurveillanceLeaseStockage heartbeat =
                      SurveillanceLeaseStockage.demarrer(this, idTentative, intervalleHeartbeat())) {
-            Path tentativeTmp = dossierTentative(temporaryRoot, idTentative);
-            Path tentativeFinal = dossierTentative(finalRoot, idTentative);
-            Files.createDirectory(tentativeTmp);
-            Files.createDirectory(tentativeFinal);
+            Files.createDirectory(dossierTentative(temporaryRoot, idTentative));
+            Files.createDirectory(dossierTentative(finalRoot, idTentative));
 
-            int index = 0;
-            for (FichierEntrant entrant : fichiers) {
+            for (int i = 0; i < fichiers.size(); i++) {
                 heartbeat.verifierSante();
-                index++;
-                String identifiantFichier = index + "-" + UUID.randomUUID() + ".bin";
-                Path destination = tentativeTmp.resolve(identifiantFichier);
+                EntreeManifesteFichier entreePlanifiee = plan.get(i);
+                Path destination = resoudreCle(entreePlanifiee.cleTemporaire());
                 Copie copie;
-                try (InputStream input = entrant.contenu()) {
+                try (InputStream input = fichiers.get(i).contenu()) {
                     copie = copierEtCalculer(input, destination);
                 }
 
-                EntreeManifesteFichier entree = new EntreeManifesteFichier(
-                        entrant.nomOriginal(), entrant.type(),
-                        "tmp/" + idTentative + "/" + identifiantFichier,
-                        "final/" + idTentative + "/" + identifiantFichier,
-                        copie.taille(), copie.sha256());
+                plan.set(i, new EntreeManifesteFichier(
+                        entreePlanifiee.nomOriginal(), entreePlanifiee.type(),
+                        entreePlanifiee.cleTemporaire(), entreePlanifiee.cleFinale(),
+                        copie.taille(), copie.sha256()));
 
                 lock.lock();
                 try {
                     ManifesteFichier courant = lire(idTentative);
-                    List<EntreeManifesteFichier> entrees = new ArrayList<>(courant.fichiers());
-                    entrees.add(entree);
-                    Instant now = clock.instant();
+                    Instant maj = clock.instant();
                     enregistrer(new ManifesteFichier(
                             courant.idOperation(), courant.idTentative(), courant.proprietaire(),
                             EtatManifesteFichier.PREPARATION_EN_COURS,
-                            courant.creeLe(), now, now.plus(dureeLease), entrees));
+                            courant.creeLe(), maj, maj.plus(dureeLease), plan));
                 } finally {
                     lock.unlock();
                 }
@@ -152,18 +157,18 @@ public final class DiskStockagePrive implements StockagePrive {
             lock.lock();
             try {
                 ManifesteFichier courant = lire(idTentative);
-                Instant now = clock.instant();
+                Instant maj = clock.instant();
                 ManifesteFichier prepare = new ManifesteFichier(
                         courant.idOperation(), courant.idTentative(), courant.proprietaire(),
-                        EtatManifesteFichier.PREPARE, courant.creeLe(),
-                        now, now.plus(dureeLease), courant.fichiers());
+                        EtatManifesteFichier.PREPARE,
+                        courant.creeLe(), maj, maj.plus(dureeLease), plan);
                 enregistrer(prepare);
                 return prepare;
             } finally {
                 lock.unlock();
             }
         } catch (IOException | RuntimeException e) {
-            // Le manifeste reste présent pour que la réconciliation traite tout arrêt partiel.
+            // Le manifeste initial contient déjà les chemins, même si une copie est interrompue.
             throw e;
         }
     }
