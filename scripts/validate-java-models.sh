@@ -19,7 +19,7 @@ command -v java >/dev/null 2>&1 || { echo "ERROR: java is required."; exit 1; }
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 
-mvn --batch-mode --no-transfer-progress -q dependency:build-classpath \\
+mvn --batch-mode --no-transfer-progress -q dependency:build-classpath \
   -Dmdep.outputFile="$BUILD_DIR/dependencies.classpath" -Dmdep.includeScope=test
 DEPENDENCY_CLASSPATH="$(cat "$BUILD_DIR/dependencies.classpath")"
 if [[ -d "$ROOT_DIR/src/main/resources" ]]; then
