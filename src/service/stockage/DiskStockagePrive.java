@@ -345,7 +345,7 @@ public final class DiskStockagePrive implements StockagePrive {
     }
     private Path resoudreCle(String cle) throws IOException {
         Path relative = Path.of(cle);
-        if (relative.isAbsolute() || relative.normalize().startsWith("..") || cle.indexOf('\\\\') >= 0
+        if (relative.isAbsolute() || relative.normalize().startsWith("..") || cle.contains("\\\\")
                 || cle.contains(":")) throw new IOException("Clé de stockage invalide.");
         Path resolved = root.resolve(relative).normalize();
         if (!resolved.startsWith(root)) throw new IOException("Clé hors du stockage privé.");
