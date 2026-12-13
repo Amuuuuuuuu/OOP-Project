@@ -65,6 +65,7 @@ final class RoutesPiecesJointesHttp {
                                     .stream().map(RoutesPiecesJointesHttp::dto).toList());
                     repondre(e, 200, result);
                 } catch (SecurityException ex) { erreur(e, 401, "Session invalide ou accès non autorisé."); }
+                catch (IllegalArgumentException ex) { erreur(e, 404, "Signalement introuvable."); }
                 catch (SQLException ex) { erreur(e, 503, "Service temporairement indisponible."); }
                 return;
             }
