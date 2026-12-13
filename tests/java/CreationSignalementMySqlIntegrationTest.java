@@ -388,7 +388,7 @@ public final class CreationSignalementMySqlIntegrationTest {
                         HttpRequest.newBuilder(URI.create(decisionBase + "/api/signalements/"
                                         + created.idSignalement() + "/valider"))
                                 .header("Content-Type", "application/json")
-                                .POST(HttpRequest.BodyPublishers.ofString("{\\"commentaire\\":\\"Anonyme\\"}"))
+                                .POST(HttpRequest.BodyPublishers.ofString("{\"commentaire\":\"Anonyme\"}"))
                                 .build(), HttpResponse.BodyHandlers.ofString());
                 if (anonymousDecision.statusCode() != 401) {
                     throw new AssertionError("Anonymous decision must return 401.");
@@ -410,7 +410,7 @@ public final class CreationSignalementMySqlIntegrationTest {
                                         + created.idSignalement() + "/valider"))
                                 .header("Authorization", "Bearer " + citizenDecisionToken)
                                 .header("Content-Type", "application/json")
-                                .POST(HttpRequest.BodyPublishers.ofString("{\\"commentaire\\":\\"Citoyen interdit\\"}"))
+                                .POST(HttpRequest.BodyPublishers.ofString("{\"commentaire\":\"Citoyen interdit\"}"))
                                 .build(), HttpResponse.BodyHandlers.ofString());
                 if (citizenDecision.statusCode() != 403) {
                     throw new AssertionError("Citizen decision must return 403, got " + citizenDecision.statusCode());
@@ -421,7 +421,7 @@ public final class CreationSignalementMySqlIntegrationTest {
                                         + rejectedTarget.idSignalement() + "/rejeter"))
                                 .header("Authorization", "Bearer " + agentToken)
                                 .header("Content-Type", "application/json")
-                                .POST(HttpRequest.BodyPublishers.ofString("{\\"commentaire\\":\\"Agent interdit\\"}"))
+                                .POST(HttpRequest.BodyPublishers.ofString("{\"commentaire\":\"Agent interdit\"}"))
                                 .build(), HttpResponse.BodyHandlers.ofString());
                 if (agentDecision.statusCode() != 403) {
                     throw new AssertionError("Agent decision must return 403, got " + agentDecision.statusCode());
@@ -433,7 +433,7 @@ public final class CreationSignalementMySqlIntegrationTest {
                                 .header("Authorization", "Bearer " + adminToken)
                                 .header("Content-Type", "application/json")
                                 .POST(HttpRequest.BodyPublishers.ofString(
-                                        "{\\"commentaire\\":\\"  Validation administrative  \\"}"))
+                                        "{\"commentaire\":\"  Validation administrative  \"}"))
                                 .build(), HttpResponse.BodyHandlers.ofString());
                 if (adminValidation.statusCode() != 204) {
                     throw new AssertionError("Administrator validation failed: " + adminValidation.statusCode());
@@ -445,7 +445,7 @@ public final class CreationSignalementMySqlIntegrationTest {
                                 .header("Authorization", "Bearer " + adminToken)
                                 .header("Content-Type", "application/json")
                                 .POST(HttpRequest.BodyPublishers.ofString(
-                                        "{\\"commentaire\\":\\"Rejet justifié\\"}"))
+                                        "{\"commentaire\":\"Rejet justifié\"}"))
                                 .build(), HttpResponse.BodyHandlers.ofString());
                 if (adminRejection.statusCode() != 204) {
                     throw new AssertionError("Administrator rejection failed: " + adminRejection.statusCode());
