@@ -101,12 +101,28 @@ public class JdbcSignalementDAO extends JdbcDaoSupport implements SignalementDAO
 
     public void updateDetails(Signalement s)throws SQLException {
         if(s==null||s.getZone()==null)throw new IllegalArgumentException("Signalement et zone obligatoires.");
-        withConnection(c->{String q="UPDATE signalement SET id_citoyen_lie=?,id_zone=?,titre=?,description=?,type_probleme=?,priorite_suggeree=?,priorite=?,latitude=?,longitude=?,adresse=?,cree_anonymement=? WHERE id_signalement=?";try(PreparedStatement p=c.prepareStatement(q)){
-            if(s.getCitoyenLie()==null)p.setNull(1,Types.BIGINT);else p.setLong(1,s.getCitoyenLie().getId());
-            p.setLong(2,s.getZone().getId());p.setString(3,s.getTitre());p.setString(4,s.getDescription());p.setString(5,s.getTypeProbleme().name());p.setString(6,s.getPrioriteSuggeree().name());
-            if(s.getPriorite()==null)p.setNull(7,Types.VARCHAR);else p.setString(7,s.getPriorite().name());
-            p.setBigDecimal(8,s.getLatitude());p.setBigDecimal(9,s.getLongitude());p.setString(10,s.getAdresse());p.setBoolean(11,s.isCreeAnonymement());p.setLong(12,s.getId());p.executeUpdate();
-        }return null;});
+        withConnection(c->{
+            boolean storedAnonymous;
+            try(PreparedStatement check=c.prepareStatement(
+                    "SELECT cree_anonymement FROM signalement WHERE id_signalement=?")){
+                check.setLong(1,s.getId());
+                try(ResultSet r=check.executeQuery()){
+                    if(!r.next())throw new SQLException("Signalement introuvable.");
+                    storedAnonymous=r.getBoolean("cree_anonymement");
+                }
+            }
+            if(storedAnonymous!=s.isCreeAnonymement())
+                throw new IllegalArgumentException("Le mode de création anonyme est immuable via updateDetails; le hash de suivi doit être traité par une opération dédiée.");
+
+            String q="UPDATE signalement SET id_citoyen_lie=?,id_zone=?,titre=?,description=?,type_probleme=?,priorite_suggeree=?,priorite=?,latitude=?,longitude=?,adresse=? WHERE id_signalement=?";
+            try(PreparedStatement p=c.prepareStatement(q)){
+                if(s.getCitoyenLie()==null)p.setNull(1,Types.BIGINT);else p.setLong(1,s.getCitoyenLie().getId());
+                p.setLong(2,s.getZone().getId());p.setString(3,s.getTitre());p.setString(4,s.getDescription());p.setString(5,s.getTypeProbleme().name());p.setString(6,s.getPrioriteSuggeree().name());
+                if(s.getPriorite()==null)p.setNull(7,Types.VARCHAR);else p.setString(7,s.getPriorite().name());
+                p.setBigDecimal(8,s.getLatitude());p.setBigDecimal(9,s.getLongitude());p.setString(10,s.getAdresse());p.setLong(11,s.getId());p.executeUpdate();
+            }
+            return null;
+        });
     }
 
     public void markAsDuplicate(long id,long originalId)throws SQLException {
