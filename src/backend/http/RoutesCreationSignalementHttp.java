@@ -89,24 +89,6 @@ final class RoutesCreationSignalementHttp {
                 return;
             }
 
-            String jeton = bearer(echange);
-            boolean jetonPresente = echange.getRequestHeaders().getFirst("Authorization") != null;
-            if (jetonPresente && jeton == null) {
-                erreur(echange, 401, "En-tête Authorization invalide.");
-                return;
-            }
-            if (jeton != null) {
-                try {
-                    authentification.requetesAuthentifiees().executer(jeton, () -> Boolean.TRUE);
-                } catch (SecurityException sessionInvalide) {
-                    erreur(echange, 401, "Session invalide ou expirée.");
-                    return;
-                } catch (SQLException indisponible) {
-                    erreur(echange, 503, "Service temporairement indisponible.");
-                    return;
-                }
-            }
-
             byte[] corps = echange.getRequestBody().readNBytes(TAILLE_MAX_CORPS + 1);
             if (corps.length > TAILLE_MAX_CORPS) {
                 java.util.Arrays.fill(corps, (byte) 0);
@@ -132,6 +114,12 @@ final class RoutesCreationSignalementHttp {
                 return;
             }
 
+            String jeton = bearer(echange);
+            boolean jetonPresente = echange.getRequestHeaders().getFirst("Authorization") != null;
+            if (jetonPresente && jeton == null) {
+                erreur(echange, 401, "En-tête Authorization invalide.");
+                return;
+            }
             try {
                 ResultatCreationSignalement resultat;
                 if (jeton != null) {
