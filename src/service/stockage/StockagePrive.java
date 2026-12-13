@@ -38,6 +38,12 @@ public interface StockagePrive {
     /** Nettoie les fichiers temporaires et finaux de la tentative, puis son manifeste si confirmé. */
     void abandonner(UUID idTentative) throws IOException;
 
+    /**
+     * Supprime une clé finale isolée après confirmation du COMMIT de suppression
+     * des métadonnées. La clé doit provenir du DAO, jamais du client.
+     */
+    void supprimerFichierFinal(String cleFinale) throws IOException;
+
     /** Finalise une opération confirmée en supprimant temporaires et manifeste. */
     void finaliser(UUID idTentative) throws IOException;
 
