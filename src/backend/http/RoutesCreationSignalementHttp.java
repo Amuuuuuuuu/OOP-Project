@@ -129,7 +129,7 @@ final class RoutesCreationSignalementHttp {
                     resultat = creation.creer(demande);
                 }
                 echange.getResponseHeaders().set("Cache-Control", "no-store");
-                repondre(echange, 201, new ReponseCreation(
+                repondre(echange, resultat.dejaCree() ? 200 : 201, new ReponseCreation(
                         resultat.idSignalement(), resultat.reference(),
                         resultat.dejaCree(), resultat.creeAnonymement()));
             } catch (SecurityException refuse) {
@@ -142,8 +142,6 @@ final class RoutesCreationSignalementHttp {
                     erreur(echange, 403, "Action non autorisée pour ce compte.");
                 } else if (cause instanceof IllegalArgumentException) {
                     erreur(echange, 400, "Données de création invalides.");
-                } else if (cause instanceof IOException) {
-                    erreur(echange, 400, "Fichier ou stockage invalide.");
                 } else {
                     erreur(echange, 503, "Service temporairement indisponible.");
                 }
