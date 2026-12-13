@@ -190,10 +190,11 @@ public final class CreationSignalementMySqlIntegrationTest {
             }
             String uploadedStoragePath = uploaded.getCheminFichier();
 
-            try (var download = attachmentService.telecharger(attachmentId)) {
+            var download = attachmentService.telecharger(attachmentId);
+            try (InputStream downloadedContent = download.contenu()) {
                 if (!"preuve-api.pdf".equals(download.nomOriginal())
                         || download.type() != TypeFichier.DOCUMENT
-                        || !java.util.Arrays.equals(pdf, download.contenu().readAllBytes())) {
+                        || !java.util.Arrays.equals(pdf, downloadedContent.readAllBytes())) {
                     throw new AssertionError("Attachment download differs from the uploaded content.");
                 }
             }
