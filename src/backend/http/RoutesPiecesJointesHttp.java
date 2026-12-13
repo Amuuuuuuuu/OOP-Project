@@ -221,6 +221,8 @@ final class RoutesPiecesJointesHttp {
                     if (ex.getCause() instanceof SecurityException) erreur(e, 403, "Suppression non autorisée.");
                     else if (ex.getCause() instanceof IllegalArgumentException) erreur(e, 404, "Pièce jointe introuvable.");
                     else erreur(e, 503, "Service temporairement indisponible.");
+                } catch (IllegalArgumentException ex) {
+                    erreur(e, 404, "Pièce jointe introuvable.");
                 } catch (SQLException ex) { erreur(e, 503, "Service temporairement indisponible."); }
                 return;
             }
