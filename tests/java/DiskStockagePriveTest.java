@@ -214,6 +214,35 @@ public class DiskStockagePriveTest {
             assert Files.exists(root.resolve(externallyReferencedKey));
             assert Files.exists(root.resolve("manifests").resolve(externallyReferencedAttempt + ".properties"));
 
+            DiskStockagePrive slowPreparationStorage = new DiskStockagePrive(
+                    root.resolve("slow-preparation"), Duration.ofMillis(300), 1024 * 1024, 5);
+            UUID slowPreparationAttempt = UUID.randomUUID();
+            java.io.InputStream slowStream = new java.io.InputStream() {
+                private int remaining = 10;
+                @Override public int read() throws java.io.IOException {
+                    byte[] one = new byte[1];
+                    int count = read(one, 0, 1);
+                    return count < 0 ? -1 : one[0] & 0xff;
+                }
+                @Override public int read(byte[] buffer, int offset, int length) throws java.io.IOException {
+                    if (remaining == 0) return -1;
+                    try { Thread.sleep(50); }
+                    catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new java.io.IOException("Slow test stream interrupted.", e);
+                    }
+                    int count = Math.min(length, 8192);
+                    java.util.Arrays.fill(buffer, offset, offset + count, (byte) 65);
+                    remaining--;
+                    return count;
+                }
+            };
+            ManifesteFichier slowPrepared = slowPreparationStorage.preparer(
+                    UUID.randomUUID(), slowPreparationAttempt, "slow-preparation",
+                    List.of(new FichierEntrant("slow.txt", TypeFichier.DOCUMENT, slowStream)));
+            assert slowPrepared.leaseActive(java.time.Instant.now());
+            slowPreparationStorage.abandonner(slowPreparationAttempt);
+
             UUID abandonedAttempt = UUID.randomUUID();
             restartedStorage.preparer(UUID.randomUUID(), abandonedAttempt, "test-session",
                     List.of(new FichierEntrant("preuve-abandon.txt", TypeFichier.DOCUMENT,
