@@ -123,9 +123,11 @@ public final class PieceJointeService {
                 piece.setDateAjout(LocalDateTime.now());
                 return pieceJointeDAO.insert(piece);
             }, (connection, commitFailure) -> {
+                // Dès que COMMIT échoue, conserver les fichiers même si l'écriture
+                // du manifeste échoue elle aussi : le résultat SQL reste incertain.
+                commitIncertain.set(true);
                 try {
                     stockage.marquerCommitIncertain(tentativeId);
-                    commitIncertain.set(true);
                 } catch (IOException storageFailure) {
                     commitFailure.addSuppressed(storageFailure);
                     throw new SQLException(
@@ -137,10 +139,11 @@ public final class PieceJointeService {
             try {
                 stockage.finaliser(tentativeId);
             } catch (IOException finalisationFailure) {
-                // Le COMMIT est connu comme réussi : la réconciliation conserve les fichiers finaux.
+                // Le COMMIT est connu comme réussi : ne jamais supprimer les fichiers
+                // si la finalisation ou la mise à jour du manifeste échoue.
+                commitIncertain.set(true);
                 try {
                     stockage.marquerCommitIncertain(tentativeId);
-                    commitIncertain.set(true);
                     stockage.reconcilierCommitIncertain(tentativeId, true);
                 } catch (IOException reconciliationFailure) {
                     finalisationFailure.addSuppressed(reconciliationFailure);
