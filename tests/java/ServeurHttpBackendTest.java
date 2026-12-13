@@ -70,6 +70,22 @@ public final class ServeurHttpBackendTest {
             assert loginJson.hasNonNull("creeLe");
             assert loginJson.hasNonNull("expireLe");
 
+            HttpResponse<String> anonymousProfile = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/auth/me")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assert anonymousProfile.statusCode() == 401;
+
+            HttpResponse<String> profile = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/auth/me"))
+                            .header("Authorization", "Bearer " + token).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assert profile.statusCode() == 200 : profile.body();
+            JsonNode profileJson = mapper.readTree(profile.body());
+            assert profileJson.get("id").asLong() == 301;
+            assert profileJson.get("role").asText().equals("CITOYEN");
+            assert !profile.body().contains("motDePasseHash");
+            assert !profile.body().contains("actif");
+
             HttpResponse<String> wrongPassword = client.send(
                     HttpRequest.newBuilder(URI.create(base + "/api/auth/login"))
                             .header("Content-Type", "application/json")
