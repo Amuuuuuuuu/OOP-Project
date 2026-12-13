@@ -1,0 +1,11 @@
+package dao.jdbc;
+import dao.interfaces.EmployeDAO; import model.intervention.Service; import model.utilisateur.*;
+import java.sql.*; import java.time.LocalDate; import java.util.*;
+public class JdbcEmployeDAO extends JdbcDaoSupport implements EmployeDAO{
+ public JdbcEmployeDAO(){super();} public JdbcEmployeDAO(Connection c){super(c);}
+ private static final String S="SELECT e.id_utilisateur,e.matricule,e.fonction,e.date_recrutement,e.id_service,e.type_employe FROM employe e ";
+ private Employe map(ResultSet r)throws SQLException{String type=r.getString("type_employe");Employe e="AGENT".equals(type)?new Agent():new Administrateur();e.setId(r.getLong("id_utilisateur"));e.setMatricule(r.getString("matricule"));e.setFonction(r.getString("fonction"));e.setDateRecrutement(r.getDate("date_recrutement").toLocalDate());long sid=r.getLong("id_service");if(!r.wasNull()){Service s=new Service();s.setId(sid);e.setService(s);}return e;}
+ public Optional<Employe> findById(long id)throws SQLException{return withConnection(c->{try(PreparedStatement p=c.prepareStatement(S+"WHERE e.id_utilisateur=?")){p.setLong(1,id);try(ResultSet r=p.executeQuery()){return r.next()?Optional.of(map(r)):Optional.empty();}}});}
+ public List<Employe> findByServiceId(long id)throws SQLException{return withConnection(c->{List<Employe>a=new ArrayList<>();try(PreparedStatement p=c.prepareStatement(S+"WHERE e.id_service=? ORDER BY e.matricule")){p.setLong(1,id);try(ResultSet r=p.executeQuery()){while(r.next())a.add(map(r));}}return a;});}
+ public void updateDetails(Employe e)throws SQLException{if(e==null||e.getDateRecrutement()==null||e.getMatricule()==null||e.getFonction()==null)throw new IllegalArgumentException("Informations employé obligatoires.");if(e instanceof Agent&&e.getService()==null)throw new IllegalArgumentException("Un agent doit avoir un service.");withConnection(c->{String q="UPDATE employe SET matricule=?,fonction=?,date_recrutement=?,id_service=? WHERE id_utilisateur=?";try(PreparedStatement p=c.prepareStatement(q)){p.setString(1,e.getMatricule());p.setString(2,e.getFonction());p.setDate(3,Date.valueOf(e.getDateRecrutement()));if(e.getService()==null)p.setNull(4,Types.BIGINT);else p.setLong(4,e.getService().getId());p.setLong(5,e.getId());p.executeUpdate();}return null;});}
+}
