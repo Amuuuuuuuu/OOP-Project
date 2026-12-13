@@ -1,4 +1,5 @@
 import dao.interfaces.ZoneGeographiqueDAO;
+import dao.interfaces.UtilisateurDAO;
 import dao.jdbc.SqlConnectionProvider;
 import dao.jdbc.JdbcPieceJointeDAO;
 import model.enums.TypeFichier;
@@ -6,7 +7,11 @@ import model.enums.TypeProbleme;
 import model.geographie.ZoneGeographique;
 import model.signalement.ReponseQuestionnaire;
 import model.utilisateur.Citoyen;
+import model.utilisateur.Employe;
 import service.CreationSignalementService;
+import service.authentification.BackendAuthentification;
+import service.authentification.HacheurMotDePassePbkdf2;
+import backend.http.ServeurHttpBackend;
 import service.DemandeCreationSignalement;
 import service.QuestionnaireService;
 import service.ResultatCreationSignalement;
@@ -22,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -34,6 +40,13 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.lang.reflect.Proxy;
 
 /**
@@ -237,6 +250,109 @@ public final class CreationSignalementMySqlIntegrationTest {
                 }
             }
 
+            // Le même workflow est ensuite vérifié via le vrai serveur HTTP et une session.
+            String loginPassword = "integration-http-password";
+            String loginEmail = "creation-http-" + UUID.randomUUID() + "@example.test";
+            citizen.setEmail(loginEmail);
+            citizen.setMotDePasseHash(
+                    new HacheurMotDePassePbkdf2().hacher(loginPassword.toCharArray()));
+            BackendAuthentification httpAuth = new BackendAuthentification(
+                    new IntegrationUtilisateurDAO(citizen));
+            String bearer = httpAuth.serviceAuthentification()
+                    .connecter(loginEmail, loginPassword.toCharArray())
+                    .orElseThrow(() -> new AssertionError("HTTP integration login failed."))
+                    .getJeton();
+
+            CreationSignalementService httpCreationService = new CreationSignalementService(
+                    connections, storage, httpAuth.contexteAuthentification(),
+                    new ZoneGeographiqueService(zoneDao), new QuestionnaireService(), message -> { });
+            try (ServeurHttpBackend server = new ServeurHttpBackend(
+                    httpAuth, null, null, httpCreationService, new QuestionnaireService(),
+                    new InetSocketAddress("127.0.0.1", 0))) {
+                server.demarrer();
+                HttpClient client = HttpClient.newHttpClient();
+                ObjectMapper mapper = new ObjectMapper();
+                String endpoint = "http://127.0.0.1:" + server.getPort()
+                        + "/api/signalements/creation";
+
+                UUID httpOperation = UUID.randomUUID();
+                HttpResponse<String> httpCreated = client.send(
+                        HttpRequest.newBuilder(URI.create(endpoint))
+                                .header("Authorization", "Bearer " + bearer)
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString(
+                                        creationJson(httpOperation, "Création HTTP", false, null)))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                if (httpCreated.statusCode() != 201) {
+                    throw new AssertionError("HTTP creation failed: " + httpCreated.statusCode()
+                            + " " + httpCreated.body());
+                }
+                JsonNode httpResult = mapper.readTree(httpCreated.body());
+                long httpSignalementId = httpResult.get("idSignalement").asLong();
+                if (!httpResult.get("reference").asText().startsWith("CT-")
+                        || httpResult.get("dejaCree").asBoolean()
+                        || httpResult.get("creeAnonymement").asBoolean()
+                        || httpCreated.body().contains("codeSuivi")) {
+                    throw new AssertionError("HTTP creation response exposed invalid or sensitive fields.");
+                }
+
+                try (Connection connection = connections.getConnection();
+                     PreparedStatement statement = connection.prepareStatement(
+                             "SELECT id_citoyen_lie, cree_anonymement FROM signalement WHERE id_signalement = ?")) {
+                    statement.setLong(1, httpSignalementId);
+                    try (ResultSet rs = statement.executeQuery()) {
+                        if (!rs.next() || rs.getLong("id_citoyen_lie") != citizenId
+                                || rs.getBoolean("cree_anonymement")) {
+                            throw new AssertionError("HTTP creation did not derive the persisted Citizen from the session.");
+                        }
+                    }
+                }
+
+                HttpResponse<String> httpReplay = client.send(
+                        HttpRequest.newBuilder(URI.create(endpoint))
+                                .header("Authorization", "Bearer " + bearer)
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString(
+                                        "{\\"idOperation\\":\\"" + httpOperation + "\\"}"))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                if (httpReplay.statusCode() != 200
+                        || !mapper.readTree(httpReplay.body()).get("dejaCree").asBoolean()
+                        || mapper.readTree(httpReplay.body()).get("idSignalement").asLong() != httpSignalementId) {
+                    throw new AssertionError("HTTP idempotent replay did not return the original signalement.");
+                }
+
+                UUID httpAnonymousOperation = UUID.randomUUID();
+                String httpTrackingCode = "BCDEFGHJKLMNPQRSTVW2";
+                HttpResponse<String> httpAnonymous = client.send(
+                        HttpRequest.newBuilder(URI.create(endpoint))
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString(
+                                        creationJson(httpAnonymousOperation, "Création anonyme HTTP",
+                                                true, httpTrackingCode)))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                if (httpAnonymous.statusCode() != 201
+                        || !mapper.readTree(httpAnonymous.body()).get("creeAnonymement").asBoolean()) {
+                    throw new AssertionError("Anonymous HTTP creation failed: "
+                            + httpAnonymous.statusCode() + " " + httpAnonymous.body());
+                }
+                long anonymousHttpId = mapper.readTree(httpAnonymous.body()).get("idSignalement").asLong();
+                String httpExpectedHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                        .digest(httpTrackingCode.getBytes(StandardCharsets.US_ASCII)));
+                try (Connection connection = connections.getConnection();
+                     PreparedStatement statement = connection.prepareStatement(
+                             "SELECT id_citoyen_lie, cree_anonymement, code_suivi_hash "
+                                     + "FROM signalement WHERE id_signalement = ?")) {
+                    statement.setLong(1, anonymousHttpId);
+                    try (ResultSet rs = statement.executeQuery()) {
+                        if (!rs.next() || rs.getObject("id_citoyen_lie") != null
+                                || !rs.getBoolean("cree_anonymement")
+                                || !httpExpectedHash.equals(rs.getString("code_suivi_hash"))) {
+                            throw new AssertionError("Anonymous HTTP tracking code was not persisted as a hash.");
+                        }
+                    }
+                }
+            }
+
             System.out.println("CreationSignalementMySqlIntegrationTest: OK");
         } finally {
             try (var paths = Files.walk(storageRoot)) {
@@ -246,6 +362,47 @@ public final class CreationSignalementMySqlIntegrationTest {
                 });
             }
         }
+    }
+
+    private static String creationJson(UUID operation, String title,
+                                       boolean anonymous, String trackingCode) {
+        String codeJson = trackingCode == null ? "null" : "\\"" + trackingCode + "\\"";
+        return """
+                {
+                  "idOperation": "%s",
+                  "titre": "%s",
+                  "description": "Dégradation de la chaussée constatée sur place.",
+                  "typeProbleme": "NID_DE_POULE",
+                  "latitude": 36.8000000,
+                  "longitude": 10.1800000,
+                  "creeAnonymement": %s,
+                  "codeSuivi": %s,
+                  "reponsesQuestionnaire": [
+                    {"codeQuestion":"Q01","valeurReponse":"LIMITE","versionDefinition":"1.0.0"},
+                    {"codeQuestion":"Q02","valeurReponse":"MOINS_24H","versionDefinition":"1.0.0"},
+                    {"codeQuestion":"Q03","valeurReponse":"POINT_LOCALISE","versionDefinition":"1.0.0"},
+                    {"codeQuestion":"Q04","valeurReponse":"AUCUN_DANGER","versionDefinition":"1.0.0"},
+                    {"codeQuestion":"Q05","valeurReponse":"DE_UN_A_CINQ","versionDefinition":"1.0.0"},
+                    {"codeQuestion":"Q06","valeurReponse":"STABLE_OU_AMELIORE","versionDefinition":"1.0.0"}
+                  ]
+                }
+                """.formatted(operation, title, anonymous, codeJson);
+    }
+
+    private static final class IntegrationUtilisateurDAO implements UtilisateurDAO {
+        private final Citoyen citizen;
+        private IntegrationUtilisateurDAO(Citoyen citizen) { this.citizen = citizen; }
+        @Override public Optional<model.utilisateur.Utilisateur> findById(long id) {
+            return citizen.getId() == id ? Optional.of(citizen) : Optional.empty();
+        }
+        @Override public Optional<model.utilisateur.Utilisateur> findByEmail(String email) {
+            return citizen.getEmail().equalsIgnoreCase(email) ? Optional.of(citizen) : Optional.empty();
+        }
+        @Override public long insertCitoyen(Citoyen value) { throw new UnsupportedOperationException(); }
+        @Override public long createEmploye(Employe value) { throw new UnsupportedOperationException(); }
+        @Override public void updateProfile(model.utilisateur.Utilisateur value) { throw new UnsupportedOperationException(); }
+        @Override public void updatePasswordHash(long id, String hash) { throw new UnsupportedOperationException(); }
+        @Override public void updateActiveStatus(long id, boolean actif) { throw new UnsupportedOperationException(); }
     }
 
     private static DemandeCreationSignalement registeredRequest(UUID operation) {
