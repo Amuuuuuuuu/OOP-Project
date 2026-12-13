@@ -1,19 +1,24 @@
-name: CiviTrack Java Models Validation
+name: CiviTrack Java Build and Model Validation
 
 on:
   pull_request:
     branches: [test]
     paths:
       - 'src/model/**'
+      - 'src/config/**'
+      - 'src/dao/**'
       - 'tests/java/**'
       - 'scripts/validate-java-models.sh'
+      - 'pom.xml'
       - '.github/workflows/java-models-validation.yml'
   push:
-    branches: [test, 'fix/java-models']
     paths:
       - 'src/model/**'
+      - 'src/config/**'
+      - 'src/dao/**'
       - 'tests/java/**'
       - 'scripts/validate-java-models.sh'
+      - 'pom.xml'
       - '.github/workflows/java-models-validation.yml'
 
 jobs:
@@ -27,5 +32,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: maven
+      - name: Compile project with Maven
+        run: mvn --batch-mode --no-transfer-progress -DskipTests package
       - name: Compile and run model regression tests
         run: bash scripts/validate-java-models.sh
