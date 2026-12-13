@@ -14,7 +14,7 @@ public record FichierEntrant(String nomOriginal, TypeFichier type, InputStream c
         if (nomOriginal == null || nomOriginal.isBlank()) {
             throw new IllegalArgumentException("Le nom original du fichier est obligatoire.");
         }
-        if (nomOriginal.contains("/") || nomOriginal.contains("\\\\")
+        if (nomOriginal.contains("/") || nomOriginal.contains("\\")
                 || nomOriginal.equals(".") || nomOriginal.equals("..")) {
             throw new IllegalArgumentException("Le nom original ne doit pas contenir de chemin.");
         }
