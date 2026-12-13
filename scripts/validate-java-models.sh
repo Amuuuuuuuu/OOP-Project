@@ -18,6 +18,7 @@ JDBC_TRANSACTION_MANAGER_TEST_FILE="$ROOT_DIR/tests/java/JdbcTransactionManagerT
 PIECE_JOINTE_SERVICE_TEST_FILE="$ROOT_DIR/tests/java/PieceJointeServiceAuthorizationTest.java"
 JDBC_PIECE_JOINTE_OWNERSHIP_TEST_FILE="$ROOT_DIR/tests/java/JdbcPieceJointeDAOOwnershipTest.java"
 ATTACHMENT_ACCESS_TEST_FILE="$ROOT_DIR/tests/java/AutorisationPieceJointeTest.java"
+VALIDATE_ATTACHMENT_FILE_TEST="$ROOT_DIR/tests/java/ValidateurFichierPieceJointeTest.java"
 
 command -v javac >/dev/null 2>&1 || { echo "ERROR: javac is required."; exit 1; }
 command -v java >/dev/null 2>&1 || { echo "ERROR: java is required."; exit 1; }
@@ -38,7 +39,7 @@ if [[ ${#SOURCES[@]} -eq 0 ]]; then
   exit 1
 fi
 
-javac -encoding UTF-8 -cp "$DEPENDENCY_CLASSPATH" -d "$BUILD_DIR" "${SOURCES[@]}" "$MODEL_TEST_FILE" "$SERVICE_TEST_FILE" "$SIGNALEMENT_SERVICE_TEST_FILE" "$QUESTIONNAIRE_SERVICE_TEST_FILE" "$STOCKAGE_PRIVE_TEST_FILE" "$DISK_STOCKAGE_PRIVE_TEST_FILE" "$JDBC_TRANSACTION_MANAGER_TEST_FILE" "$PIECE_JOINTE_SERVICE_TEST_FILE" "$JDBC_PIECE_JOINTE_OWNERSHIP_TEST_FILE" "$ATTACHMENT_ACCESS_TEST_FILE"
+javac -encoding UTF-8 -cp "$DEPENDENCY_CLASSPATH" -d "$BUILD_DIR" "${SOURCES[@]}" "$MODEL_TEST_FILE" "$SERVICE_TEST_FILE" "$SIGNALEMENT_SERVICE_TEST_FILE" "$QUESTIONNAIRE_SERVICE_TEST_FILE" "$STOCKAGE_PRIVE_TEST_FILE" "$DISK_STOCKAGE_PRIVE_TEST_FILE" "$JDBC_TRANSACTION_MANAGER_TEST_FILE" "$PIECE_JOINTE_SERVICE_TEST_FILE" "$JDBC_PIECE_JOINTE_OWNERSHIP_TEST_FILE" "$ATTACHMENT_ACCESS_TEST_FILE" "$VALIDATE_ATTACHMENT_FILE_TEST"
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" ModelValidationTest
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" NotificationServicePolymorphismTest
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" SignalementServiceAuthorizationTest
@@ -49,3 +50,4 @@ java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" JdbcTransactionManagerTest
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" PieceJointeServiceAuthorizationTest
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" JdbcPieceJointeDAOOwnershipTest
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" AutorisationPieceJointeTest
+java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" ValidateurFichierPieceJointeTest
