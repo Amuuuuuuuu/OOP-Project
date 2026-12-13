@@ -35,6 +35,9 @@ public class DiskStockagePriveTest {
 
             ManifesteFichier promoted = storage.promouvoir(attempt);
             assert promoted.etat() == EtatManifesteFichier.PROMOTION_EN_COURS;
+            // La promotion répétée doit être idempotente.
+            ManifesteFichier promotedAgain = storage.promouvoir(attempt);
+            assert promotedAgain.etat() == EtatManifesteFichier.PROMOTION_EN_COURS;
 
             Path finalDirectory = root.resolve("final").resolve(attempt.toString());
             try (var files = Files.list(finalDirectory)) {
@@ -61,6 +64,13 @@ public class DiskStockagePriveTest {
                 uncertainProtected = true;
             }
             assert uncertainProtected;
+            boolean leaseRenewalProtected = false;
+            try {
+                storage.renouvelerLease(uncertainAttempt);
+            } catch (java.io.IOException expected) {
+                leaseRenewalProtected = true;
+            }
+            assert leaseRenewalProtected;
             Path uncertainManifest = root.resolve("manifests").resolve(uncertainAttempt + ".properties");
             assert Files.exists(uncertainManifest);
 
