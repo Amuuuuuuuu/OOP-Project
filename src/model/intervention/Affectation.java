@@ -31,8 +31,8 @@ public class Affectation {
     public void setService(Service service) { this.service = service; }
     public Administrateur getCreateur() { return createur; }
     public void setCreateur(Administrateur createur) { this.createur = createur; }
-    public ArrayList<Intervention> getInterventions() { return interventions; }
-    public void setInterventions(ArrayList<Intervention> interventions) { this.interventions = interventions; }
+    public ArrayList<Intervention> getInterventions() { return new ArrayList<>(interventions); }
+    public void setInterventions(ArrayList<Intervention> interventions) { this.interventions = interventions == null ? new ArrayList<>() : new ArrayList<>(interventions); }
 
     public void modifierCommentaire(String commentaire) { this.commentaire = commentaire; }
 
