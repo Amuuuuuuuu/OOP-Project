@@ -24,6 +24,15 @@ public interface StockagePrive {
             String proprietaire,
             List<FichierEntrant> fichiers) throws IOException;
 
+    /** Tente d'obtenir le verrou exclusif local de la tentative jusqu'à close(). */
+    java.util.Optional<VerrouTentative> essayerVerrouillerTentative(UUID idTentative) throws IOException;
+
+    /** Identifiants des manifestes persistés, sans charger ni modifier leur contenu. */
+    List<UUID> listerTentatives() throws IOException;
+
+    /** Relit un manifeste existant sous le verrou local de sa tentative. */
+    ManifesteFichier lireManifeste(UUID idTentative) throws IOException;
+
     /** Ouvre en lecture un fichier final après validation stricte de sa clé privée. */
     InputStream ouvrirFichierFinal(String cleFinale) throws IOException;
 
