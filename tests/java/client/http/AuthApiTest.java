@@ -14,7 +14,7 @@ public final class AuthApiTest {
         AtomicReference<String> logoutAuthorization = new AtomicReference<>();
 
         HttpServer server = HttpServer.create(
-                new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+                new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
         server.createContext("/api/auth/login", exchange -> {
             loginBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             byte[] response = """
