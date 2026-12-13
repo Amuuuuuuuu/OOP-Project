@@ -8,6 +8,7 @@ on:
       - 'src/service/**'
       - 'src/main/resources/**'
       - 'Database/01_CiviTrack_Schema_MySQL.sql'
+      - 'Database/migrations/**'
       - 'src/config/**'
       - 'src/dao/**'
       - 'tests/java/**'
