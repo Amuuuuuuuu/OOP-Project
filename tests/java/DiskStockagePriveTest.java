@@ -48,6 +48,21 @@ public class DiskStockagePriveTest {
                 assert files.count() == 1;
             }
 
+            UUID uncertainAttempt = UUID.randomUUID();
+            storage.preparer(UUID.randomUUID(), uncertainAttempt, "test-session",
+                    List.of(new FichierEntrant("preuve-2.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(content))));
+            storage.promouvoir(uncertainAttempt);
+            storage.marquerCommitIncertain(uncertainAttempt);
+            boolean uncertainProtected = false;
+            try {
+                storage.finaliser(uncertainAttempt);
+            } catch (java.io.IOException expected) {
+                uncertainProtected = true;
+            }
+            assert uncertainProtected;
+            assert Files.exists(root.resolve("manifests").resolve(uncertainAttempt + ".properties"));
+
             System.out.println("DiskStockagePriveTest: OK");
         } finally {
             try (var paths = Files.walk(root)) {
