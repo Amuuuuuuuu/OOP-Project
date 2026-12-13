@@ -42,7 +42,7 @@ public final class ServeurHttpBackend implements AutoCloseable {
                               service.SignalementService signalements,
                               service.NotificationService notifications,
                               InetSocketAddress adresse) throws IOException {
-        this(authentification, signalements, notifications, null, adresse);
+        this(authentification, signalements, notifications, null, null, null, adresse);
     }
 
     /** Construit le serveur avec les Services métier disponibles dans l'application. */
@@ -50,6 +50,17 @@ public final class ServeurHttpBackend implements AutoCloseable {
                               service.SignalementService signalements,
                               service.NotificationService notifications,
                               service.PieceJointeService piecesJointes,
+                              InetSocketAddress adresse) throws IOException {
+        this(authentification, signalements, notifications, piecesJointes, null, null, adresse);
+    }
+
+    /** Construit le serveur avec les routes de création de signalement disponibles. */
+    public ServeurHttpBackend(BackendAuthentification authentification,
+                              service.SignalementService signalements,
+                              service.NotificationService notifications,
+                              service.PieceJointeService piecesJointes,
+                              service.CreationSignalementService creationSignalement,
+                              service.QuestionnaireService questionnaire,
                               InetSocketAddress adresse) throws IOException {
         if (authentification == null || adresse == null) {
             throw new IllegalArgumentException("Authentification et adresse HTTP obligatoires.");
@@ -68,6 +79,10 @@ public final class ServeurHttpBackend implements AutoCloseable {
         new RoutesMetierHttp(authentification, signalements, notifications).enregistrer(serveur);
         if (piecesJointes != null) {
             new RoutesPiecesJointesHttp(authentification, piecesJointes).enregistrer(serveur);
+        }
+        if (creationSignalement != null) {
+            new RoutesCreationSignalementHttp(authentification, creationSignalement, questionnaire)
+                    .enregistrer(serveur);
         }
     }
 
