@@ -1,5 +1,6 @@
 import dao.interfaces.ZoneGeographiqueDAO;
 import dao.jdbc.SqlConnectionProvider;
+import dao.jdbc.JdbcPieceJointeDAO;
 import model.enums.TypeFichier;
 import model.enums.TypeProbleme;
 import model.geographie.ZoneGeographique;
@@ -137,11 +138,24 @@ public final class CreationSignalementMySqlIntegrationTest {
                 assertCount(connection, "reponse_questionnaire", created.idSignalement(), 6);
                 assertCount(connection, "historique_statut", created.idSignalement(), 1);
                 try (PreparedStatement statement = connection.prepareStatement(
-                        "SELECT chemin_fichier FROM piece_jointe WHERE id_signalement = ?")) {
+                        "SELECT chemin_fichier, id_tentative_stockage FROM piece_jointe WHERE id_signalement = ?")) {
                     statement.setLong(1, created.idSignalement());
                     try (ResultSet rs = statement.executeQuery()) {
                         if (!rs.next()) throw new AssertionError("Attachment metadata was not committed.");
-                        storagePath = rs.getString(1);
+                        storagePath = rs.getString("chemin_fichier");
+                        String tentativeValue = rs.getString("id_tentative_stockage");
+                        if (tentativeValue == null) {
+                            throw new AssertionError("Attachment metadata is missing its storage attempt ID.");
+                        }
+                        UUID storageAttempt = UUID.fromString(tentativeValue);
+                        JdbcPieceJointeDAO attachmentDao = new JdbcPieceJointeDAO(connection);
+                        if (!attachmentDao.findStoragePathsByTentativeId(storageAttempt).contains(storagePath)) {
+                            throw new AssertionError("Exact storage-attempt lookup did not find the attachment.");
+                        }
+                        if (!attachmentDao.findStoragePathsReferencedOutsideTentative(
+                                storageAttempt, List.of(storagePath)).isEmpty()) {
+                            throw new AssertionError("Attachment was incorrectly reported as an external reference.");
+                        }
                         if (rs.next()) throw new AssertionError("Unexpected attachment count.");
                     }
                 }
