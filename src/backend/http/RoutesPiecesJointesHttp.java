@@ -45,7 +45,7 @@ final class RoutesPiecesJointesHttp {
 
     void enregistrer(HttpServer serveur) {
         serveur.createContext("/api/pieces-jointes", this::fichier);
-        serveur.createContext("/api/signalements", this::signalement);
+        serveur.createContext("/api/signalements/", this::signalement);
     }
 
     private void signalement(HttpExchange e) throws IOException {
