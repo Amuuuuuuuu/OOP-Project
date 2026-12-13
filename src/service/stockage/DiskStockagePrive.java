@@ -64,8 +64,7 @@ public final class DiskStockagePrive implements StockagePrive {
                 || tailleMaximaleParFichier <= 0 || nombreMaximalFichiers <= 0) {
             throw new IllegalArgumentException("Configuration du stockage privé invalide.");
         }
-        Files.createDirectories(root);
-        this.root = root.toRealPath(LinkOption.NOFOLLOW_LINKS);
+        this.root = creerRepertoireSansLiens(root);
         this.temporaryRoot = this.root.resolve("tmp");
         this.finalRoot = this.root.resolve("final");
         this.manifestsRoot = this.root.resolve("manifests");
@@ -74,10 +73,10 @@ public final class DiskStockagePrive implements StockagePrive {
         this.tailleMaximaleParFichier = tailleMaximaleParFichier;
         this.nombreMaximalFichiers = nombreMaximalFichiers;
         this.clock = clock;
-        Files.createDirectories(temporaryRoot);
-        Files.createDirectories(finalRoot);
-        Files.createDirectories(manifestsRoot);
-        Files.createDirectories(locksRoot);
+        creerRepertoireSansLiens(temporaryRoot);
+        creerRepertoireSansLiens(finalRoot);
+        creerRepertoireSansLiens(manifestsRoot);
+        creerRepertoireSansLiens(locksRoot);
         verifierRepertoirePrive(temporaryRoot);
         verifierRepertoirePrive(finalRoot);
         verifierRepertoirePrive(manifestsRoot);
@@ -631,6 +630,24 @@ public final class DiskStockagePrive implements StockagePrive {
             throw new IOException("Lien symbolique interdit dans le stockage.");
         return resolved;
     }
+    private static Path creerRepertoireSansLiens(Path repertoire) throws IOException {
+        Path absolu = repertoire.toAbsolutePath().normalize();
+        Path courant = absolu.getRoot();
+        if (courant == null) throw new IOException("Racine de stockage invalide.");
+        for (Path composant : absolu) {
+            courant = courant.resolve(composant);
+            if (Files.exists(courant, LinkOption.NOFOLLOW_LINKS)) {
+                if (Files.isSymbolicLink(courant)
+                        || !Files.isDirectory(courant, LinkOption.NOFOLLOW_LINKS)) {
+                    throw new IOException("Le chemin de stockage contient un lien symbolique ou un fichier.");
+                }
+            } else {
+                Files.createDirectory(courant);
+            }
+        }
+        return absolu.toRealPath(LinkOption.NOFOLLOW_LINKS);
+    }
+
     private void verifierRepertoirePrive(Path path) throws IOException {
         if (Files.isSymbolicLink(path) || !path.toRealPath(LinkOption.NOFOLLOW_LINKS).startsWith(root))
             throw new IOException("Répertoire de stockage non sûr.");
