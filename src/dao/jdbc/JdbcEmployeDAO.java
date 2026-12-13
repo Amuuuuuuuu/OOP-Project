@@ -1,11 +1,144 @@
 package dao.jdbc;
-import dao.interfaces.EmployeDAO; import model.intervention.Service; import model.utilisateur.*;
-import java.sql.*; import java.time.LocalDate; import java.util.*;
-public class JdbcEmployeDAO extends JdbcDaoSupport implements EmployeDAO{
- public JdbcEmployeDAO(){super();} public JdbcEmployeDAO(Connection c){super(c);}
- private static final String S="SELECT e.id_utilisateur,e.matricule,e.fonction,e.date_recrutement,e.id_service,e.type_employe FROM employe e ";
- private Employe map(ResultSet r)throws SQLException{String type=r.getString("type_employe");Employe e="AGENT".equals(type)?new Agent():new Administrateur();e.setId(r.getLong("id_utilisateur"));e.setMatricule(r.getString("matricule"));e.setFonction(r.getString("fonction"));e.setDateRecrutement(r.getDate("date_recrutement").toLocalDate());long sid=r.getLong("id_service");if(!r.wasNull()){Service s=new Service();s.setId(sid);e.setService(s);}return e;}
- public Optional<Employe> findById(long id)throws SQLException{return withConnection(c->{try(PreparedStatement p=c.prepareStatement(S+"WHERE e.id_utilisateur=?")){p.setLong(1,id);try(ResultSet r=p.executeQuery()){return r.next()?Optional.of(map(r)):Optional.empty();}}});}
- public List<Employe> findByServiceId(long id)throws SQLException{return withConnection(c->{List<Employe>a=new ArrayList<>();try(PreparedStatement p=c.prepareStatement(S+"WHERE e.id_service=? ORDER BY e.matricule")){p.setLong(1,id);try(ResultSet r=p.executeQuery()){while(r.next())a.add(map(r));}}return a;});}
- public void updateDetails(Employe e)throws SQLException{if(e==null||e.getDateRecrutement()==null||e.getMatricule()==null||e.getFonction()==null)throw new IllegalArgumentException("Informations employé obligatoires.");if(e instanceof Agent&&e.getService()==null)throw new IllegalArgumentException("Un agent doit avoir un service.");withConnection(c->{String q="UPDATE employe SET matricule=?,fonction=?,date_recrutement=?,id_service=? WHERE id_utilisateur=?";try(PreparedStatement p=c.prepareStatement(q)){p.setString(1,e.getMatricule());p.setString(2,e.getFonction());p.setDate(3,java.sql.Date.valueOf(e.getDateRecrutement()));if(e.getService()==null)p.setNull(4,Types.BIGINT);else p.setLong(4,e.getService().getId());p.setLong(5,e.getId());p.executeUpdate();}return null;});}
+
+import dao.interfaces.EmployeDAO;
+import model.intervention.Service;
+import model.utilisateur.Administrateur;
+import model.utilisateur.Agent;
+import model.utilisateur.Employe;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Implémentation JDBC des données communes utilisateur et des attributs employé.
+ */
+public class JdbcEmployeDAO extends JdbcDaoSupport implements EmployeDAO {
+
+    private static final String SELECT = """
+        SELECT u.id_utilisateur, u.nom, u.prenom, u.email, u.telephone,
+               u.mot_de_passe, u.date_creation, u.actif,
+               e.matricule, e.fonction, e.date_recrutement,
+               e.id_service, e.type_employe
+          FROM employe e
+          JOIN utilisateur u ON u.id_utilisateur = e.id_utilisateur
+        """;
+
+    public JdbcEmployeDAO() {
+        super();
+    }
+
+    public JdbcEmployeDAO(Connection connection) {
+        super(connection);
+    }
+
+    private Employe map(ResultSet rs) throws SQLException {
+        String type = rs.getString("type_employe");
+        Employe employe;
+
+        if ("AGENT".equals(type)) {
+            employe = new Agent();
+        } else if ("ADMINISTRATEUR".equals(type)) {
+            employe = new Administrateur();
+        } else {
+            throw new SQLException("Type d'employé inconnu : " + type);
+        }
+
+        employe.setId(rs.getLong("id_utilisateur"));
+        employe.setNom(rs.getString("nom"));
+        employe.setPrenom(rs.getString("prenom"));
+        employe.setEmail(rs.getString("email"));
+        employe.setTelephone(rs.getString("telephone"));
+        employe.setMotDePasseHash(rs.getString("mot_de_passe"));
+
+        Timestamp dateCreation = rs.getTimestamp("date_creation");
+        if (dateCreation != null) {
+            employe.setDateCreation(dateCreation.toLocalDateTime());
+        }
+        employe.setActif(rs.getBoolean("actif"));
+
+        employe.setMatricule(rs.getString("matricule"));
+        employe.setFonction(rs.getString("fonction"));
+        employe.setDateRecrutement(rs.getDate("date_recrutement").toLocalDate());
+
+        long serviceId = rs.getLong("id_service");
+        if (!rs.wasNull()) {
+            Service service = new Service();
+            service.setId(serviceId);
+            employe.setService(service);
+        }
+
+        return employe;
+    }
+
+    @Override
+    public Optional<Employe> findById(long id) throws SQLException {
+        return withConnection(connection -> {
+            try (PreparedStatement statement =
+                         connection.prepareStatement(SELECT + " WHERE e.id_utilisateur = ?")) {
+                statement.setLong(1, id);
+                try (ResultSet rs = statement.executeQuery()) {
+                    return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+                }
+            }
+        });
+    }
+
+    @Override
+    public List<Employe> findByServiceId(long id) throws SQLException {
+        return withConnection(connection -> {
+            List<Employe> employes = new ArrayList<>();
+            String sql = SELECT + " WHERE e.id_service = ? ORDER BY e.matricule";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setLong(1, id);
+                try (ResultSet rs = statement.executeQuery()) {
+                    while (rs.next()) {
+                        employes.add(map(rs));
+                    }
+                }
+            }
+            return employes;
+        });
+    }
+
+    @Override
+    public void updateDetails(Employe employe) throws SQLException {
+        if (employe == null || employe.getDateRecrutement() == null
+                || employe.getMatricule() == null || employe.getFonction() == null) {
+            throw new IllegalArgumentException("Informations employé obligatoires.");
+        }
+        if (employe instanceof Agent && employe.getService() == null) {
+            throw new IllegalArgumentException("Un agent doit avoir un service.");
+        }
+
+        withConnection(connection -> {
+            String sql = """
+                UPDATE employe
+                   SET matricule = ?, fonction = ?, date_recrutement = ?, id_service = ?
+                 WHERE id_utilisateur = ?
+                """;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, employe.getMatricule());
+                statement.setString(2, employe.getFonction());
+                statement.setDate(3, java.sql.Date.valueOf(employe.getDateRecrutement()));
+                if (employe.getService() == null) {
+                    statement.setNull(4, Types.BIGINT);
+                } else {
+                    statement.setLong(4, employe.getService().getId());
+                }
+                statement.setLong(5, employe.getId());
+
+                if (statement.executeUpdate() != 1) {
+                    throw new SQLException("Employé introuvable : " + employe.getId());
+                }
+            }
+            return null;
+        });
+    }
 }
