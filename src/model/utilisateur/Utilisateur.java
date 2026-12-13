@@ -51,10 +51,10 @@ public abstract class Utilisateur implements Notifiable {
     public void setDateCreation(LocalDateTime dateCreation) { this.dateCreation = dateCreation; }
     public boolean isActif() { return actif; }
     public void setActif(boolean actif) { this.actif = actif; }
-    public ArrayList<Commentaire> getCommentaires() { return commentaires; }
-    public void setCommentaires(ArrayList<Commentaire> commentaires) { this.commentaires = commentaires; }
-    public ArrayList<Notification> getNotifications() { return notifications; }
-    public void setNotifications(ArrayList<Notification> notifications) { this.notifications = notifications; }
+    public ArrayList<Commentaire> getCommentaires() { return new ArrayList<>(commentaires); }
+    public void setCommentaires(ArrayList<Commentaire> commentaires) { this.commentaires = commentaires == null ? new ArrayList<>() : new ArrayList<>(commentaires); }
+    public ArrayList<Notification> getNotifications() { return new ArrayList<>(notifications); }
+    public void setNotifications(ArrayList<Notification> notifications) { this.notifications = notifications == null ? new ArrayList<>() : new ArrayList<>(notifications); }
 
     public void modifierProfil(String nom, String prenom, String telephone) {
         if (nom == null || nom.trim().isEmpty() || prenom == null || prenom.trim().isEmpty())
