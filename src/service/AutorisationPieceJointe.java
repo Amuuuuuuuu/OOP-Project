@@ -75,7 +75,7 @@ public final class AutorisationPieceJointe {
                     && signalement.getCitoyenLie().getId() == citoyen.getId();
             return proprietaire
                     && intervention == null
-                    && categorie != CategoriePieceJointe.APRES_INTERVENTION;
+                    && categorie == CategoriePieceJointe.AVANT_INTERVENTION;
         }
 
         if (acteur instanceof Agent agent) {
@@ -89,7 +89,7 @@ public final class AutorisationPieceJointe {
                     && intervention.getAffectation().getSignalement().getId() == signalement.getId();
         }
 
-        // Aucun cas d'ajout par l'Administrateur n'est défini dans les Use Cases.
+        // AUTRE et l'ajout par Administrateur ne sont pas définis par les Use Cases.
         return false;
     }
 
