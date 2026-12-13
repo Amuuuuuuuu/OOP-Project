@@ -156,6 +156,42 @@ public class DiskStockagePriveTest {
             }
             restartedStorage.abandonner(heartbeatAttempt);
 
+            UUID recoverableAttempt = UUID.randomUUID();
+            restartedStorage.preparer(UUID.randomUUID(), recoverableAttempt, "recovery-test",
+                    List.of(new FichierEntrant("recover.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(content))));
+            ManifesteFichier recoverable = restartedStorage.promouvoir(recoverableAttempt);
+            String recoverableKey = recoverable.fichiers().get(0).cleFinale();
+            Path recoverableFinal = root.resolve(recoverableKey);
+            Path recoverableTemp = root.resolve(recoverable.fichiers().get(0).cleTemporaire());
+            Files.move(recoverableFinal, recoverableTemp);
+            restartedStorage.reconcilierApresLecturePrimaire(recoverableAttempt, List.of(recoverableKey));
+            assert Files.exists(recoverableFinal);
+            assert !Files.exists(root.resolve("manifests").resolve(recoverableAttempt + ".properties"));
+
+            UUID unreferencedAttempt = UUID.randomUUID();
+            restartedStorage.preparer(UUID.randomUUID(), unreferencedAttempt, "recovery-test",
+                    List.of(new FichierEntrant("unreferenced.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(content))));
+            restartedStorage.reconcilierApresLecturePrimaire(unreferencedAttempt, List.of());
+            assert !Files.exists(root.resolve("manifests").resolve(unreferencedAttempt + ".properties"));
+
+            UUID ambiguousAttempt = UUID.randomUUID();
+            restartedStorage.preparer(UUID.randomUUID(), ambiguousAttempt, "recovery-test",
+                    List.of(
+                            new FichierEntrant("one.txt", TypeFichier.DOCUMENT, new ByteArrayInputStream(content)),
+                            new FichierEntrant("two.txt", TypeFichier.DOCUMENT, new ByteArrayInputStream(content))));
+            ManifesteFichier ambiguous = restartedStorage.promouvoir(ambiguousAttempt);
+            boolean ambiguityPreserved = false;
+            try {
+                restartedStorage.reconcilierApresLecturePrimaire(ambiguousAttempt,
+                        List.of(ambiguous.fichiers().get(0).cleFinale()));
+            } catch (java.io.IOException expected) {
+                ambiguityPreserved = true;
+            }
+            assert ambiguityPreserved;
+            assert Files.exists(root.resolve("manifests").resolve(ambiguousAttempt + ".properties"));
+
             UUID abandonedAttempt = UUID.randomUUID();
             restartedStorage.preparer(UUID.randomUUID(), abandonedAttempt, "test-session",
                     List.of(new FichierEntrant("preuve-abandon.txt", TypeFichier.DOCUMENT,
