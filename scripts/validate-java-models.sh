@@ -8,6 +8,7 @@ DAO_INTERFACE_DIR="$ROOT_DIR/src/dao/interfaces"
 SERVICE_SOURCE_DIR="$ROOT_DIR/src/service"
 MODEL_TEST_FILE="$ROOT_DIR/tests/java/ModelValidationTest.java"
 SERVICE_TEST_FILE="$ROOT_DIR/tests/java/NotificationServicePolymorphismTest.java"
+SIGNALEMENT_SERVICE_TEST_FILE="$ROOT_DIR/tests/java/SignalementServiceAuthorizationTest.java"
 
 command -v javac >/dev/null 2>&1 || { echo "ERROR: javac is required."; exit 1; }
 command -v java >/dev/null 2>&1 || { echo "ERROR: java is required."; exit 1; }
@@ -21,6 +22,7 @@ if [[ ${#SOURCES[@]} -eq 0 ]]; then
   exit 1
 fi
 
-javac -encoding UTF-8 -d "$BUILD_DIR" "${SOURCES[@]}" "$MODEL_TEST_FILE" "$SERVICE_TEST_FILE"
+javac -encoding UTF-8 -d "$BUILD_DIR" "${SOURCES[@]}" "$MODEL_TEST_FILE" "$SERVICE_TEST_FILE" "$SIGNALEMENT_SERVICE_TEST_FILE"
 java -ea -cp "$BUILD_DIR" ModelValidationTest
 java -ea -cp "$BUILD_DIR" NotificationServicePolymorphismTest
+java -ea -cp "$BUILD_DIR" SignalementServiceAuthorizationTest
