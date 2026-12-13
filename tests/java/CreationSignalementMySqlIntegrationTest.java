@@ -2,11 +2,13 @@ import dao.interfaces.ZoneGeographiqueDAO;
 import dao.jdbc.SqlConnectionProvider;
 import dao.jdbc.JdbcPieceJointeDAO;
 import model.enums.TypeFichier;
+import model.enums.CategoriePieceJointe;
 import model.enums.TypeProbleme;
 import model.geographie.ZoneGeographique;
 import model.signalement.ReponseQuestionnaire;
 import model.utilisateur.Citoyen;
 import service.CreationSignalementService;
+import service.PieceJointeService;
 import service.DemandeCreationSignalement;
 import service.QuestionnaireService;
 import service.ResultatCreationSignalement;
@@ -164,6 +166,84 @@ public final class CreationSignalementMySqlIntegrationTest {
                 if (!java.util.Arrays.equals(pdf, stored.readAllBytes())) {
                     throw new AssertionError("Promoted attachment content differs from the upload.");
                 }
+            }
+
+            // Intégration réelle du cycle de vie d'une pièce jointe sur un signalement existant.
+            PieceJointeService attachmentService = new PieceJointeService(storage, () -> Optional.of(citizen));
+            long attachmentId = attachmentService.ajouter(
+                    created.idSignalement(), null, CategoriePieceJointe.AVANT_INTERVENTION,
+                    "  Photo initiale  ",
+                    new FichierEntrant("preuve-api.pdf", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(pdf)));
+
+            var listedAttachments = attachmentService.consulterParSignalement(created.idSignalement());
+            if (listedAttachments.size() != 2) {
+                throw new AssertionError("Attachment listing did not return both persisted attachments.");
+            }
+            var uploaded = listedAttachments.stream()
+                    .filter(piece -> piece.getId() == attachmentId).findFirst()
+                    .orElseThrow(() -> new AssertionError("Uploaded attachment is missing from listing."));
+            if (!"Photo initiale".equals(uploaded.getDescription())
+                    || !"preuve-api.pdf".equals(uploaded.getNomFichier())
+                    || uploaded.getCheminFichier() == null || uploaded.getCheminFichier().isBlank()) {
+                throw new AssertionError("Attachment metadata was not persisted as expected.");
+            }
+            String uploadedStoragePath = uploaded.getCheminFichier();
+
+            try (var download = attachmentService.telecharger(attachmentId)) {
+                if (!"preuve-api.pdf".equals(download.nomOriginal())
+                        || download.type() != TypeFichier.DOCUMENT
+                        || !java.util.Arrays.equals(pdf, download.contenu().readAllBytes())) {
+                    throw new AssertionError("Attachment download differs from the uploaded content.");
+                }
+            }
+
+            attachmentService.modifierDescription(attachmentId, "Description corrigée");
+            var updated = attachmentService.consulterParSignalement(created.idSignalement()).stream()
+                    .filter(piece -> piece.getId() == attachmentId).findFirst()
+                    .orElseThrow(() -> new AssertionError("Updated attachment disappeared."));
+            if (!"Description corrigée".equals(updated.getDescription())) {
+                throw new AssertionError("Attachment description was not updated.");
+            }
+
+            // Un autre citoyen ne peut ni consulter le dossier ni modifier la pièce.
+            Citoyen otherCitizen = new Citoyen();
+            otherCitizen.setId(citizenId + 1000000);
+            PieceJointeService otherCitizenService = new PieceJointeService(storage, () -> Optional.of(otherCitizen));
+            boolean foreignListingDenied = false;
+            try {
+                otherCitizenService.consulterParSignalement(created.idSignalement());
+            } catch (SecurityException expected) {
+                foreignListingDenied = true;
+            }
+            if (!foreignListingDenied) {
+                throw new AssertionError("A different citizen was allowed to list private attachments.");
+            }
+            boolean foreignUpdateDenied = false;
+            try {
+                otherCitizenService.modifierDescription(attachmentId, "Modification interdite");
+            } catch (SecurityException expected) {
+                foreignUpdateDenied = true;
+            }
+            if (!foreignUpdateDenied) {
+                throw new AssertionError("A different citizen was allowed to modify the attachment.");
+            }
+
+            if (!attachmentService.supprimer(attachmentId)) {
+                throw new AssertionError("Attachment deletion did not report success.");
+            }
+            try (Connection connection = connections.getConnection();
+                 PreparedStatement statement = connection.prepareStatement(
+                         "SELECT COUNT(*) FROM piece_jointe WHERE id_piece_jointe = ?")) {
+                statement.setLong(1, attachmentId);
+                try (ResultSet rs = statement.executeQuery()) {
+                    if (!rs.next() || rs.getInt(1) != 0) {
+                        throw new AssertionError("Attachment metadata remained after deletion.");
+                    }
+                }
+            }
+            if (Files.exists(storageRoot.resolve(uploadedStoragePath))) {
+                throw new AssertionError("Private attachment file remained after deletion.");
             }
 
             DemandeCreationSignalement replayRequest = new DemandeCreationSignalement(
