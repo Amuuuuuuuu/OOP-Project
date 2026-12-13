@@ -30,8 +30,9 @@ public record ManifesteFichier(
             throw new IllegalArgumentException("Dates du manifeste incohérentes.");
         }
         fichiers = List.copyOf(Objects.requireNonNull(fichiers, "La liste des fichiers est obligatoire."));
-        if (fichiers.isEmpty()) {
-            throw new IllegalArgumentException("Un manifeste de stockage doit contenir au moins un fichier.");
+        if (fichiers.isEmpty() && etat != EtatManifesteFichier.PREPARATION_EN_COURS) {
+            throw new IllegalArgumentException(
+                    "Seul un manifeste en préparation peut être temporairement vide.");
         }
         if (fichiers.stream().anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException("Le manifeste contient une entrée nulle.");
