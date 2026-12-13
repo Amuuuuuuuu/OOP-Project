@@ -27,6 +27,14 @@ public final class ServeurHttpBackendTest {
                 new HacheurMotDePassePbkdf2().hacher("correct-password".toCharArray()));
         BackendAuthentification backend = new BackendAuthentification(new FakeUtilisateurDAO(citizen));
 
+        boolean remoteBindingRejected = false;
+        try {
+            new ServeurHttpBackend(backend, new InetSocketAddress("0.0.0.0", 0));
+        } catch (IllegalArgumentException expected) {
+            remoteBindingRejected = true;
+        }
+        assert remoteBindingRejected : "Plain HTTP must not bind to a network interface.";
+
         try (ServeurHttpBackend server = new ServeurHttpBackend(
                 backend, new InetSocketAddress("127.0.0.1", 0))) {
             server.demarrer();
