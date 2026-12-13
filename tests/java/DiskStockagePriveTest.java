@@ -36,6 +36,9 @@ public class DiskStockagePriveTest {
             assert storage.listerTentatives().contains(attempt);
             assert storage.lireManifeste(attempt).idOperation().equals(operation);
 
+            DiskStockagePrive secondProcessView = new DiskStockagePrive(
+                    root, Duration.ofMinutes(2), 1024 * 1024, 5);
+
             // Le verrou doit rester détenu au-delà d'un appel de méthode.
             try (VerrouTentative ignored = storage.essayerVerrouillerTentative(attempt).orElseThrow()) {
                 java.util.concurrent.FutureTask<Boolean> concurrentCheck =
@@ -45,6 +48,10 @@ public class DiskStockagePriveTest {
                 concurrent.start();
                 assert concurrentCheck.get();
                 concurrent.join();
+            }
+
+            try (VerrouTentative ignored = storage.essayerVerrouillerTentative(attempt).orElseThrow()) {
+                assert secondProcessView.essayerVerrouillerTentative(attempt).isEmpty();
             }
             try (VerrouTentative ignored = storage.essayerVerrouillerTentative(attempt).orElseThrow()) {
                 assert ignored.idTentative().equals(attempt);
@@ -134,6 +141,20 @@ public class DiskStockagePriveTest {
             restartedStorage.reconcilierCommitIncertain(rolledBackAttempt, false);
             assert !Files.exists(root.resolve("manifests").resolve(rolledBackAttempt + ".properties"));
             assert !Files.exists(rollbackFinalDirectory);
+
+            UUID heartbeatAttempt = UUID.randomUUID();
+            restartedStorage.preparer(UUID.randomUUID(), heartbeatAttempt, "heartbeat-test",
+                    List.of(new FichierEntrant("heartbeat.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(content))));
+            try (VerrouTentative ignored = restartedStorage.essayerVerrouillerTentative(heartbeatAttempt).orElseThrow();
+                 service.stockage.SurveillanceLeaseStockage heartbeat =
+                         service.stockage.SurveillanceLeaseStockage.demarrer(
+                                 restartedStorage, heartbeatAttempt, Duration.ofMillis(100))) {
+                Thread.sleep(650);
+                heartbeat.verifierSante();
+                assert restartedStorage.verifierLease(heartbeatAttempt).leaseActive(java.time.Instant.now());
+            }
+            restartedStorage.abandonner(heartbeatAttempt);
 
             UUID abandonedAttempt = UUID.randomUUID();
             restartedStorage.preparer(UUID.randomUUID(), abandonedAttempt, "test-session",
