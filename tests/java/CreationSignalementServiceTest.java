@@ -209,7 +209,7 @@ public class CreationSignalementServiceTest {
                                             new Class<?>[]{ResultSet.class},
                                             (resultProxy, resultMethod, resultArgs) ->
                                                     resultMethod.getName().equals("next")
-                                                            ? consumed.compareAndSet(false, true)
+                                                            ? false
                                                             : defaultValue(resultMethod.getReturnType()));
                                 }
                                 return defaultValue(statementMethod.getReturnType());
