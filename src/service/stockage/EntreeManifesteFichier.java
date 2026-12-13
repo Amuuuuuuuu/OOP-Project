@@ -19,7 +19,7 @@ public record EntreeManifesteFichier(
 
     public EntreeManifesteFichier {
         if (nomOriginal == null || nomOriginal.isBlank()
-                || nomOriginal.contains("/") || nomOriginal.contains("\\\\")) {
+                || nomOriginal.contains("/") || nomOriginal.contains("\\")) {
             throw new IllegalArgumentException("Nom original invalide.");
         }
         Objects.requireNonNull(type, "Le type du fichier est obligatoire.");
@@ -39,7 +39,7 @@ public record EntreeManifesteFichier(
         }
         Path path = Path.of(cle);
         if (path.isAbsolute() || path.normalize().startsWith("..")
-                || cle.indexOf('\\\\') >= 0 || cle.contains(":")) {
+                || cle.indexOf('\\') >= 0 || cle.contains(":")) {
             throw new IllegalArgumentException(libelle + " invalide.");
         }
     }
