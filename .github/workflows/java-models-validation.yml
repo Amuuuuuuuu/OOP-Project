@@ -8,7 +8,6 @@ on:
       - 'src/service/**'
       - 'src/backend/**'
       - 'src/client/**'
-      - 'src/client/**'
       - 'src/main/resources/**'
       - 'Database/01_CiviTrack_Schema_MySQL.sql'
       - 'Database/migrations/**'
