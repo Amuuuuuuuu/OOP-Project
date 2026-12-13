@@ -461,6 +461,27 @@ public final class CreationSignalementMySqlIntegrationTest {
                 if (duplicateDecision.statusCode() != 409) {
                     throw new AssertionError("A repeated decision must return 409, got " + duplicateDecision.statusCode());
                 }
+
+                try (Connection connection = connections.getConnection();
+                     PreparedStatement statement = connection.prepareStatement(
+                             "UPDATE utilisateur SET actif = FALSE WHERE id_utilisateur = ?")) {
+                    statement.setLong(1, adminId);
+                    if (statement.executeUpdate() != 1) {
+                        throw new AssertionError("Administrator account could not be disabled.");
+                    }
+                }
+                HttpResponse<String> disabledAdminDecision = decisionClient.send(
+                        HttpRequest.newBuilder(URI.create(decisionBase + "/api/signalements/"
+                                        + rejectedTarget.idSignalement() + "/rejeter"))
+                                .header("Authorization", "Bearer " + adminToken)
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString(
+                                        "{\\"commentaire\\":\\"Compte désactivé\\"}"))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                if (disabledAdminDecision.statusCode() != 401) {
+                    throw new AssertionError("Disabled administrator session must return 401, got "
+                            + disabledAdminDecision.statusCode());
+                }
             }
 
             try (Connection connection = connections.getConnection()) {
