@@ -144,9 +144,21 @@ public final class CreationSignalementService {
                 // preparer() persiste le manifeste avant la copie : une exception
                 // peut donc laisser une tentative partielle à nettoyer.
                 manifestePrepare = true;
-                stockage.preparer(demande.idOperation(),
-                        idTentative, demande.creeAnonymement() ? "anonymous" : "citoyen:" + acteur.getId(),
-                        fichiersValides);
+                try {
+                    stockage.preparer(demande.idOperation(),
+                            idTentative, demande.creeAnonymement() ? "anonymous" : "citoyen:" + acteur.getId(),
+                            fichiersValides);
+                } catch (IOException | RuntimeException preparationFailure) {
+                    try {
+                        stockage.abandonner(idTentative);
+                    } catch (IOException | RuntimeException cleanupFailure) {
+                        preparationFailure.addSuppressed(cleanupFailure);
+                        journal.accept("AVERTISSEMENT nettoyage après préparation partielle impossible ; idTentative="
+                                + idTentative);
+                    }
+                    manifestePrepare = false;
+                    throw preparationFailure;
+                }
                 heartbeat = SurveillanceLeaseStockage.demarrer(
                         stockage, idTentative, stockage.intervalleHeartbeat());
             }
