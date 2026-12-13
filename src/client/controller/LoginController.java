@@ -3,6 +3,7 @@ package client.controller;
 import client.http.AuthApi;
 import client.http.AuthApi.ApiException;
 import client.http.AuthApi.SessionResponse;
+import client.http.AuthApi.CurrentUser;
 import client.session.SessionManager;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -53,13 +54,15 @@ public final class LoginController {
         feedbackLabel.setStyle("-fx-text-fill: #526174;");
         feedbackLabel.setText("Connexion en cours...");
 
-        authApi.login(email, password).whenComplete((session, failure) -> {
+        authApi.login(email, password).thenCompose(session ->
+                authApi.currentUser(session.jeton()).thenApply(user -> new LoginResult(session, user))
+        ).whenComplete((result, failure) -> {
             Arrays.fill(password, '\0');
-            Platform.runLater(() -> completeLogin(session, failure));
+            Platform.runLater(() -> completeLogin(result, failure));
         });
     }
 
-    private void completeLogin(SessionResponse session, Throwable failure) {
+    private void completeLogin(LoginResult result, Throwable failure) {
         loginButton.setDisable(false);
         if (failure != null) {
             Throwable cause = failure;
@@ -73,13 +76,27 @@ public final class LoginController {
             return;
         }
 
-        sessionManager.startSession(session.jeton());
+        SessionResponse session = result.session();
+        CurrentUser user = result.user();
+        sessionManager.startSession(session.jeton(), user);
         passwordField.clear();
         feedbackLabel.setStyle("-fx-text-fill: #287a4b;");
-        feedbackLabel.setText("Connexion réussie. Session active.");
+        feedbackLabel.setText("Connecté : " + user.prenom() + " " + user.nom()
+                + " | " + roleLabel(user.role()));
         loginButton.setText("Connecté");
         loginButton.setDisable(true);
     }
+
+    private static String roleLabel(String role) {
+        return switch (role) {
+            case "CITOYEN" -> "Citoyen";
+            case "AGENT" -> "Agent";
+            case "ADMINISTRATEUR" -> "Administrateur";
+            default -> "Rôle non reconnu";
+        };
+    }
+
+    private record LoginResult(SessionResponse session, CurrentUser user) { }
 
     private void showError(String message) {
         feedbackLabel.setStyle("-fx-text-fill: #b42318;");
