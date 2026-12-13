@@ -7,6 +7,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Small HTTP transport shared by the CiviTrack API classes.
@@ -54,6 +55,16 @@ public final class ApiClient {
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody));
         addBearerToken(builder, bearerToken);
         return httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    public CompletableFuture<HttpResponse<String>> postJsonAsync(
+            String path, String jsonBody, String bearerToken) {
+        Objects.requireNonNull(jsonBody, "jsonBody must not be null");
+        HttpRequest.Builder builder = request(path)
+                .header("Content-Type", "application/json; charset=utf-8")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody));
+        addBearerToken(builder, bearerToken);
+        return httpClient.sendAsync(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpRequest.Builder request(String path) {
