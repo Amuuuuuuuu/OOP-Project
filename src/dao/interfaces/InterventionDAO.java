@@ -15,6 +15,9 @@ public interface InterventionDAO {
 
     Optional<Intervention> findById(long id) throws SQLException;
 
+    /** Charge et verrouille l'intervention dans la transaction courante. */
+    Optional<Intervention> findByIdForUpdate(long id) throws SQLException;
+
     /**
      * Retourne les interventions d'un signalement, ordonnées par
      * date_programmation puis id_intervention.
