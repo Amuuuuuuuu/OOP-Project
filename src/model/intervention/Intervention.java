@@ -62,10 +62,10 @@ public class Intervention {
     public void setAffectation(Affectation affectation) { this.affectation = affectation; }
     public Agent getResponsable() { return responsable; }
     public void setResponsable(Agent responsable) { this.responsable = responsable; }
-    public ArrayList<PieceJointe> getPiecesJointes() { return piecesJointes; }
-    public void setPiecesJointes(ArrayList<PieceJointe> piecesJointes) { this.piecesJointes = piecesJointes; }
-    public ArrayList<Notification> getNotifications() { return notifications; }
-    public void setNotifications(ArrayList<Notification> notifications) { this.notifications = notifications; }
+    public ArrayList<PieceJointe> getPiecesJointes() { return new ArrayList<>(piecesJointes); }
+    public void setPiecesJointes(ArrayList<PieceJointe> piecesJointes) { this.piecesJointes = piecesJointes == null ? new ArrayList<>() : new ArrayList<>(piecesJointes); }
+    public ArrayList<Notification> getNotifications() { return new ArrayList<>(notifications); }
+    public void setNotifications(ArrayList<Notification> notifications) { this.notifications = notifications == null ? new ArrayList<>() : new ArrayList<>(notifications); }
 
     public void demarrerIntervention() {
         if (statut != StatutIntervention.PLANIFIEE && statut != StatutIntervention.REPORTEE)
