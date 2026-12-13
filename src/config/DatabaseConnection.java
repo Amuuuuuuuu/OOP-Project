@@ -17,13 +17,6 @@ import java.sql.SQLException;
  */
 public final class DatabaseConnection {
 
-    private static final String DEFAULT_URL =
-            "jdbc:mysql://localhost:3306/civitrack"
-                    + "?connectionTimeZone=SERVER"
-                    + "&forceConnectionTimeZoneToSession=false"
-                    + "&useUnicode=true"
-                    + "&characterEncoding=UTF-8";
-
     private static final String URL_ENV = "CIVITRACK_DB_URL";
     private static final String USER_ENV = "CIVITRACK_DB_USER";
     private static final String PASSWORD_ENV = "CIVITRACK_DB_PASSWORD";
@@ -39,7 +32,17 @@ public final class DatabaseConnection {
      * @throws SQLException si la configuration est absente ou si la connexion échoue
      */
     public static Connection getConnection() throws SQLException {
-        String url = getEnvironmentValue(URL_ENV, DEFAULT_URL);
+        String url = System.getenv(URL_ENV);
+        if (url == null || url.isBlank()) {
+            throw new SQLException(
+                    "Variable d'environnement obligatoire : " + URL_ENV
+                            + " (aucune base par défaut ne sera sélectionnée)."
+            );
+        }
+        url = url.trim();
+        if (!url.startsWith("jdbc:mysql://")) {
+            throw new SQLException(URL_ENV + " doit être une URL JDBC MySQL valide.");
+        }
         String user = getEnvironmentValue(USER_ENV, null);
         String password = System.getenv(PASSWORD_ENV);
 
@@ -58,13 +61,4 @@ public final class DatabaseConnection {
         return DriverManager.getConnection(url, user, password);
     }
 
-    private static String getEnvironmentValue(String variableName, String defaultValue) {
-        String value = System.getenv(variableName);
-
-        if (value == null || value.isBlank()) {
-            return defaultValue;
-        }
-
-        return value.trim();
-    }
 }
