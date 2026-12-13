@@ -34,7 +34,7 @@ public final class JdbcTransactionManager {
                 T result = operation.execute(connection);
                 connection.commit();
                 return result;
-            } catch (SQLException | RuntimeException exception) {
+            } catch (SQLException | RuntimeException | Error exception) {
                 try {
                     connection.rollback();
                 } catch (SQLException rollbackException) {
