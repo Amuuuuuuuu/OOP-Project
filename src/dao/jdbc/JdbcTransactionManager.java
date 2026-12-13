@@ -14,6 +14,18 @@ import java.util.Objects;
  */
 public final class JdbcTransactionManager {
 
+    private final SqlConnectionProvider connectionProvider;
+
+    public JdbcTransactionManager() {
+        this(DatabaseConnection::getConnection);
+    }
+
+    /** Constructeur injectable destiné aux tests et aux environnements contrôlés. */
+    public JdbcTransactionManager(SqlConnectionProvider connectionProvider) {
+        this.connectionProvider = Objects.requireNonNull(
+                connectionProvider, "Le fournisseur de connexions est obligatoire.");
+    }
+
     public <T> T executeInTransaction(SqlTransaction<T> operation) throws SQLException {
         return executeInTransaction(operation, (connection, failure) -> { });
     }
@@ -30,7 +42,7 @@ public final class JdbcTransactionManager {
         Objects.requireNonNull(operation, "L'opération transactionnelle est obligatoire.");
         Objects.requireNonNull(commitFailureHandler, "Le handler d'échec COMMIT est obligatoire.");
 
-        try (Connection connection = DatabaseConnection.getConnection()) {
+        try (Connection connection = connectionProvider.getConnection()) {
             connection.setAutoCommit(false);
 
             final T result;
