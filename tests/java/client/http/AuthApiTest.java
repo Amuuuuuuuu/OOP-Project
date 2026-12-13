@@ -24,6 +24,19 @@ public final class AuthApiTest {
             exchange.sendResponseHeaders(200, response.length);
             try (var output = exchange.getResponseBody()) { output.write(response); }
         });
+        server.createContext("/api/auth/me", exchange -> {
+            if (!"Bearer test-session-token".equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
+                exchange.sendResponseHeaders(401, -1);
+                exchange.close();
+                return;
+            }
+            byte[] response = """
+                    {"id":42,"nom":"Test","prenom":"Citizen","email":"citizen@example.test","role":"CITOYEN","fonction":null}
+                    """.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            try (var output = exchange.getResponseBody()) { output.write(response); }
+        });
         server.createContext("/api/auth/logout", exchange -> {
             logoutAuthorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
             exchange.sendResponseHeaders(204, -1);
@@ -40,6 +53,9 @@ public final class AuthApiTest {
             java.util.Arrays.fill(password, (char) 0);
 
             assert "test-session-token".equals(session.jeton()) : "Session token not parsed";
+            AuthApi.CurrentUser currentUser = authApi.currentUser(session.jeton()).join();
+            assert currentUser.id() == 42 : "Current user ID not parsed";
+            assert "CITOYEN".equals(currentUser.role()) : "Current user role not parsed";
             assert loginBody.get().contains("\"email\":\"citoyen@example.test\"")
                     : "Email missing from login request";
             assert loginBody.get().contains("\"motDePasse\":\"Correct-Horse-42!\"")
