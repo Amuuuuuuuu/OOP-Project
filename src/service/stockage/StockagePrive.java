@@ -47,8 +47,11 @@ public interface StockagePrive {
     /** Renouvelle heartbeat et lease d'une tentative encore détenue. */
     ManifesteFichier renouvelerLease(UUID idTentative) throws IOException;
 
-    /** Relit le manifeste et confirme que la lease et le verrou d'exécution sont détenus. */
+    /** Relit le manifeste et confirme que la lease est active. */
     ManifesteFichier verifierLease(UUID idTentative) throws IOException;
+
+    /** Vérifie que la lease est active et que ce processus détient le verrou exclusif de tentative. */
+    ManifesteFichier verifierLeaseEtVerrou(UUID idTentative) throws IOException;
 
     /** Déplace les fichiers temporaires vers leurs clés finales, de façon atomique et idempotente. */
     ManifesteFichier promouvoir(UUID idTentative) throws IOException;
