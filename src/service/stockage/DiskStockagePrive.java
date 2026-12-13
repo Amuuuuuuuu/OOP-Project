@@ -184,7 +184,7 @@ public final class DiskStockagePrive implements StockagePrive {
                     tentativesVerrouillees.computeIfAbsent(idTentative, ignored -> new java.util.concurrent.atomic.AtomicBoolean());
             if (!detenu.compareAndSet(false, true)) return java.util.Optional.empty();
             Path lockPath = locksRoot.resolve(idTentative + ".lock");
-            channel = FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+            channel = FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
             try {
                 fileLock = channel.tryLock();
             } catch (OverlappingFileLockException dejaVerrouille) {
