@@ -33,6 +33,10 @@ public class DiskStockagePriveTest {
             assert prepared.fichiers().size() == 1;
             assert prepared.fichiers().get(0).tailleOctets() == content.length;
             assert storage.verifierLease(attempt).leaseActive(java.time.Instant.now());
+            boolean lockRequired = false;
+            try { storage.verifierLeaseEtVerrou(attempt); }
+            catch (java.io.IOException expected) { lockRequired = true; }
+            assert lockRequired;
             assert storage.listerTentatives().contains(attempt);
             assert storage.lireManifeste(attempt).idOperation().equals(operation);
 
@@ -41,6 +45,7 @@ public class DiskStockagePriveTest {
 
             // Le verrou doit rester détenu au-delà d'un appel de méthode.
             try (VerrouTentative ignored = storage.essayerVerrouillerTentative(attempt).orElseThrow()) {
+                assert storage.verifierLeaseEtVerrou(attempt).leaseActive(java.time.Instant.now());
                 java.util.concurrent.FutureTask<Boolean> concurrentCheck =
                         new java.util.concurrent.FutureTask<>(() ->
                                 storage.essayerVerrouillerTentative(attempt).isEmpty());
