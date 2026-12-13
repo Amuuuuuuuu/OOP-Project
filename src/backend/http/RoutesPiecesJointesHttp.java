@@ -53,6 +53,7 @@ final class RoutesPiecesJointesHttp {
             Matcher m = LISTE.matcher(e.getRequestURI().getPath());
             if (!m.matches()) { erreur(e, 404, "Ressource introuvable."); return; }
             long signalementId = identifiant(m.group(1));
+            if (signalementId <= 0) { erreur(e, 400, "Identifiant invalide."); return; }
             String method = e.getRequestMethod().toUpperCase(Locale.ROOT);
             String token = bearer(e);
             if (token == null) { erreur(e, 401, "Authentification Bearer obligatoire."); return; }
@@ -97,8 +98,15 @@ final class RoutesPiecesJointesHttp {
                 erreur(e, 400, "Métadonnées d'upload invalides.");
                 return;
             }
-            long declaredLength = e.getRequestHeaders().getFirst("Content-Length") == null
-                    ? -1 : parseLength(e.getRequestHeaders().getFirst("Content-Length"));
+            long declaredLength = -1;
+            try {
+                if (e.getRequestHeaders().getFirst("Content-Length") != null) {
+                    declaredLength = parseLength(e.getRequestHeaders().getFirst("Content-Length"));
+                }
+            } catch (IOException invalide) {
+                erreur(e, 400, "Content-Length invalide.");
+                return;
+            }
             if (declaredLength > TAILLE_MAX_FICHIER) {
                 erreur(e, 413, "Fichier trop volumineux.");
                 return;
@@ -118,7 +126,8 @@ final class RoutesPiecesJointesHttp {
             } catch (SecurityException ex) { erreur(e, 401, "Session invalide ou accès non autorisé."); }
             catch (RouteOperationException ex) {
                 Throwable cause = ex.getCause();
-                if (cause instanceof IllegalArgumentException) erreur(e, 400, "Fichier ou métadonnées invalides.");
+                if (cause instanceof FichierTropGrandException) erreur(e, 413, "Fichier trop volumineux.");
+                else if (cause instanceof IllegalArgumentException) erreur(e, 400, "Fichier ou métadonnées invalides.");
                 else if (cause instanceof SecurityException) erreur(e, 403, "Ajout non autorisé pour ce dossier.");
                 else erreur(e, 503, "Service temporairement indisponible.");
             } catch (IllegalArgumentException ex) { erreur(e, 400, "Fichier ou métadonnées invalides."); }
@@ -131,6 +140,7 @@ final class RoutesPiecesJointesHttp {
             Matcher m = FICHIER.matcher(e.getRequestURI().getPath());
             if (!m.matches()) { erreur(e, 404, "Ressource introuvable."); return; }
             long id = identifiant(m.group(1));
+            if (id <= 0) { erreur(e, 400, "Identifiant invalide."); return; }
             boolean download = m.group(2) != null;
             String method = e.getRequestMethod().toUpperCase(Locale.ROOT);
             String token = bearer(e);
@@ -233,8 +243,9 @@ final class RoutesPiecesJointesHttp {
         String v=e.getRequestHeaders().getFirst("Content-Type");
         return v==null ? "" : v.toLowerCase(Locale.ROOT).split(";",2)[0].trim();
     }
-    private static long identifiant(String s) throws IOException {
-        try { return Long.parseLong(s); } catch (NumberFormatException ex) { throw new IOException("Identifiant invalide.", ex); }
+    private static long identifiant(String s) {
+        try { long id = Long.parseLong(s); return id > 0 ? id : -1; }
+        catch (NumberFormatException ex) { return -1; }
     }
     private static String requiredHeader(String v, String name) {
         if (v==null || v.isBlank() || v.length()>512 || v.indexOf('\r')>=0 || v.indexOf('\n')>=0) throw new IllegalArgumentException(name+" obligatoire.");
@@ -260,6 +271,9 @@ final class RoutesPiecesJointesHttp {
                                   Long interventionId, Long auteurId) { }
     private record CreationPieceJointe(long id) { }
     private static final class DescriptionDemande { public String description; public DescriptionDemande() { } }
+    private static final class FichierTropGrandException extends IOException {
+        FichierTropGrandException() { super("Fichier trop volumineux."); }
+    }
     private static final class RouteOperationException extends RuntimeException {
         RouteOperationException(Throwable cause) { super(cause); }
     }
@@ -267,11 +281,11 @@ final class RoutesPiecesJointesHttp {
         private final long limit; private long count;
         LimitingInputStream(InputStream in, long limit) { super(in); this.limit=limit; }
         @Override public int read() throws IOException {
-            int value=super.read(); if(value>=0 && ++count>limit) throw new IOException("Fichier trop volumineux."); return value;
+            int value=super.read(); if(value>=0 && ++count>limit) throw new FichierTropGrandException(); return value;
         }
         @Override public int read(byte[] b,int off,int len) throws IOException {
             int n=super.read(b,off,(int)Math.min(len, Math.max(1,limit-count+1)));
-            if(n>0 && (count+=n)>limit) throw new IOException("Fichier trop volumineux."); return n;
+            if(n>0 && (count+=n)>limit) throw new FichierTropGrandException(); return n;
         }
     }
 }
