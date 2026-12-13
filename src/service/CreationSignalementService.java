@@ -135,7 +135,7 @@ public final class CreationSignalementService {
                 verrouFichier = verrou.get();
 
                 stockage.preparer(demande.idOperation(),
-                        idTentative, acteur == null ? "anonymous" : "citoyen:" + acteur.getId(),
+                        idTentative, demande.creeAnonymement() ? "anonymous" : "citoyen:" + acteur.getId(),
                         fichiersValides);
                 manifestePrepare = true;
                 heartbeat = SurveillanceLeaseStockage.demarrer(
