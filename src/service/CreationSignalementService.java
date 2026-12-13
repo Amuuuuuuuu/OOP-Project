@@ -380,9 +380,14 @@ public final class CreationSignalementService {
             verifierProprietaireRejeu(signalement, acteur, demande.codeSuivi());
             if (idTentative != null) {
                 try (Connection connection = connectionProvider.getConnection()) {
-                    List<String> chemins = new JdbcPieceJointeDAO(connection)
-                            .findStoragePathsBySignalementId(signalement.getId());
-                    stockage.reconcilierApresLecturePrimaire(idTentative, chemins);
+                    JdbcPieceJointeDAO pieceJointeDAO = new JdbcPieceJointeDAO(connection);
+                    List<String> cheminsManifeste = stockage.lireManifeste(idTentative).fichiers().stream()
+                            .map(EntreeManifesteFichier::cleFinale).toList();
+                    List<String> chemins = pieceJointeDAO.findStoragePathsBySignalementId(signalement.getId());
+                    List<String> referencesExternes =
+                            pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(
+                                    signalement.getId(), cheminsManifeste);
+                    stockage.reconcilierApresLecturePrimaire(idTentative, chemins, referencesExternes);
                 }
             }
             return resultat(signalement, true);
@@ -391,10 +396,14 @@ public final class CreationSignalementService {
         if (idTentative != null && nettoyageAutorise) {
             try {
                 ManifesteFichier manifeste = stockage.lireManifeste(idTentative);
-                if (manifeste.etat() == service.stockage.EtatManifesteFichier.COMMIT_INCERTAIN) {
-                    stockage.reconcilierCommitIncertain(idTentative, false);
-                } else {
-                    stockage.abandonner(idTentative);
+                List<String> cheminsManifeste = manifeste.fichiers().stream()
+                        .map(EntreeManifesteFichier::cleFinale).toList();
+                try (Connection connection = connectionProvider.getConnection()) {
+                    List<String> referencesExternes =
+                            new JdbcPieceJointeDAO(connection)
+                                    .findStoragePathsReferencedOutsideSignalement(null, cheminsManifeste);
+                    stockage.reconcilierApresLecturePrimaire(
+                            idTentative, List.of(), referencesExternes);
                 }
             } catch (IOException cleanupFailure) {
                 commitFailure.addSuppressed(cleanupFailure);
@@ -466,9 +475,15 @@ public final class CreationSignalementService {
                     Optional<Signalement> courant =
                             new JdbcSignalementDAO(connection).findByOperationId(existant.getIdOperation());
                     if (courant.isEmpty()) continue;
-                    List<String> chemins = new JdbcPieceJointeDAO(connection)
-                            .findStoragePathsBySignalementId(courant.get().getId());
-                    stockage.reconcilierApresLecturePrimaire(idTentative, chemins);
+                    JdbcPieceJointeDAO pieceJointeDAO = new JdbcPieceJointeDAO(connection);
+                    List<String> cheminsManifeste = manifeste.fichiers().stream()
+                            .map(EntreeManifesteFichier::cleFinale).toList();
+                    long signalementId = courant.get().getId();
+                    List<String> chemins = pieceJointeDAO.findStoragePathsBySignalementId(signalementId);
+                    List<String> referencesExternes =
+                            pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(
+                                    signalementId, cheminsManifeste);
+                    stockage.reconcilierApresLecturePrimaire(idTentative, chemins, referencesExternes);
                 } finally {
                     if (!libererVerrouMysql(connection, idTentative)) {
                         invaliderConnexion(connection, null);
