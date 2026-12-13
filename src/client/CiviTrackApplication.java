@@ -1,42 +1,43 @@
 package client;
 
+import client.controller.LoginController;
+import client.http.ApiClient;
+import client.http.AuthApi;
+import client.session.SessionManager;
 import javafx.application.Application;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
-/**
- * JavaFX entry point for the CiviTrack desktop client.
- *
- * The client communicates with the backend through HTTP only.
- * It must never access DAOs, JDBC, or internal service classes.
- */
+import java.io.IOException;
+
+/** JavaFX entry point for the CiviTrack desktop client. */
 public final class CiviTrackApplication extends Application {
+    private final SessionManager sessionManager = new SessionManager();
 
     @Override
-    public void start(Stage stage) {
-        Label title = new Label("CiviTrack");
-        title.setStyle("-fx-font-size: 30px; -fx-font-weight: bold;");
+    public void start(Stage stage) throws IOException {
+        ApiClient apiClient = new ApiClient();
+        AuthApi authApi = new AuthApi(apiClient);
 
-        Label subtitle = new Label("Plateforme de suivi des signalements citoyens");
-        subtitle.setStyle("-fx-font-size: 14px;");
+        FXMLLoader loader = new FXMLLoader(
+                CiviTrackApplication.class.getResource("/client/views/login-view.fxml"));
+        Parent root = loader.load();
 
-        Label state = new Label("Client JavaFX initialisé");
-        state.setStyle("-fx-text-fill: #287a4b; -fx-font-size: 12px;");
+        LoginController controller = loader.getController();
+        controller.configure(authApi, sessionManager);
 
-        VBox root = new VBox(12, title, subtitle, state);
-        root.setAlignment(Pos.CENTER);
-        root.setPadding(new Insets(32));
-        root.setStyle("-fx-background-color: #f4f6f8;");
-
-        stage.setTitle("CiviTrack");
-        stage.setMinWidth(720);
-        stage.setMinHeight(480);
-        stage.setScene(new Scene(root, 960, 640));
+        stage.setTitle("CiviTrack | Connexion");
+        stage.setMinWidth(520);
+        stage.setMinHeight(620);
+        stage.setScene(new Scene(root, 720, 720));
         stage.show();
+    }
+
+    @Override
+    public void stop() {
+        sessionManager.clear();
     }
 
     public static void main(String[] args) {
