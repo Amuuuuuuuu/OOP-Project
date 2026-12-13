@@ -52,7 +52,7 @@ public final class GestionnaireSessions implements ContexteAuthentification {
     }
 
     /** Crée une session pour un utilisateur déjà authentifié et actif. */
-    public SessionAuthentification creerSession(Utilisateur utilisateur) {
+    SessionAuthentification creerSession(Utilisateur utilisateur) {
         if (utilisateur == null || utilisateur.getId() <= 0 || !utilisateur.isActif()) {
             throw new IllegalArgumentException("Un utilisateur persistant et actif est obligatoire.");
         }
