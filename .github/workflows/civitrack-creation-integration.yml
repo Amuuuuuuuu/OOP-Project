@@ -1,0 +1,82 @@
+name: CiviTrack Signalement Creation Integration
+
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "src/model/**"
+      - "src/service/**"
+      - "src/dao/**"
+      - "src/config/**"
+      - "src/main/resources/**"
+      - "Database/01_CiviTrack_Schema_MySQL.sql"
+      - "tests/java/CreationSignalementMySqlIntegrationTest.java"
+      - "pom.xml"
+      - ".github/workflows/civitrack-creation-integration.yml"
+  pull_request:
+    branches: [test]
+    paths:
+      - "src/model/**"
+      - "src/service/**"
+      - "src/dao/**"
+      - "src/config/**"
+      - "src/main/resources/**"
+      - "Database/01_CiviTrack_Schema_MySQL.sql"
+      - "tests/java/CreationSignalementMySqlIntegrationTest.java"
+      - "pom.xml"
+      - ".github/workflows/civitrack-creation-integration.yml"
+
+jobs:
+  creation-integration:
+    name: Creation workflow on isolated MySQL 8.4
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 27
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "27"
+          cache: maven
+
+      - name: Create isolated civitrack_test schema from the canonical DDL
+        run: |
+          sed \
+            -e 's/CREATE DATABASE IF NOT EXISTS civitrack/CREATE DATABASE IF NOT EXISTS civitrack_test/' \
+            -e 's/^USE civitrack;/USE civitrack_test;/' \
+            Database/01_CiviTrack_Schema_MySQL.sql > "$RUNNER_TEMP/civitrack-test.sql"
+          mysql --protocol=tcp -h127.0.0.1 -P3306 -uroot -proot < "$RUNNER_TEMP/civitrack-test.sql"
+
+      - name: Compile application and integration test
+        run: |
+          mvn --batch-mode --no-transfer-progress -DskipTests package
+          mvn --batch-mode --no-transfer-progress -q dependency:build-classpath \
+            -Dmdep.outputFile=target/integration.classpath -Dmdep.includeScope=test
+          mkdir -p target/test-classes
+          DEPS="$(cat target/integration.classpath)"
+          javac -encoding UTF-8 -cp "target/classes:$DEPS" -d target/test-classes \
+            tests/java/CreationSignalementMySqlIntegrationTest.java
+
+      - name: Run creation integration test against civitrack_test
+        env:
+          CIVITRACK_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/civitrack_test?allowPublicKeyRetrieval=true&connectionTimeZone=SERVER&forceConnectionTimeZoneToSession=false&useUnicode=true&characterEncoding=UTF-8
+          CIVITRACK_TEST_DB_USER: root
+          CIVITRACK_TEST_DB_PASSWORD: root
+        run: |
+          DEPS="$(cat target/integration.classpath)"
+          java -ea -cp "target/classes:target/test-classes:$DEPS" CreationSignalementMySqlIntegrationTest
