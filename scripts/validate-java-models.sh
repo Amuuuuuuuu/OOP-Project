@@ -11,6 +11,7 @@ SERVICE_SOURCE_DIR="$ROOT_DIR/src/service"
 MODEL_TEST_FILE="$ROOT_DIR/tests/java/ModelValidationTest.java"
 SERVICE_TEST_FILE="$ROOT_DIR/tests/java/NotificationServicePolymorphismTest.java"
 SIGNALEMENT_SERVICE_TEST_FILE="$ROOT_DIR/tests/java/SignalementServiceAuthorizationTest.java"
+QUESTIONNAIRE_SERVICE_TEST_FILE="$ROOT_DIR/tests/java/QuestionnaireServiceTest.java"
 
 command -v javac >/dev/null 2>&1 || { echo "ERROR: javac is required."; exit 1; }
 command -v java >/dev/null 2>&1 || { echo "ERROR: java is required."; exit 1; }
@@ -18,13 +19,21 @@ command -v java >/dev/null 2>&1 || { echo "ERROR: java is required."; exit 1; }
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 
+mvn --batch-mode --no-transfer-progress -q dependency:build-classpath \\
+  -Dmdep.outputFile="$BUILD_DIR/dependencies.classpath" -Dmdep.includeScope=test
+DEPENDENCY_CLASSPATH="$(cat "$BUILD_DIR/dependencies.classpath")"
+if [[ -d "$ROOT_DIR/src/main/resources" ]]; then
+  cp -R "$ROOT_DIR/src/main/resources/." "$BUILD_DIR/"
+fi
+
 mapfile -t SOURCES < <(find "$MODEL_SOURCE_DIR" "$DAO_INTERFACE_DIR" "$DAO_JDBC_DIR" "$CONFIG_SOURCE_DIR" "$SERVICE_SOURCE_DIR" -type f -name '*.java' | sort)
 if [[ ${#SOURCES[@]} -eq 0 ]]; then
   echo "ERROR: no Java model sources found."
   exit 1
 fi
 
-javac -encoding UTF-8 -d "$BUILD_DIR" "${SOURCES[@]}" "$MODEL_TEST_FILE" "$SERVICE_TEST_FILE" "$SIGNALEMENT_SERVICE_TEST_FILE"
-java -ea -cp "$BUILD_DIR" ModelValidationTest
-java -ea -cp "$BUILD_DIR" NotificationServicePolymorphismTest
-java -ea -cp "$BUILD_DIR" SignalementServiceAuthorizationTest
+javac -encoding UTF-8 -cp "$DEPENDENCY_CLASSPATH" -d "$BUILD_DIR" "${SOURCES[@]}" "$MODEL_TEST_FILE" "$SERVICE_TEST_FILE" "$SIGNALEMENT_SERVICE_TEST_FILE" "$QUESTIONNAIRE_SERVICE_TEST_FILE"
+java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" ModelValidationTest
+java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" NotificationServicePolymorphismTest
+java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" SignalementServiceAuthorizationTest
+java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" QuestionnaireServiceTest
