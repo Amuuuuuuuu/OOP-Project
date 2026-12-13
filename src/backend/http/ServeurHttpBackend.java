@@ -37,6 +37,10 @@ public final class ServeurHttpBackend implements AutoCloseable {
         if (authentification == null || adresse == null) {
             throw new IllegalArgumentException("Authentification et adresse HTTP obligatoires.");
         }
+        if (adresse.getAddress() == null || !adresse.getAddress().isLoopbackAddress()) {
+            throw new IllegalArgumentException(
+                    "Le serveur HTTP sans TLS doit rester lié à loopback.");
+        }
         this.authentification = authentification;
         this.serveur = HttpServer.create(adresse, 0);
         this.executant = Executors.newFixedThreadPool(
