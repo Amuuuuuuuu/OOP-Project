@@ -3,6 +3,12 @@ package backend.http;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dao.interfaces.UtilisateurDAO;
+import dao.interfaces.NotificationDAO;
+import model.enums.CanalNotification;
+import model.enums.StatutEnvoi;
+import model.enums.TypeNotification;
+import model.notification.Notification;
+import service.NotificationService;
 import model.utilisateur.Citoyen;
 import model.utilisateur.Employe;
 import model.utilisateur.Utilisateur;
@@ -105,6 +111,46 @@ public final class ServeurHttpBackendTest {
             assert revoked : "Logout must revoke the server-side session.";
         }
 
+        // Les routes métier dérivent le destinataire de la session, jamais d'un query parameter.
+        Notification notification = new Notification();
+        notification.setId(77);
+        notification.setTitre("Signalement reçu");
+        notification.setContenu("Votre signalement est enregistré.");
+        notification.setType(TypeNotification.VALIDATION);
+        notification.setCanal(CanalNotification.APPLICATION);
+        notification.setStatutEnvoi(StatutEnvoi.ENVOYEE);
+        Utilisateur destinatairePlaceholder = new Citoyen();
+        destinatairePlaceholder.setId(301);
+        notification.setDestinataire(destinatairePlaceholder);
+        NotificationService notificationService = new NotificationService(
+                new FakeNotificationDAO(notification), new FakeUtilisateurDAO(citizen), backend.contexteAuthentification());
+
+        try (ServeurHttpBackend server = new ServeurHttpBackend(
+                backend, null, notificationService, new InetSocketAddress("127.0.0.1", 0))) {
+            server.demarrer();
+            HttpClient client = HttpClient.newHttpClient();
+            String base = "http://127.0.0.1:" + server.getPort();
+            String token = backend.serviceAuthentification()
+                    .connecter("http@example.test", "correct-password".toCharArray())
+                    .orElseThrow().getJeton();
+
+            HttpResponse<String> anonymous = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/notifications")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assert anonymous.statusCode() == 401;
+
+            HttpResponse<String> response = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/notifications?userId=999"))
+                            .header("Authorization", "Bearer " + token)
+                            .GET().build(), HttpResponse.BodyHandlers.ofString());
+            assert response.statusCode() == 200 : response.body();
+            JsonNode items = mapper.readTree(response.body());
+            assert items.isArray() && items.size() == 1;
+            assert items.get(0).get("id").asLong() == 77;
+            assert !response.body().contains("destinataire");
+            assert !response.body().contains("motDePasseHash");
+        }
+
         System.out.println("ServeurHttpBackendTest: OK");
     }
 
@@ -124,4 +170,20 @@ public final class ServeurHttpBackendTest {
         @Override public void updatePasswordHash(long id, String hash) { throw new UnsupportedOperationException(); }
         @Override public void updateActiveStatus(long id, boolean actif) { throw new UnsupportedOperationException(); }
     }
+    private static final class FakeNotificationDAO implements NotificationDAO {
+        private final Notification notification;
+        private FakeNotificationDAO(Notification notification) { this.notification = notification; }
+        @Override public Optional<Notification> findById(long id) { return Optional.empty(); }
+        @Override public java.util.List<Notification> findByDestinataireId(long id) {
+            return id == 301 ? java.util.List.of(notification) : java.util.List.of();
+        }
+        @Override public java.util.List<Notification> findUnreadByDestinataireId(long id) {
+            return id == 301 ? java.util.List.of(notification) : java.util.List.of();
+        }
+        @Override public java.util.List<Notification> findPendingToSend(int limit) { return java.util.List.of(); }
+        @Override public long insert(Notification value) { throw new UnsupportedOperationException(); }
+        @Override public void updateDeliveryStatus(long id, StatutEnvoi statut, java.time.LocalDateTime date) { throw new UnsupportedOperationException(); }
+        @Override public void markAsRead(long id, java.time.LocalDateTime date) { throw new UnsupportedOperationException(); }
+    }
+
 }
