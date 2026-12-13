@@ -27,9 +27,11 @@ public interface PieceJointeDAO {
 
     /**
      * Met à jour la description uniquement si l'utilisateur est l'auteur.
-     * La vérification et l'UPDATE sont effectués dans une seule instruction SQL.
+     * L'UPDATE est conditionné par l'identifiant de l'auteur. Si MySQL indique
+     * zéro ligne modifiée, une lecture ciblée distingue une description déjà
+     * identique d'une ligne absente ou appartenant à un autre auteur.
      *
-     * @return true si une ligne appartenant à cet auteur a été modifiée.
+     * @return true si la pièce jointe appartient à cet auteur et reste présente.
      */
     boolean updateDescriptionIfAuthor(long pieceJointeId, long authorId,
                                       String description) throws SQLException;
