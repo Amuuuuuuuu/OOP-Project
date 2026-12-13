@@ -357,13 +357,14 @@ public final class DiskStockagePrive implements StockagePrive {
                 if (intersection) {
                     throw new IOException("Correspondance partielle ou ambiguë : manifeste conservé.");
                 }
-                supprimerArborescencePrivee(dossierTentative(temporaryRoot, idTentative), temporaryRoot);
-                supprimerArborescencePrivee(dossierTentative(finalRoot, idTentative), finalRoot);
-                Files.deleteIfExists(cheminManifeste(idTentative));
+                supprimerFichiersManifestes(manifeste);
                 return null;
             }
 
             for (EntreeManifesteFichier entree : manifeste.fichiers()) {
+                if (entree.tailleOctets() <= 0) {
+                    throw new IOException("Métadonnées de copie incomplètes malgré une ligne SQL.");
+                }
                 Path temporaire = resoudreCle(entree.cleTemporaire());
                 Path finale = resoudreCle(entree.cleFinale());
                 boolean tempPresent = Files.exists(temporaire, LinkOption.NOFOLLOW_LINKS);
@@ -383,7 +384,10 @@ public final class DiskStockagePrive implements StockagePrive {
                 }
                 if (tempPresent) Files.deleteIfExists(temporaire);
             }
-            supprimerArborescencePrivee(dossierTentative(temporaryRoot, idTentative), temporaryRoot);
+            supprimerDossierVide(dossierTentative(temporaryRoot, idTentative));
+            verifierContenuDeclare(dossierTentative(finalRoot, idTentative),
+                    manifeste.fichiers().stream().map(e -> resoudreCle(e.cleFinale()))
+                            .collect(java.util.stream.Collectors.toSet()));
             Files.deleteIfExists(cheminManifeste(idTentative));
             return null;
         });
@@ -438,9 +442,7 @@ public final class DiskStockagePrive implements StockagePrive {
             if (manifeste.etat() == EtatManifesteFichier.COMMIT_INCERTAIN) {
                 throw new IOException("Nettoyage interdit : le résultat du COMMIT doit être réconcilié.");
             }
-            supprimerArborescencePrivee(dossierTentative(temporaryRoot, idTentative), temporaryRoot);
-            supprimerArborescencePrivee(dossierTentative(finalRoot, idTentative), finalRoot);
-            Files.deleteIfExists(cheminManifeste(idTentative));
+            supprimerFichiersManifestes(manifeste);
             return null;
         });
     }
@@ -453,11 +455,17 @@ public final class DiskStockagePrive implements StockagePrive {
                         "Finalisation interdite : un COMMIT incertain doit d'abord être réconcilié.");
             }
             for (EntreeManifesteFichier entree : manifeste.fichiers()) {
+                if (entree.tailleOctets() <= 0) {
+                    throw new IOException("Une entrée non copiée ne peut pas être finalisée.");
+                }
                 Path finalFile = resoudreCle(entree.cleFinale());
                 verifierEmpreinte(finalFile, entree);
                 supprimerSiPresent(resoudreCle(entree.cleTemporaire()));
             }
             supprimerDossierVide(dossierTentative(temporaryRoot, idTentative));
+            verifierContenuDeclare(dossierTentative(finalRoot, idTentative),
+                    manifeste.fichiers().stream().map(e -> resoudreCle(e.cleFinale()))
+                            .collect(java.util.stream.Collectors.toSet()));
             Files.delete(cheminManifeste(idTentative));
             return null;
         });
@@ -470,21 +478,23 @@ public final class DiskStockagePrive implements StockagePrive {
             if (manifeste.etat() != EtatManifesteFichier.COMMIT_INCERTAIN) {
                 throw new IOException("La tentative n'est pas en état COMMIT_INCERTAIN.");
             }
+            if (!commitConfirme) {
+                supprimerFichiersManifestes(manifeste);
+                return null;
+            }
             for (EntreeManifesteFichier entree : manifeste.fichiers()) {
+                if (entree.tailleOctets() <= 0) {
+                    throw new IOException("Une entrée non copiée ne peut pas être réconciliée comme validée.");
+                }
                 Path temporaire = resoudreCle(entree.cleTemporaire());
                 Path finale = resoudreCle(entree.cleFinale());
-                if (commitConfirme) {
-                    verifierEmpreinte(finale, entree);
-                    supprimerSiPresent(temporaire);
-                } else {
-                    supprimerSiPresent(temporaire);
-                    supprimerSiPresent(finale);
-                }
+                verifierEmpreinte(finale, entree);
+                supprimerSiPresent(temporaire);
             }
-            supprimerArborescencePrivee(dossierTentative(temporaryRoot, idTentative), temporaryRoot);
-            if (!commitConfirme) {
-                supprimerArborescencePrivee(dossierTentative(finalRoot, idTentative), finalRoot);
-            }
+            supprimerDossierVide(dossierTentative(temporaryRoot, idTentative));
+            verifierContenuDeclare(dossierTentative(finalRoot, idTentative),
+                    manifeste.fichiers().stream().map(e -> resoudreCle(e.cleFinale()))
+                            .collect(java.util.stream.Collectors.toSet()));
             Files.delete(cheminManifeste(idTentative));
             return null;
         });
