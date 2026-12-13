@@ -103,6 +103,32 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
     }
 
     @Override
+    public List<String> findStoragePathsReferencedOutsideSignalement(
+            Long signalementIdExclu, List<String> chemins) throws SQLException {
+        if (chemins == null) throw new IllegalArgumentException("La liste de chemins est obligatoire.");
+        if (chemins.isEmpty()) return List.of();
+        if (chemins.stream().anyMatch(path -> path == null || path.isBlank())) {
+            throw new IllegalArgumentException("Un chemin de stockage est vide.");
+        }
+        return withConnection(connection -> {
+            String placeholders = String.join(",", java.util.Collections.nCopies(chemins.size(), "?"));
+            String sql = "SELECT DISTINCT chemin_fichier FROM piece_jointe WHERE chemin_fichier IN ("
+                    + placeholders + ")";
+            if (signalementIdExclu != null) sql += " AND id_signalement <> ?";
+            List<String> references = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                int index = 1;
+                for (String chemin : chemins) statement.setString(index++, chemin);
+                if (signalementIdExclu != null) statement.setLong(index, signalementIdExclu);
+                try (ResultSet rs = statement.executeQuery()) {
+                    while (rs.next()) references.add(rs.getString(1));
+                }
+            }
+            return List.copyOf(references);
+        });
+    }
+
+    @Override
     public List<PieceJointe> findByInterventionId(long id) throws SQLException {
         return findMany("WHERE id_intervention = ? ORDER BY date_ajout, id_piece_jointe", id);
     }
