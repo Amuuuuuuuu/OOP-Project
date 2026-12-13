@@ -129,6 +129,8 @@ public final class ReconciliationService implements AutoCloseable {
     private void traiterSousVerrous(ManifesteFichier manifeste) throws SQLException, IOException {
         String nomVerrou = "civitrack:tent:" + manifeste.idTentative();
         try (Connection connection = connectionProvider.getConnection()) {
+            // Connexion dédiée, sans snapshot transactionnel persistant, vers la primaire.
+            connection.setAutoCommit(true);
             if (!acquerirVerrouMysql(connection, nomVerrou)) {
                 journal.accept("INFO reconciliation idTentative=" + manifeste.idTentative()
                         + " ; GET_LOCK indisponible ; nouvel essai ultérieur");
