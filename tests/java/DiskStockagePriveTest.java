@@ -54,6 +54,10 @@ public class DiskStockagePriveTest {
                 assert concurrentCheck.get();
                 concurrent.join();
             }
+            boolean lockReleased = false;
+            try { storage.verifierLeaseEtVerrou(attempt); }
+            catch (java.io.IOException expected) { lockReleased = true; }
+            assert lockReleased;
 
             try (VerrouTentative ignored = storage.essayerVerrouillerTentative(attempt).orElseThrow()) {
                 assert secondProcessView.essayerVerrouillerTentative(attempt).isEmpty();
