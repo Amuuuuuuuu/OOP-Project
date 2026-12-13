@@ -3,7 +3,6 @@ package service.authentification;
 import dao.interfaces.UtilisateurDAO;
 import model.utilisateur.Utilisateur;
 
-import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.util.Base64;
@@ -71,7 +70,7 @@ public final class AuthentificationService {
             return hacheur.hacher(motDePasseLeurre);
         } finally {
             java.util.Arrays.fill(secret, (byte) 0);
-            java.util.Arrays.fill(motDePasseLeurre, '\\0');
+            java.util.Arrays.fill(motDePasseLeurre, '\0');
         }
     }
 }
