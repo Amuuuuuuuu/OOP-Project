@@ -31,10 +31,10 @@ public class JdbcSignalementDAO extends JdbcDaoSupport implements SignalementDAO
         s.setReference(r.getString("reference"));
         s.setTitre(r.getString("titre"));
         s.setDescription(r.getString("description"));
-        s.setDateCreation(r.getTimestamp("date_creation").toLocalDateTime());
-        s.setDateModification(r.getTimestamp("date_modification").toLocalDateTime());
-        Timestamp decision=r.getTimestamp("date_decision");
-        s.setDateDecision(decision==null?null:decision.toLocalDateTime());
+        s.setDateCreation(r.getObject("date_creation", java.time.LocalDateTime.class));
+        s.setDateModification(r.getObject("date_modification", java.time.LocalDateTime.class));
+        java.time.LocalDateTime decision=r.getObject("date_decision", java.time.LocalDateTime.class);
+        s.setDateDecision(decision);
         s.setTypeProbleme(TypeProbleme.valueOf(r.getString("type_probleme")));
         s.setPrioriteSuggeree(Priorite.valueOf(r.getString("priorite_suggeree")));
         String priority=r.getString("priorite");
@@ -104,8 +104,8 @@ public class JdbcSignalementDAO extends JdbcDaoSupport implements SignalementDAO
                 p.setString(1,s.getIdOperation().toString());p.setString(2,s.getReference());
                 if(s.getCitoyenLie()==null)p.setNull(3,Types.BIGINT);else p.setLong(3,s.getCitoyenLie().getId());
                 p.setLong(4,s.getZone().getId());p.setString(5,codeSuiviHash);p.setString(6,s.getTitre());p.setString(7,s.getDescription());
-                p.setTimestamp(8,Timestamp.valueOf(s.getDateCreation()));
-                if(s.getDateDecision()==null)p.setNull(9,Types.TIMESTAMP);else p.setTimestamp(9,Timestamp.valueOf(s.getDateDecision()));
+                p.setObject(8,s.getDateCreation());
+                if(s.getDateDecision()==null)p.setNull(9,Types.TIMESTAMP);else p.setObject(9,s.getDateDecision());
                 p.setString(10,s.getTypeProbleme().name());p.setString(11,s.getPrioriteSuggeree().name());
                 if(s.getPriorite()==null)p.setNull(12,Types.VARCHAR);else p.setString(12,s.getPriorite().name());
                 p.setString(13,s.getStatut().name());p.setBigDecimal(14,s.getLatitude());p.setBigDecimal(15,s.getLongitude());p.setString(16,s.getAdresse());p.setBoolean(17,s.isCreeAnonymement());
@@ -117,7 +117,7 @@ public class JdbcSignalementDAO extends JdbcDaoSupport implements SignalementDAO
 
     public void updateStatus(long id,StatutSignalement statut,java.time.LocalDateTime dateDecision)throws SQLException {
         if(statut==null||statut==StatutSignalement.DOUBLON)throw new IllegalArgumentException("Statut ordinaire invalide.");
-        withConnection(c->{String q="UPDATE signalement SET statut=?,date_decision=? WHERE id_signalement=?";try(PreparedStatement p=c.prepareStatement(q)){p.setString(1,statut.name());if(dateDecision==null)p.setNull(2,Types.TIMESTAMP);else p.setTimestamp(2,Timestamp.valueOf(dateDecision));p.setLong(3,id);if(p.executeUpdate()!=1)throw new SQLException("Signalement introuvable.");}return null;});
+        withConnection(c->{String q="UPDATE signalement SET statut=?,date_decision=? WHERE id_signalement=?";try(PreparedStatement p=c.prepareStatement(q)){p.setString(1,statut.name());if(dateDecision==null)p.setNull(2,Types.TIMESTAMP);else p.setObject(2,dateDecision);p.setLong(3,id);if(p.executeUpdate()!=1)throw new SQLException("Signalement introuvable.");}return null;});
     }
 
     public void updateDetails(Signalement s)throws SQLException {
