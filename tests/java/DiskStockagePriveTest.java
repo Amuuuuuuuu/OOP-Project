@@ -3,6 +3,7 @@ import service.stockage.DiskStockagePrive;
 import service.stockage.EtatManifesteFichier;
 import service.stockage.FichierEntrant;
 import service.stockage.ManifesteFichier;
+import service.stockage.VerrouTentative;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -32,6 +33,24 @@ public class DiskStockagePriveTest {
             assert prepared.fichiers().size() == 1;
             assert prepared.fichiers().get(0).tailleOctets() == content.length;
             assert storage.verifierLease(attempt).leaseActive(java.time.Instant.now());
+            assert storage.listerTentatives().contains(attempt);
+            assert storage.lireManifeste(attempt).idOperation().equals(operation);
+
+            // Le verrou doit rester détenu au-delà d'un appel de méthode.
+            try (VerrouTentative ignored = storage.essayerVerrouillerTentative(attempt).orElseThrow()) {
+                java.util.concurrent.FutureTask<Boolean> concurrentCheck =
+                        new java.util.concurrent.FutureTask<>(() ->
+                                storage.essayerVerrouillerTentative(attempt).isEmpty());
+                Thread concurrent = new Thread(concurrentCheck, "storage-lock-test");
+                concurrent.start();
+                assert concurrentCheck.get();
+                concurrent.join();
+            }
+            assert storage.essayerVerrouillerTentative(attempt).isPresent();
+            try (VerrouTentative ignored = storage.essayerVerrouillerTentative(attempt).orElseThrow()) {
+                assert ignored.idTentative().equals(attempt);
+            }
+
 
             ManifesteFichier promoted = storage.promouvoir(attempt);
             assert promoted.etat() == EtatManifesteFichier.PROMOTION_EN_COURS;
