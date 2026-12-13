@@ -95,7 +95,7 @@ package "Utilisateurs" {
   -nom: String
   -prenom: String
   -email: String {unique}
-  -telephone: String
+  -telephone: String [0..1]
   -motDePasseHash: String {hash}
   -dateCreation: LocalDateTime
   -actif: boolean
@@ -106,7 +106,7 @@ package "Utilisateurs" {
   +accepteCanal(canal: CanalNotification): boolean
  }
  class Citoyen {
-  -adresse: String
+  -adresse: String [0..1]
   -points: int
   -rayonNotification: BigDecimal
   -notificationsInApp: boolean
@@ -147,7 +147,7 @@ package "Signalements et interactions" {
   -statut: StatutSignalement
   -latitude: BigDecimal
   -longitude: BigDecimal
-  -adresse: String
+  -adresse: String [0..1]
   -creeAnonymement: boolean
   +modifierDescription(description: String): void
   +changerStatut(statut: StatutSignalement): void
@@ -261,7 +261,7 @@ package "Services et interventions" {
  class Service {
   -id: long
   -nom: String
-  -description: String
+  -description: String [0..1]
   -email: String [0..1]
   -telephone: String [0..1]
   -actif: boolean
