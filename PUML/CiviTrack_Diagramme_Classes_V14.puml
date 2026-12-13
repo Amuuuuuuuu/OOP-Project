@@ -147,7 +147,7 @@ package "Signalements et interactions" {
   -statut: StatutSignalement
   -latitude: BigDecimal
   -longitude: BigDecimal
-  -adresse: String
+  -adresse: String [0..1]
   -creeAnonymement: boolean
   +modifierDescription(description: String): void
   +changerStatut(statut: StatutSignalement): void
