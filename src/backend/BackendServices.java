@@ -20,6 +20,7 @@ public final class BackendServices {
     private final SignalementService signalements;
     private final NotificationService notifications;
     private final CreationSignalementService creationSignalements;
+    private final QuestionnaireService questionnaire;
 
     public BackendServices(BackendAuthentification authentification) throws IOException {
         Objects.requireNonNull(authentification, "BackendAuthentification obligatoire.");
@@ -27,12 +28,13 @@ public final class BackendServices {
         this.signalements = new SignalementService(contexte);
         this.notifications = new NotificationService(
                 new JdbcNotificationDAO(), new JdbcUtilisateurDAO(), contexte);
+        this.questionnaire = new QuestionnaireService();
         this.creationSignalements = new CreationSignalementService(
                 DatabaseConnection::getConnection,
                 ConfigurationStockagePrive.creerDepuisEnvironnement(),
                 contexte,
                 new ZoneGeographiqueService(new JdbcZoneGeographiqueDAO()),
-                new QuestionnaireService(),
+                questionnaire,
                 message -> System.err.println("[CiviTrack storage] " + message));
     }
 
@@ -46,5 +48,9 @@ public final class BackendServices {
 
     public CreationSignalementService creationSignalements() {
         return creationSignalements;
+    }
+
+    public QuestionnaireService questionnaire() {
+        return questionnaire;
     }
 }
