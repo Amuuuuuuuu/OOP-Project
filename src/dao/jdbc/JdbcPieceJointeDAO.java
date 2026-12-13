@@ -17,6 +17,7 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /** Implémentation JDBC des métadonnées des pièces jointes. */
 public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO {
@@ -103,6 +104,57 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
     }
 
     @Override
+    public List<String> findStoragePathsByTentativeId(UUID idTentative) throws SQLException {
+        if (idTentative == null) throw new IllegalArgumentException("La tentative de stockage est obligatoire.");
+        return withConnection(connection -> {
+            List<String> paths = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "SELECT chemin_fichier FROM piece_jointe WHERE id_tentative_stockage = ? "
+                            + "ORDER BY id_piece_jointe")) {
+                statement.setString(1, idTentative.toString());
+                try (ResultSet rs = statement.executeQuery()) {
+                    while (rs.next()) {
+                        String path = rs.getString(1);
+                        if (path == null || path.isBlank()) {
+                            throw new SQLException("Chemin de pièce jointe vide en base.");
+                        }
+                        paths.add(path);
+                    }
+                }
+            }
+            return List.copyOf(paths);
+        });
+    }
+
+    @Override
+    public List<String> findStoragePathsReferencedOutsideTentative(
+            UUID idTentative, List<String> chemins) throws SQLException {
+        if (idTentative == null) throw new IllegalArgumentException("La tentative de stockage est obligatoire.");
+        if (chemins == null) throw new IllegalArgumentException("La liste de chemins est obligatoire.");
+        if (chemins.isEmpty()) return List.of();
+        if (chemins.stream().anyMatch(path -> path == null || path.isBlank())) {
+            throw new IllegalArgumentException("Un chemin de stockage est vide.");
+        }
+        return withConnection(connection -> {
+            String placeholders = String.join(",", java.util.Collections.nCopies(chemins.size(), "?"));
+            String sql = "SELECT chemin_fichier FROM piece_jointe WHERE chemin_fichier IN ("
+                    + placeholders + ") GROUP BY chemin_fichier "
+                    + "HAVING SUM(CASE WHEN id_tentative_stockage IS NULL "
+                    + "OR id_tentative_stockage <> ? THEN 1 ELSE 0 END) > 0";
+            List<String> references = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                int index = 1;
+                for (String chemin : chemins) statement.setString(index++, chemin);
+                statement.setString(index, idTentative.toString());
+                try (ResultSet rs = statement.executeQuery()) {
+                    while (rs.next()) references.add(rs.getString(1));
+                }
+            }
+            return List.copyOf(references);
+        });
+    }
+
+    @Override
     public List<String> findStoragePathsReferencedOutsideSignalement(
             Long signalementIdExclu, List<String> chemins) throws SQLException {
         if (chemins == null) throw new IllegalArgumentException("La liste de chemins est obligatoire.");
@@ -164,6 +216,11 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
 
     @Override
     public long insert(PieceJointe piece) throws SQLException {
+        return insert(piece, null);
+    }
+
+    @Override
+    public long insert(PieceJointe piece, UUID idTentativeStockage) throws SQLException {
         if (piece == null || piece.getSignalement() == null
                 || piece.getNomFichier() == null || piece.getCheminFichier() == null
                 || piece.getTypeFichier() == null || piece.getCategoriePieceJointe() == null) {
@@ -182,8 +239,8 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
                 INSERT INTO piece_jointe
                     (id_signalement, id_intervention, id_auteur, nom_fichier,
                      chemin_fichier, type_fichier, date_ajout, description,
-                     categorie_piece_jointe)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     categorie_piece_jointe, id_tentative_stockage)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
             try (PreparedStatement statement =
                          connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -204,6 +261,11 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
                 statement.setObject(7, piece.getDateAjout());
                 statement.setString(8, piece.getDescription());
                 statement.setString(9, piece.getCategoriePieceJointe().name());
+                if (idTentativeStockage == null) {
+                    statement.setNull(10, Types.CHAR);
+                } else {
+                    statement.setString(10, idTentativeStockage.toString());
+                }
 
                 if (statement.executeUpdate() != 1) {
                     throw new SQLException("L'insertion de la pièce jointe a échoué.");
