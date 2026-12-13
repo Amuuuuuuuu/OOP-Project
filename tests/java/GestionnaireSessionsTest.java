@@ -1,9 +1,9 @@
+package service.authentification;
+
 import dao.interfaces.UtilisateurDAO;
 import model.utilisateur.Citoyen;
 import model.utilisateur.Employe;
 import model.utilisateur.Utilisateur;
-import service.authentification.GestionnaireSessions;
-import service.authentification.SessionAuthentification;
 
 import java.time.Clock;
 import java.time.Duration;
