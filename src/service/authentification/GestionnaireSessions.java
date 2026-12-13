@@ -98,6 +98,12 @@ public final class GestionnaireSessions implements ContexteAuthentification {
             return Optional.empty();
         }
 
+        // Une déconnexion concurrente pendant le rechargement invalide aussi cette activation.
+        if (sessions.get(empreinte) != donnees || !clock.instant().isBefore(donnees.expireLe)) {
+            sessions.remove(empreinte, donnees);
+            return Optional.empty();
+        }
+
         Utilisateur precedent = utilisateurCourant.get();
         utilisateurCourant.set(resultat.get());
         return Optional.of(new ContexteActif(Thread.currentThread(), precedent));
