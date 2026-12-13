@@ -463,8 +463,7 @@ public final class DiskStockagePrive implements StockagePrive {
             }
             supprimerDossierVide(dossierTentative(temporaryRoot, idTentative));
             verifierContenuDeclare(dossierTentative(finalRoot, idTentative),
-                    manifeste.fichiers().stream().map(e -> resoudreCle(e.cleFinale()))
-                            .collect(java.util.stream.Collectors.toSet()));
+                    cheminsFinals(manifeste));
             Files.delete(cheminManifeste(idTentative));
             return null;
         });
@@ -492,8 +491,7 @@ public final class DiskStockagePrive implements StockagePrive {
             }
             supprimerDossierVide(dossierTentative(temporaryRoot, idTentative));
             verifierContenuDeclare(dossierTentative(finalRoot, idTentative),
-                    manifeste.fichiers().stream().map(e -> resoudreCle(e.cleFinale()))
-                            .collect(java.util.stream.Collectors.toSet()));
+                    cheminsFinals(manifeste));
             Files.delete(cheminManifeste(idTentative));
             return null;
         });
