@@ -43,7 +43,7 @@ public final class DatabaseConnection {
         if (!url.startsWith("jdbc:mysql://")) {
             throw new SQLException(URL_ENV + " doit être une URL JDBC MySQL valide.");
         }
-        String user = getEnvironmentValue(USER_ENV, null);
+        String user = System.getenv(USER_ENV);
         String password = System.getenv(PASSWORD_ENV);
 
         if (user == null || user.isBlank()) {
