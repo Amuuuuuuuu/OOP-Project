@@ -47,6 +47,22 @@ public class DiskStockagePriveTest {
             assert Files.readString(externalManifestTarget).equals("must not be overwritten");
             storage.abandonner(stagingSymlinkAttempt);
             Files.delete(legacyStagingLink);
+
+            UUID symlinkLockAttempt = UUID.randomUUID();
+            Path externalLockTarget = root.resolve("external-lock-target.txt");
+            Files.writeString(externalLockTarget, "lock target must stay unchanged");
+            Path lockSymlink = root.resolve("locks").resolve(symlinkLockAttempt + ".lock");
+            Files.createSymbolicLink(lockSymlink, externalLockTarget);
+            boolean symlinkLockRejected = false;
+            try {
+                storage.essayerVerrouillerTentative(symlinkLockAttempt);
+            } catch (java.io.IOException expected) {
+                symlinkLockRejected = true;
+            }
+            assert symlinkLockRejected;
+            assert Files.readString(externalLockTarget).equals("lock target must stay unchanged");
+            Files.delete(lockSymlink);
+
             byte[] content = "CiviTrack private attachment".getBytes(StandardCharsets.UTF_8);
 
             ManifesteFichier prepared = storage.preparer(
