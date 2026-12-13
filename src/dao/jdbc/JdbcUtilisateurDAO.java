@@ -1,16 +1,353 @@
 package dao.jdbc;
-import dao.interfaces.UtilisateurDAO; import model.utilisateur.*; import model.intervention.Service;
-import java.sql.*; import java.util.*;
-public class JdbcUtilisateurDAO extends JdbcDaoSupport implements UtilisateurDAO{
- public JdbcUtilisateurDAO(){super();} public JdbcUtilisateurDAO(Connection c){super(c);}
- private static final String S="SELECT u.id_utilisateur,u.nom,u.prenom,u.email,u.telephone,u.mot_de_passe,u.date_creation,u.actif,c.adresse,c.points,c.rayon_notification,c.notifications_in_app,c.notifications_email,c.notifications_sms,e.matricule,e.fonction,e.date_recrutement,e.id_service,e.type_employe FROM utilisateur u LEFT JOIN citoyen c ON c.id_utilisateur=u.id_utilisateur LEFT JOIN employe e ON e.id_utilisateur=u.id_utilisateur ";
- private Utilisateur map(ResultSet r)throws SQLException{Utilisateur u;boolean citizen=r.getObject("adresse")!=null||r.getObject("points")!=null;String type=r.getString("type_employe");if(citizen)u=new Citoyen();else if("AGENT".equals(type))u=new Agent();else if("ADMINISTRATEUR".equals(type))u=new Administrateur();else throw new SQLException("Sous-type utilisateur inconnu pour id "+r.getLong("id_utilisateur"));u.setId(r.getLong("id_utilisateur"));u.setNom(r.getString("nom"));u.setPrenom(r.getString("prenom"));u.setEmail(r.getString("email"));u.setTelephone(r.getString("telephone"));u.setMotDePasseHash(r.getString("mot_de_passe"));u.setDateCreation(r.getObject("date_creation", java.time.LocalDateTime.class));u.setActif(r.getBoolean("actif"));if(u instanceof Citoyen){Citoyen c=(Citoyen)u;c.setAdresse(r.getString("adresse"));c.setPoints(r.getInt("points"));c.setRayonNotification(r.getBigDecimal("rayon_notification"));c.setNotificationsInApp(r.getBoolean("notifications_in_app"));c.setNotificationsEmail(r.getBoolean("notifications_email"));c.setNotificationsSMS(r.getBoolean("notifications_sms"));}else{Employe e=(Employe)u;e.setMatricule(r.getString("matricule"));e.setFonction(r.getString("fonction"));e.setDateRecrutement(r.getDate("date_recrutement").toLocalDate());long sid=r.getLong("id_service");if(!r.wasNull()){Service s=new Service();s.setId(sid);e.setService(s);}}return u;}
- public Optional<Utilisateur> findById(long id)throws SQLException{return one("WHERE u.id_utilisateur=?",id);}
- public Optional<Utilisateur> findByEmail(String email)throws SQLException{return withConnection(c->{try(PreparedStatement p=c.prepareStatement(S+"WHERE u.email=?")){p.setString(1,email);try(ResultSet r=p.executeQuery()){return r.next()?Optional.of(map(r)):Optional.empty();}}});}
- private Optional<Utilisateur> one(String w,long id)throws SQLException{return withConnection(c->{try(PreparedStatement p=c.prepareStatement(S+w)){p.setLong(1,id);try(ResultSet r=p.executeQuery()){return r.next()?Optional.of(map(r)):Optional.empty();}}});}
- public long insertCitoyen(Citoyen x)throws SQLException{if(x==null||x.getMotDePasseHash()==null||x.getRayonNotification()==null)throw new IllegalArgumentException("Données citoyen incomplètes.");return withConnection(c->{boolean owner=c.getAutoCommit();Savepoint sp=null;if(owner)c.setAutoCommit(false);else sp=c.setSavepoint();try{long id;String q="INSERT INTO utilisateur(nom,prenom,email,telephone,mot_de_passe,date_creation,actif) VALUES(?,?,?,?,?,?,?)";try(PreparedStatement p=c.prepareStatement(q,Statement.RETURN_GENERATED_KEYS)){p.setString(1,x.getNom());p.setString(2,x.getPrenom());p.setString(3,x.getEmail());p.setString(4,x.getTelephone());p.setString(5,x.getMotDePasseHash());p.setObject(6,x.getDateCreation());p.setBoolean(7,x.isActif());p.executeUpdate();try(ResultSet k=p.getGeneratedKeys()){if(!k.next())throw new SQLException("ID utilisateur absent.");id=k.getLong(1);}}String q2="INSERT INTO citoyen(id_utilisateur,adresse,points,rayon_notification,notifications_in_app,notifications_email,notifications_sms) VALUES(?,?,?,?,?,?,?)";try(PreparedStatement p=c.prepareStatement(q2)){p.setLong(1,id);p.setString(2,x.getAdresse());p.setInt(3,x.getPoints());p.setBigDecimal(4,x.getRayonNotification());p.setBoolean(5,x.isNotificationsInApp());p.setBoolean(6,x.isNotificationsEmail());p.setBoolean(7,x.isNotificationsSMS());p.executeUpdate();}if(owner)c.commit();x.setId(id);return id;}catch(SQLException|RuntimeException e){if(owner)c.rollback();else c.rollback(sp);throw e;}finally{if(owner)c.setAutoCommit(true);}});}
- public long createEmploye(Employe e)throws SQLException{if(hasSharedConnection())throw new SQLException("creer_employe gère sa propre transaction et ne peut pas être imbriquée.");if(e==null||e.getMotDePasseHash()==null||e.getDateRecrutement()==null||e.getMatricule()==null||e.getFonction()==null)throw new IllegalArgumentException("Données employé incomplètes.");String type;if(e instanceof Agent)type="AGENT";else if(e instanceof Administrateur)type="ADMINISTRATEUR";else throw new IllegalArgumentException("Sous-type employé non pris en charge.");if(e instanceof Agent&&e.getService()==null)throw new IllegalArgumentException("Un agent doit être rattaché à un service.");try(Connection c=config.DatabaseConnection.getConnection();CallableStatement p=c.prepareCall("{CALL creer_employe(?,?,?,?,?,?,?,?,?,?)}")){p.setString(1,e.getNom());p.setString(2,e.getPrenom());p.setString(3,e.getEmail());p.setString(4,e.getTelephone());p.setString(5,e.getMotDePasseHash());p.setString(6,e.getMatricule());p.setString(7,e.getFonction());p.setDate(8,java.sql.Date.valueOf(e.getDateRecrutement()));if(e.getService()==null)p.setNull(9,Types.BIGINT);else p.setLong(9,e.getService().getId());p.setString(10,type);boolean result=p.execute();while(true){if(result){try(ResultSet rs=p.getResultSet()){if(rs.next()){long id=rs.getLong("id_utilisateur_cree");e.setId(id);return id;}}}else if(p.getUpdateCount()==-1)break;result=p.getMoreResults();}throw new SQLException("La procédure n'a retourné aucun identifiant.");}}
- public void updateProfile(Utilisateur u)throws SQLException{if(u==null)throw new IllegalArgumentException("Utilisateur null.");withConnection(c->{String q="UPDATE utilisateur SET nom=?,prenom=?,email=?,telephone=? WHERE id_utilisateur=?";try(PreparedStatement p=c.prepareStatement(q)){p.setString(1,u.getNom());p.setString(2,u.getPrenom());p.setString(3,u.getEmail());p.setString(4,u.getTelephone());p.setLong(5,u.getId());p.executeUpdate();}return null;});}
- public void updatePasswordHash(long id,String hash)throws SQLException{if(hash==null||hash.trim().isEmpty())throw new IllegalArgumentException("Hash obligatoire.");withConnection(c->{try(PreparedStatement p=c.prepareStatement("UPDATE utilisateur SET mot_de_passe=? WHERE id_utilisateur=?")){p.setString(1,hash);p.setLong(2,id);p.executeUpdate();}return null;});}
- public void updateActiveStatus(long id,boolean actif)throws SQLException{withConnection(c->{try(PreparedStatement p=c.prepareStatement("UPDATE utilisateur SET actif=? WHERE id_utilisateur=?")){p.setBoolean(1,actif);p.setLong(2,id);p.executeUpdate();}return null;});}
+
+import dao.interfaces.UtilisateurDAO;
+import model.intervention.Service;
+import model.utilisateur.*;
+
+import java.sql.*;
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+/** Implémentation JDBC de la persistance des utilisateurs et de leurs sous-types. */
+public class JdbcUtilisateurDAO extends JdbcDaoSupport implements UtilisateurDAO {
+
+    public JdbcUtilisateurDAO() {
+        super();
+    }
+
+    public JdbcUtilisateurDAO(Connection connection) {
+        super(connection);
+    }
+
+    private static final String SELECT = """
+        SELECT u.id_utilisateur, u.nom, u.prenom, u.email, u.telephone,
+               u.mot_de_passe, u.date_creation, u.actif,
+               c.adresse, c.points, c.rayon_notification,
+               c.notifications_in_app, c.notifications_email, c.notifications_sms,
+               e.matricule, e.fonction, e.date_recrutement, e.id_service, e.type_employe
+          FROM utilisateur u
+          LEFT JOIN citoyen c ON c.id_utilisateur = u.id_utilisateur
+          LEFT JOIN employe e ON e.id_utilisateur = u.id_utilisateur
+        """;
+
+    private Utilisateur map(ResultSet rs) throws SQLException {
+        // points est NOT NULL dans citoyen : il distingue correctement le sous-type
+        // même lorsque l'adresse du citoyen est NULL ou vide.
+        boolean citizen = rs.getObject("points") != null;
+        String type = rs.getString("type_employe");
+        Utilisateur utilisateur;
+
+        if (citizen) {
+            utilisateur = new Citoyen();
+        } else if ("AGENT".equals(type)) {
+            utilisateur = new Agent();
+        } else if ("ADMINISTRATEUR".equals(type)) {
+            utilisateur = new Administrateur();
+        } else {
+            throw new SQLException(
+                    "Sous-type utilisateur inconnu pour id " + rs.getLong("id_utilisateur")
+            );
+        }
+
+        utilisateur.setId(rs.getLong("id_utilisateur"));
+        utilisateur.setNom(rs.getString("nom"));
+        utilisateur.setPrenom(rs.getString("prenom"));
+        utilisateur.setEmail(rs.getString("email"));
+        utilisateur.setTelephone(rs.getString("telephone"));
+        utilisateur.setMotDePasseHash(rs.getString("mot_de_passe"));
+
+        LocalDateTime dateCreation = rs.getObject("date_creation", LocalDateTime.class);
+        if (dateCreation != null) {
+            utilisateur.setDateCreation(dateCreation);
+        }
+        utilisateur.setActif(rs.getBoolean("actif"));
+
+        if (utilisateur instanceof Citoyen citoyen) {
+            citoyen.setAdresse(rs.getString("adresse"));
+            citoyen.setPoints(rs.getInt("points"));
+            citoyen.setRayonNotification(rs.getBigDecimal("rayon_notification"));
+            citoyen.setNotificationsInApp(rs.getBoolean("notifications_in_app"));
+            citoyen.setNotificationsEmail(rs.getBoolean("notifications_email"));
+            citoyen.setNotificationsSMS(rs.getBoolean("notifications_sms"));
+        } else {
+            Employe employe = (Employe) utilisateur;
+            employe.setMatricule(rs.getString("matricule"));
+            employe.setFonction(rs.getString("fonction"));
+
+            Date dateRecrutement = rs.getDate("date_recrutement");
+            if (dateRecrutement == null) {
+                throw new SQLException(
+                        "Date de recrutement absente pour l'employé "
+                                + rs.getLong("id_utilisateur")
+                );
+            }
+            employe.setDateRecrutement(dateRecrutement.toLocalDate());
+
+            long serviceId = rs.getLong("id_service");
+            if (!rs.wasNull()) {
+                Service service = new Service();
+                service.setId(serviceId);
+                employe.setService(service);
+            }
+        }
+
+        return utilisateur;
+    }
+
+    @Override
+    public Optional<Utilisateur> findById(long id) throws SQLException {
+        return one("WHERE u.id_utilisateur = ?", id);
+    }
+
+    @Override
+    public Optional<Utilisateur> findByEmail(String email) throws SQLException {
+        return withConnection(connection -> {
+            try (PreparedStatement statement =
+                         connection.prepareStatement(SELECT + " WHERE u.email = ?")) {
+                statement.setString(1, email);
+                try (ResultSet rs = statement.executeQuery()) {
+                    return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+                }
+            }
+        });
+    }
+
+    private Optional<Utilisateur> one(String where, long id) throws SQLException {
+        return withConnection(connection -> {
+            try (PreparedStatement statement =
+                         connection.prepareStatement(SELECT + " " + where)) {
+                statement.setLong(1, id);
+                try (ResultSet rs = statement.executeQuery()) {
+                    return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+                }
+            }
+        });
+    }
+
+    @Override
+    public long insertCitoyen(Citoyen citoyen) throws SQLException {
+        if (citoyen == null
+                || citoyen.getMotDePasseHash() == null
+                || citoyen.getRayonNotification() == null) {
+            throw new IllegalArgumentException("Données citoyen incomplètes.");
+        }
+
+        return withConnection(connection -> {
+            boolean ownsTransaction = connection.getAutoCommit();
+            Savepoint savepoint = null;
+
+            if (ownsTransaction) {
+                connection.setAutoCommit(false);
+            } else {
+                savepoint = connection.setSavepoint();
+            }
+
+            try {
+                long id;
+
+                String insertUtilisateur = """
+                    INSERT INTO utilisateur (
+                        nom, prenom, email, telephone, mot_de_passe, date_creation, actif
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """;
+
+                try (PreparedStatement statement = connection.prepareStatement(
+                        insertUtilisateur, Statement.RETURN_GENERATED_KEYS
+                )) {
+                    statement.setString(1, citoyen.getNom());
+                    statement.setString(2, citoyen.getPrenom());
+                    statement.setString(3, citoyen.getEmail());
+                    statement.setString(4, citoyen.getTelephone());
+                    statement.setString(5, citoyen.getMotDePasseHash());
+                    statement.setObject(6, citoyen.getDateCreation());
+                    statement.setBoolean(7, citoyen.isActif());
+
+                    if (statement.executeUpdate() != 1) {
+                        throw new SQLException("La création de l'utilisateur a échoué.");
+                    }
+
+                    try (ResultSet keys = statement.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("ID utilisateur absent.");
+                        }
+                        id = keys.getLong(1);
+                    }
+                }
+
+                String insertCitoyen = """
+                    INSERT INTO citoyen (
+                        id_utilisateur, adresse, points, rayon_notification,
+                        notifications_in_app, notifications_email, notifications_sms
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """;
+
+                try (PreparedStatement statement = connection.prepareStatement(insertCitoyen)) {
+                    statement.setLong(1, id);
+                    statement.setString(2, citoyen.getAdresse());
+                    statement.setInt(3, citoyen.getPoints());
+                    statement.setBigDecimal(4, citoyen.getRayonNotification());
+                    statement.setBoolean(5, citoyen.isNotificationsInApp());
+                    statement.setBoolean(6, citoyen.isNotificationsEmail());
+                    statement.setBoolean(7, citoyen.isNotificationsSMS());
+
+                    if (statement.executeUpdate() != 1) {
+                        throw new SQLException("La création du profil citoyen a échoué.");
+                    }
+                }
+
+                if (ownsTransaction) {
+                    connection.commit();
+                } else {
+                    connection.releaseSavepoint(savepoint);
+                }
+
+                citoyen.setId(id);
+                return id;
+            } catch (SQLException | RuntimeException | Error exception) {
+                try {
+                    if (ownsTransaction) {
+                        connection.rollback();
+                    } else {
+                        connection.rollback(savepoint);
+                    }
+                } catch (SQLException rollbackException) {
+                    exception.addSuppressed(rollbackException);
+                }
+                throw exception;
+            }
+            // Ne pas réactiver auto-commit ici : setAutoCommit(true) peut valider
+            // une transaction si le rollback a échoué. En mode autonome, la connexion
+            // sera fermée par JdbcDaoSupport après le retour de cette opération.
+        });
+    }
+
+    @Override
+    public long createEmploye(Employe employe) throws SQLException {
+        if (hasSharedConnection()) {
+            throw new SQLException(
+                    "creer_employe gère sa propre transaction et ne peut pas être imbriquée."
+            );
+        }
+        if (employe == null
+                || employe.getMotDePasseHash() == null
+                || employe.getDateRecrutement() == null
+                || employe.getMatricule() == null
+                || employe.getFonction() == null) {
+            throw new IllegalArgumentException("Données employé incomplètes.");
+        }
+
+        String type;
+        if (employe instanceof Agent) {
+            type = "AGENT";
+        } else if (employe instanceof Administrateur) {
+            type = "ADMINISTRATEUR";
+        } else {
+            throw new IllegalArgumentException("Sous-type employé non pris en charge.");
+        }
+
+        if (employe instanceof Agent && employe.getService() == null) {
+            throw new IllegalArgumentException("Un agent doit être rattaché à un service.");
+        }
+
+        try (Connection connection = config.DatabaseConnection.getConnection();
+             CallableStatement statement =
+                     connection.prepareCall("{CALL creer_employe(?,?,?,?,?,?,?,?,?,?)}")) {
+
+            statement.setString(1, employe.getNom());
+            statement.setString(2, employe.getPrenom());
+            statement.setString(3, employe.getEmail());
+            statement.setString(4, employe.getTelephone());
+            statement.setString(5, employe.getMotDePasseHash());
+            statement.setString(6, employe.getMatricule());
+            statement.setString(7, employe.getFonction());
+            statement.setDate(8, Date.valueOf(employe.getDateRecrutement()));
+
+            if (employe.getService() == null) {
+                statement.setNull(9, Types.BIGINT);
+            } else {
+                statement.setLong(9, employe.getService().getId());
+            }
+            statement.setString(10, type);
+
+            boolean hasResultSet = statement.execute();
+            while (true) {
+                if (hasResultSet) {
+                    try (ResultSet rs = statement.getResultSet()) {
+                        if (rs.next()) {
+                            long id = rs.getLong("id_utilisateur_cree");
+                            employe.setId(id);
+                            return id;
+                        }
+                    }
+                } else if (statement.getUpdateCount() == -1) {
+                    break;
+                }
+                hasResultSet = statement.getMoreResults();
+            }
+
+            throw new SQLException("La procédure n'a retourné aucun identifiant.");
+        }
+    }
+
+    @Override
+    public void updateProfile(Utilisateur utilisateur) throws SQLException {
+        if (utilisateur == null) {
+            throw new IllegalArgumentException("Utilisateur null.");
+        }
+
+        withConnection(connection -> {
+            String sql = """
+                UPDATE utilisateur
+                   SET nom = ?, prenom = ?, email = ?, telephone = ?
+                 WHERE id_utilisateur = ?
+                """;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, utilisateur.getNom());
+                statement.setString(2, utilisateur.getPrenom());
+                statement.setString(3, utilisateur.getEmail());
+                statement.setString(4, utilisateur.getTelephone());
+                statement.setLong(5, utilisateur.getId());
+                requireOneRow(statement.executeUpdate(), "Utilisateur introuvable : " + utilisateur.getId());
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public void updatePasswordHash(long utilisateurId, String passwordHash) throws SQLException {
+        if (passwordHash == null || passwordHash.trim().isEmpty()) {
+            throw new IllegalArgumentException("Hash obligatoire.");
+        }
+
+        withConnection(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "UPDATE utilisateur SET mot_de_passe = ? WHERE id_utilisateur = ?"
+            )) {
+                statement.setString(1, passwordHash);
+                statement.setLong(2, utilisateurId);
+                requireOneRow(statement.executeUpdate(), "Utilisateur introuvable : " + utilisateurId);
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public void updateActiveStatus(long utilisateurId, boolean actif) throws SQLException {
+        withConnection(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "UPDATE utilisateur SET actif = ? WHERE id_utilisateur = ?"
+            )) {
+                statement.setBoolean(1, actif);
+                statement.setLong(2, utilisateurId);
+                requireOneRow(statement.executeUpdate(), "Utilisateur introuvable : " + utilisateurId);
+            }
+            return null;
+        });
+    }
+
+    private static void requireOneRow(int affectedRows, String message) throws SQLException {
+        if (affectedRows != 1) {
+            throw new SQLException(message);
+        }
+    }
 }
