@@ -64,6 +64,12 @@ public class QuestionnaireService {
                 erreurs.add("Une réponse est vide.");
                 continue;
             }
+            String versionReponse = reponse.getVersionDefinition();
+            if (versionReponse == null || versionReponse.isBlank()) {
+                erreurs.add("Version du questionnaire manquante pour la réponse " + reponse.getCodeQuestion() + ".");
+            } else if (!definition.version().equals(versionReponse)) {
+                erreurs.add("Version du questionnaire incohérente pour la réponse " + reponse.getCodeQuestion() + ".");
+            }
             String code = reponse.getCodeQuestion();
             String valeur = reponse.getValeurReponse();
             if (code == null || code.isBlank()) {
