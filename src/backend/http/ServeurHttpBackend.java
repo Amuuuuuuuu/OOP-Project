@@ -76,6 +76,7 @@ public final class ServeurHttpBackend implements AutoCloseable {
         this.serveur.setExecutor(executant);
         this.serveur.createContext("/api/auth/login", this::connecter);
         this.serveur.createContext("/api/auth/logout", this::deconnecter);
+        new RoutesProfilAuthentificationHttp(authentification).enregistrer(serveur);
         new RoutesMetierHttp(authentification, signalements, notifications).enregistrer(serveur);
         if (piecesJointes != null) {
             new RoutesPiecesJointesHttp(authentification, piecesJointes).enregistrer(serveur);
