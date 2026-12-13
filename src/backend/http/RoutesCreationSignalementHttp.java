@@ -4,13 +4,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import dao.jdbc.DatabaseConnection;
-import dao.jdbc.JdbcZoneGeographiqueDAO;
 import model.enums.TypeProbleme;
 import model.signalement.ReponseQuestionnaire;
 import service.CreationSignalementService;
 import service.DemandeCreationSignalement;
 import service.ResultatCreationSignalement;
+import service.QuestionnaireService;
 import service.authentification.BackendAuthentification;
 
 import java.io.IOException;
@@ -26,15 +25,18 @@ final class RoutesCreationSignalementHttp {
 
     private final BackendAuthentification authentification;
     private final CreationSignalementService creation;
+    private final QuestionnaireService questionnaire;
     private final ObjectMapper json = new ObjectMapper();
 
     RoutesCreationSignalementHttp(
-            BackendAuthentification authentification, CreationSignalementService creation) {
+            BackendAuthentification authentification, CreationSignalementService creation,
+            QuestionnaireService questionnaire) {
         if (authentification == null || creation == null) {
             throw new IllegalArgumentException("Authentification et service de création obligatoires.");
         }
         this.authentification = authentification;
         this.creation = creation;
+        this.questionnaire = java.util.Objects.requireNonNull(questionnaire);
     }
 
     void enregistrer(HttpServer serveur) {
@@ -76,15 +78,18 @@ final class RoutesCreationSignalementHttp {
                 java.util.Arrays.fill(body, (byte) 0);
             }
 
+            String token;
+            try { token = bearer(e); }
+            catch (IllegalArgumentException invalide) { erreur(e, 400, "En-tête Authorization invalide."); return; }
+
             DemandeCreationSignalement metier;
             try {
-                metier = convertir(demande);
+                metier = convertir(demande, questionnaire.chargerDefinitionActive().version());
             } catch (IllegalArgumentException invalide) {
                 erreur(e, 400, "Données de création invalides.");
                 return;
             }
 
-            String token = bearer(e);
             try {
                 ResultatCreationSignalement resultat;
                 if (token == null) {
@@ -94,13 +99,22 @@ final class RoutesCreationSignalementHttp {
                     }
                     resultat = creation.creer(metier);
                 } else {
-                    resultat = authentification.requetesAuthentifiees().executer(token,
-                            () -> creation.creer(metier));
+                    resultat = authentification.requetesAuthentifiees().executer(token, () -> {
+                        try { return creation.creer(metier); }
+                        catch (SQLException | IOException | SecurityException cause) {
+                            throw new OperationCreationException(cause);
+                        }
+                    });
                 }
                 e.getResponseHeaders().set("Cache-Control", "no-store");
                 repondre(e, resultat.dejaCree() ? 200 : 201, resultat);
-            } catch (SecurityException refuse) {
-                erreur(e, token == null ? 403 : 403, "Création non autorisée pour ce compte.");
+            } catch (SecurityException sessionInvalide) {
+                erreur(e, 401, "Session invalide ou expirée.");
+            } catch (OperationCreationException echec) {
+                Throwable cause = echec.getCause();
+                if (cause instanceof SecurityException) erreur(e, 403, "Création non autorisée pour ce compte.");
+                else if (cause instanceof IllegalArgumentException) erreur(e, 400, "Données de création invalides.");
+                else erreur(e, 503, "Service temporairement indisponible. Réessayez avec le même idOperation.");
             } catch (IllegalArgumentException | IllegalStateException invalide) {
                 erreur(e, 400, "Données de création invalides ou questionnaire incorrect.");
             } catch (SQLException | IOException indisponible) {
@@ -109,7 +123,7 @@ final class RoutesCreationSignalementHttp {
         }
     }
 
-    private static DemandeCreationSignalement convertir(DemandeHttp d) {
+    private static DemandeCreationSignalement convertir(DemandeHttp d, String versionActive) {
         if (d == null) throw new IllegalArgumentException("Demande obligatoire.");
         UUID operation = UUID.fromString(obligatoire(d.idOperation));
         TypeProbleme type = TypeProbleme.valueOf(obligatoire(d.typeProbleme));
@@ -123,7 +137,7 @@ final class RoutesCreationSignalementHttp {
                     reponse.setCodeQuestion(r.codeQuestion);
                     reponse.setValeurReponse(r.valeurReponse);
                     // La version est imposée par le Backend depuis la définition active.
-                    reponse.setVersionDefinition("transport");
+                    reponse.setVersionDefinition(versionActive);
                     return reponse;
                 }).toList();
 
@@ -158,6 +172,10 @@ final class RoutesCreationSignalementHttp {
         e.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
         e.sendResponseHeaders(status, response.length);
         try (var out = e.getResponseBody()) { out.write(response); }
+    }
+
+    private static final class OperationCreationException extends Exception {
+        private OperationCreationException(Exception cause) { super(cause); }
     }
 
     public static final class DemandeHttp {
