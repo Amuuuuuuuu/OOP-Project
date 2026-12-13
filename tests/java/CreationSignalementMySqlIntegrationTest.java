@@ -313,7 +313,7 @@ public final class CreationSignalementMySqlIntegrationTest {
                                 .header("Authorization", "Bearer " + bearer)
                                 .header("Content-Type", "application/json")
                                 .POST(HttpRequest.BodyPublishers.ofString(
-                                        "{\\"idOperation\\":\\"" + httpOperation + "\\"}"))
+                                        "{\"idOperation\":\"" + httpOperation + "\"}"))
                                 .build(), HttpResponse.BodyHandlers.ofString());
                 if (httpReplay.statusCode() != 200
                         || !mapper.readTree(httpReplay.body()).get("dejaCree").asBoolean()
@@ -366,7 +366,7 @@ public final class CreationSignalementMySqlIntegrationTest {
 
     private static String creationJson(UUID operation, String title,
                                        boolean anonymous, String trackingCode) {
-        String codeJson = trackingCode == null ? "null" : "\\"" + trackingCode + "\\"";
+        String codeJson = trackingCode == null ? "null" : "\"" + trackingCode + "\"";
         return """
                 {
                   "idOperation": "%s",
