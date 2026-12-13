@@ -200,7 +200,7 @@ public final class PieceJointeService {
                     piece.setCategoriePieceJointe(categorie);
                     piece.setDescription(descriptionNormalisee);
                     piece.setDateAjout(LocalDateTime.now());
-                    return pieceJointeDAO.insert(piece);
+                    return pieceJointeDAO.insert(piece, tentativeId);
                 }, (connection, commitFailure) -> {
                     commitIncertain.set(true);
                     heartbeat.close();
