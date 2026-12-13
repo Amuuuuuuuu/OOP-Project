@@ -1,6 +1,7 @@
 package service.stockage;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +23,9 @@ public interface StockagePrive {
             UUID idTentative,
             String proprietaire,
             List<FichierEntrant> fichiers) throws IOException;
+
+    /** Ouvre en lecture un fichier final après validation stricte de sa clé privée. */
+    InputStream ouvrirFichierFinal(String cleFinale) throws IOException;
 
     /** Renouvelle heartbeat et lease d'une tentative encore détenue. */
     ManifesteFichier renouvelerLease(UUID idTentative) throws IOException;
