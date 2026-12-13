@@ -19,8 +19,8 @@ public final class DatabaseConnection {
 
     private static final String DEFAULT_URL =
             "jdbc:mysql://localhost:3306/civitrack"
-                    + "?connectionTimeZone=LOCAL"
-                    + "&forceConnectionTimeZoneToSession=true"
+                    + "?connectionTimeZone=SERVER"
+                    + "&forceConnectionTimeZoneToSession=false"
                     + "&useUnicode=true"
                     + "&characterEncoding=UTF-8";
 
