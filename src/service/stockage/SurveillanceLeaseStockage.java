@@ -30,7 +30,7 @@ public final class SurveillanceLeaseStockage implements AutoCloseable {
                 erreur.compareAndSet(null, new IOException(
                         "Le heartbeat de la tentative " + idTentative + " a échoué.", e));
             }
-        }, millis, millis, TimeUnit.MILLISECONDS);
+        }, 0, millis, TimeUnit.MILLISECONDS);
     }
 
     public static SurveillanceLeaseStockage demarrer(
