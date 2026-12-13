@@ -123,7 +123,7 @@ final class RoutesMetierHttp {
             }
             String commentaire = demande == null ? null : demande.commentaire;
             try {
-                authentification.requetesAuthentifiees().executer(jeton, () -> {
+                authentification.requetesAuthentifiees().<Void, OperationInterditeException>executer(jeton, () -> {
                     try {
                         if ("valider".equals(matcher.group(2))) {
                             signalements.valider(id, commentaire);
