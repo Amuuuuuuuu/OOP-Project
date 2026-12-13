@@ -65,6 +65,7 @@ public final class DiskStockagePrive implements StockagePrive {
             throw new IllegalArgumentException("Configuration du stockage privé invalide.");
         }
         this.root = creerRepertoireSansLiens(root);
+        protegerRepertoire(this.root);
         this.temporaryRoot = this.root.resolve("tmp");
         this.finalRoot = this.root.resolve("final");
         this.manifestsRoot = this.root.resolve("manifests");
@@ -77,6 +78,10 @@ public final class DiskStockagePrive implements StockagePrive {
         creerRepertoireSansLiens(finalRoot);
         creerRepertoireSansLiens(manifestsRoot);
         creerRepertoireSansLiens(locksRoot);
+        protegerRepertoire(temporaryRoot);
+        protegerRepertoire(finalRoot);
+        protegerRepertoire(manifestsRoot);
+        protegerRepertoire(locksRoot);
         verifierRepertoirePrive(temporaryRoot);
         verifierRepertoirePrive(finalRoot);
         verifierRepertoirePrive(manifestsRoot);
@@ -630,6 +635,17 @@ public final class DiskStockagePrive implements StockagePrive {
             throw new IOException("Lien symbolique interdit dans le stockage.");
         return resolved;
     }
+    private static void protegerRepertoire(Path repertoire) throws IOException {
+        try {
+            Files.setPosixFilePermissions(repertoire, java.util.EnumSet.of(
+                    java.nio.file.attribute.PosixFilePermission.OWNER_READ,
+                    java.nio.file.attribute.PosixFilePermission.OWNER_WRITE,
+                    java.nio.file.attribute.PosixFilePermission.OWNER_EXECUTE));
+        } catch (UnsupportedOperationException ignored) {
+            // Les ACL de la plateforme (notamment Windows) restent la référence.
+        }
+    }
+
     private static Path creerRepertoireSansLiens(Path repertoire) throws IOException {
         Path absolu = repertoire.toAbsolutePath().normalize();
         Path courant = absolu.getRoot();
