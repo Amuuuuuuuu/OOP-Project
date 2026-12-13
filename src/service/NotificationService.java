@@ -10,23 +10,26 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Orchestration des notifications et vérification polymorphe des préférences. */
+/** Orchestration des notifications, préférences polymorphes et accès du destinataire connecté. */
 public final class NotificationService {
     private final NotificationDAO notificationDAO;
     private final UtilisateurDAO utilisateurDAO;
+    private final ContexteAuthentification contexteAuthentification;
 
-    public NotificationService(NotificationDAO notificationDAO, UtilisateurDAO utilisateurDAO) {
-        if (notificationDAO == null || utilisateurDAO == null) {
-            throw new IllegalArgumentException("Les DAO sont obligatoires.");
+    public NotificationService(NotificationDAO notificationDAO, UtilisateurDAO utilisateurDAO,
+                                ContexteAuthentification contexteAuthentification) {
+        if (notificationDAO == null || utilisateurDAO == null || contexteAuthentification == null) {
+            throw new IllegalArgumentException("DAO et contexte d'authentification obligatoires.");
         }
         this.notificationDAO = notificationDAO;
         this.utilisateurDAO = utilisateurDAO;
+        this.contexteAuthentification = contexteAuthentification;
     }
 
     /**
-     * Recharge le véritable sous-type avant d'appliquer les préférences.
-     * L'appel accepteCanal est polymorphe : Citoyen redéfinit le comportement
-     * hérité par rapport aux autres sous-types d'Utilisateur.
+     * Opération système : recharge le véritable sous-type avant d'appliquer
+     * les préférences de canal. Elle ne constitue pas une opération de lecture
+     * exposée à l'utilisateur connecté.
      */
     public long creerNotification(Notification notification) throws SQLException {
         if (notification == null || notification.getDestinataire() == null
@@ -47,16 +50,31 @@ public final class NotificationService {
         return notificationDAO.insert(notification);
     }
 
-    public List<Notification> consulterNotifications(long destinataireId) throws SQLException {
-        verifierIdentifiant(destinataireId);
+    /** Consulte uniquement les notifications du compte associé à la session courante. */
+    public List<Notification> consulterNotifications() throws SQLException {
+        long destinataireId = utilisateurConnecte().getId();
         return hydraterDestinataires(
                 notificationDAO.findByDestinataireId(destinataireId), destinataireId);
     }
 
-    public List<Notification> consulterNotificationsNonLues(long destinataireId) throws SQLException {
-        verifierIdentifiant(destinataireId);
+    /** Consulte uniquement les notifications non lues du compte associé à la session courante. */
+    public List<Notification> consulterNotificationsNonLues() throws SQLException {
+        long destinataireId = utilisateurConnecte().getId();
         return hydraterDestinataires(
                 notificationDAO.findUnreadByDestinataireId(destinataireId), destinataireId);
+    }
+
+    private Utilisateur utilisateurConnecte() {
+        Optional<Utilisateur> session = contexteAuthentification.getUtilisateurConnecte();
+        if (session == null) {
+            throw new IllegalStateException("Le contexte d'authentification a retourné null.");
+        }
+        Utilisateur utilisateur = session.orElseThrow(
+                () -> new SecurityException("Une session authentifiée est obligatoire."));
+        if (!utilisateur.isActif() || utilisateur.getId() <= 0) {
+            throw new SecurityException("Un utilisateur actif et persistant est obligatoire.");
+        }
+        return utilisateur;
     }
 
     private Utilisateur chargerUtilisateur(long id) throws SQLException {

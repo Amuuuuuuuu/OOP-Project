@@ -53,6 +53,20 @@ public final class AutorisationPieceJointe {
 
 
     /**
+     * Vérifie le droit de télécharger une pièce jointe précise.
+     * Si elle est liée à une intervention, l'agent doit en être le responsable.
+     * Sinon, les règles de consultation du signalement s'appliquent.
+     */
+    public static boolean peutTelecharger(
+            Utilisateur acteur, Signalement signalement,
+            Intervention intervention, List<Intervention> interventionsDuSignalement) {
+        if (intervention != null) {
+            return peutConsulterIntervention(acteur, signalement, intervention);
+        }
+        return peutConsulterSignalement(acteur, signalement, interventionsDuSignalement);
+    }
+
+    /**
      * Autorise l'ajout d'une pièce jointe sur un signalement existant.
      * Le citoyen lié peut ajouter des éléments au dossier hors catégorie
      * APRES_INTERVENTION. Un agent ne peut ajouter que les preuves de

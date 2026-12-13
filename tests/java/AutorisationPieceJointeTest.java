@@ -28,6 +28,15 @@ public final class AutorisationPieceJointeTest {
         assert !AutorisationPieceJointe.peutConsulterIntervention(otherAgent, linked, intervention);
         assert AutorisationPieceJointe.peutConsulterIntervention(owner, linked, intervention);
         assert !AutorisationPieceJointe.peutConsulterIntervention(other, linked, intervention);
+        // Téléchargement : contrôle exact de l'intervention lorsqu'elle est liée au fichier.
+        assert AutorisationPieceJointe.peutTelecharger(responsible, linked, intervention, List.of());
+        assert !AutorisationPieceJointe.peutTelecharger(otherAgent, linked, intervention, List.of());
+        assert AutorisationPieceJointe.peutTelecharger(owner, linked, intervention, List.of());
+        assert !AutorisationPieceJointe.peutTelecharger(other, linked, intervention, List.of());
+        assert AutorisationPieceJointe.peutTelecharger(responsible, linked, null, List.of(intervention));
+        assert !AutorisationPieceJointe.peutTelecharger(otherAgent, linked, null, List.of(intervention));
+        assert AutorisationPieceJointe.peutTelecharger(owner, linked, null, List.of());
+        assert !AutorisationPieceJointe.peutTelecharger(other, linked, null, List.of());
 
         Administrateur admin = new Administrateur();
         admin.setId(30);
