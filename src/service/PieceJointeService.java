@@ -104,8 +104,14 @@ public final class PieceJointeService {
         AtomicBoolean rollbackConfirme = new AtomicBoolean(true);
         AtomicBoolean verrouMysqlDetenu = new AtomicBoolean(false);
 
-        Optional<service.stockage.VerrouTentative> verrouOptionnel =
-                stockage.essayerVerrouillerTentative(tentativeId);
+        Optional<service.stockage.VerrouTentative> verrouOptionnel;
+        try {
+            verrouOptionnel = stockage.essayerVerrouillerTentative(tentativeId);
+        } catch (IOException lockFailure) {
+            try { fichierValide.contenu().close(); }
+            catch (IOException closeFailure) { lockFailure.addSuppressed(closeFailure); }
+            throw lockFailure;
+        }
         if (verrouOptionnel.isEmpty()) {
             try { fichierValide.contenu().close(); }
             catch (IOException ignored) { }
