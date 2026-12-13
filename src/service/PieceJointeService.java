@@ -185,11 +185,15 @@ public final class PieceJointeService {
         Utilisateur acteur = utilisateurConnecte();
         String valeur = normaliserDescription(description);
         if (valeur == null) throw new IllegalArgumentException("La description ne peut pas être vide.");
-        JdbcPieceJointeDAO dao = new JdbcPieceJointeDAO();
-        PieceJointe piece = dao.findById(pieceJointeId)
-                .orElseThrow(() -> new IllegalArgumentException("Pièce jointe introuvable."));
-        verifierAuteur(piece, acteur);
-        dao.updateDescription(pieceJointeId, valeur);
+        // L'identité de l'auteur est vérifiée dans la même instruction SQL
+        // que l'UPDATE afin d'éviter une fenêtre TOCTOU entre lecture et écriture.
+        boolean updated = new JdbcPieceJointeDAO().updateDescriptionIfAuthor(
+                pieceJointeId, acteur.getId(), valeur);
+        if (!updated) {
+            // Même réponse si la pièce n'existe pas ou appartient à un autre utilisateur.
+            throw new SecurityException(
+                    "Pièce jointe introuvable ou modification non autorisée.");
+        }
     }
 
     /**
