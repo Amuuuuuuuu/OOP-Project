@@ -234,6 +234,33 @@ public final class DiskStockagePrive implements StockagePrive {
         });
     }
 
+
+    @Override
+    public void reconcilierCommitIncertain(UUID idTentative, boolean commitConfirme) throws IOException {
+        avecVerrou(idTentative, manifeste -> {
+            if (manifeste.etat() != EtatManifesteFichier.COMMIT_INCERTAIN) {
+                throw new IOException("La tentative n'est pas en état COMMIT_INCERTAIN.");
+            }
+            for (EntreeManifesteFichier entree : manifeste.fichiers()) {
+                Path temporaire = resoudreCle(entree.cleTemporaire());
+                Path finale = resoudreCle(entree.cleFinale());
+                if (commitConfirme) {
+                    verifierEmpreinte(finale, entree);
+                    supprimerSiPresent(temporaire);
+                } else {
+                    supprimerSiPresent(temporaire);
+                    supprimerSiPresent(finale);
+                }
+            }
+            supprimerDossierVide(dossierTentative(temporaryRoot, idTentative));
+            if (!commitConfirme) {
+                supprimerDossierVide(dossierTentative(finalRoot, idTentative));
+            }
+            Files.delete(cheminManifeste(idTentative));
+            return null;
+        });
+    }
+
     private Copie copierEtCalculer(InputStream input, Path destination) throws IOException {
         MessageDigest digest;
         try { digest = MessageDigest.getInstance("SHA-256"); }
