@@ -406,7 +406,8 @@ public final class CreationSignalementService {
                         JdbcPieceJointeDAO pieceJointeDAO = new JdbcPieceJointeDAO(connection);
                         List<String> cheminsManifeste = stockage.lireManifeste(idTentative).fichiers().stream()
                                 .map(EntreeManifesteFichier::cleFinale).toList();
-                        List<String> chemins = pieceJointeDAO.findStoragePathsBySignalementId(signalement.getId());
+                        List<String> chemins = pieceJointeDAO.findStoragePathsBySignalementId(signalement.getId())
+                                .stream().filter(cheminsManifeste::contains).toList();
                         List<String> referencesExternes =
                                 pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(
                                         signalement.getId(), cheminsManifeste);
@@ -512,7 +513,8 @@ public final class CreationSignalementService {
                     List<String> cheminsManifeste = manifeste.fichiers().stream()
                             .map(EntreeManifesteFichier::cleFinale).toList();
                     long signalementId = courant.get().getId();
-                    List<String> chemins = pieceJointeDAO.findStoragePathsBySignalementId(signalementId);
+                    List<String> chemins = pieceJointeDAO.findStoragePathsBySignalementId(signalementId)
+                            .stream().filter(cheminsManifeste::contains).toList();
                     List<String> referencesExternes =
                             pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(
                                     signalementId, cheminsManifeste);
