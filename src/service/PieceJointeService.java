@@ -331,7 +331,12 @@ public final class PieceJointeService {
             return dao.deleteAndGetStoragePath(pieceJointeId);
         });
         if (chemin.isEmpty()) return false;
-        stockage.supprimerFichierFinal(chemin.get());
+        // Ne jamais supprimer un binaire encore référencé par une autre ligne.
+        List<String> referencesRestantes = new JdbcPieceJointeDAO()
+                .findStoragePathsReferencedOutsideSignalement(null, List.of(chemin.get()));
+        if (referencesRestantes.isEmpty()) {
+            stockage.supprimerFichierFinal(chemin.get());
+        }
         return true;
     }
 
