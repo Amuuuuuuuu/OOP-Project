@@ -84,10 +84,10 @@ public class ZoneGeographique {
         }
     }
 
-    public ArrayList<Service> getServices() { return services; }
-    public void setServices(ArrayList<Service> services) { this.services = services; }
-    public ArrayList<Signalement> getSignalements() { return signalements; }
-    public void setSignalements(ArrayList<Signalement> signalements) { this.signalements = signalements; }
+    public ArrayList<Service> getServices() { return new ArrayList<>(services); }
+    public void setServices(ArrayList<Service> services) { this.services = services == null ? new ArrayList<>() : new ArrayList<>(services); }
+    public ArrayList<Signalement> getSignalements() { return new ArrayList<>(signalements); }
+    public void setSignalements(ArrayList<Signalement> signalements) { this.signalements = signalements == null ? new ArrayList<>() : new ArrayList<>(signalements); }
 
     public void modifierInformations(String nom, String codePostal, String description) {
         if (nom == null || nom.trim().isEmpty())

@@ -267,11 +267,12 @@ CREATE TABLE signalement (
 ) ENGINE=InnoDB;
 
 CREATE TABLE reponse_questionnaire (
-    id_reponse       BIGINT NOT NULL AUTO_INCREMENT,
-    id_signalement   BIGINT NOT NULL,
-    code_question    VARCHAR(100) NOT NULL,
-    valeur_reponse   TEXT NOT NULL,
-    date_reponse     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_reponse          BIGINT NOT NULL AUTO_INCREMENT,
+    id_signalement      BIGINT NOT NULL,
+    version_definition  VARCHAR(20) NOT NULL COMMENT 'Version immuable du questionnaire utilisée',
+    code_question       VARCHAR(100) NOT NULL,
+    valeur_reponse      TEXT NOT NULL,
+    date_reponse        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_reponse_questionnaire PRIMARY KEY (id_reponse),
     CONSTRAINT uq_reponse_signalement_question UNIQUE (id_signalement, code_question),
     CONSTRAINT fk_reponse_signalement

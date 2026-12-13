@@ -1,0 +1,141 @@
+import model.enums.TypeFichier;
+import service.stockage.DiskStockagePrive;
+import service.stockage.EtatManifesteFichier;
+import service.stockage.FichierEntrant;
+import service.stockage.ManifesteFichier;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+
+public class DiskStockagePriveTest {
+    public static void main(String[] args) throws Exception {
+        Path root = Files.createTempDirectory("civitrack-storage-test-");
+        try {
+            DiskStockagePrive storage = new DiskStockagePrive(
+                    root, Duration.ofMinutes(2), 1024 * 1024, 5);
+
+            UUID operation = UUID.randomUUID();
+            UUID attempt = UUID.randomUUID();
+            byte[] content = "CiviTrack private attachment".getBytes(StandardCharsets.UTF_8);
+
+            ManifesteFichier prepared = storage.preparer(
+                    operation, attempt, "test-session",
+                    List.of(new FichierEntrant("preuve.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(content))));
+
+            assert prepared.etat() == EtatManifesteFichier.PREPARE;
+            assert prepared.fichiers().size() == 1;
+            assert prepared.fichiers().get(0).tailleOctets() == content.length;
+            assert storage.verifierLease(attempt).leaseActive(java.time.Instant.now());
+
+            ManifesteFichier promoted = storage.promouvoir(attempt);
+            assert promoted.etat() == EtatManifesteFichier.PROMOTION_EN_COURS;
+            // La promotion répétée doit être idempotente.
+            ManifesteFichier promotedAgain = storage.promouvoir(attempt);
+            assert promotedAgain.etat() == EtatManifesteFichier.PROMOTION_EN_COURS;
+
+            Path finalDirectory = root.resolve("final").resolve(attempt.toString());
+            try (var files = Files.list(finalDirectory)) {
+                Path finalFile = files.findFirst().orElseThrow();
+                assert java.util.Arrays.equals(Files.readAllBytes(finalFile), content);
+            }
+
+            String finalKey = promoted.fichiers().get(0).cleFinale();
+            try (var downloaded = storage.ouvrirFichierFinal(finalKey)) {
+                assert java.util.Arrays.equals(downloaded.readAllBytes(), content);
+            }
+            boolean temporaryReadRejected = false;
+            try { storage.ouvrirFichierFinal(promoted.fichiers().get(0).cleTemporaire()); }
+            catch (java.io.IOException expected) { temporaryReadRejected = true; }
+            assert temporaryReadRejected;
+            boolean traversalReadRejected = false;
+            try { storage.ouvrirFichierFinal("../secret"); }
+            catch (java.io.IOException expected) { traversalReadRejected = true; }
+            assert traversalReadRejected;
+            storage.finaliser(attempt);
+            assert !Files.exists(root.resolve("manifests").resolve(attempt + ".properties"));
+            try (var files = Files.list(finalDirectory)) {
+                assert files.count() == 1;
+            }
+            storage.supprimerFichierFinal(finalKey);
+            assert !Files.exists(finalDirectory);
+
+            boolean traversalRejected = false;
+            try {
+                storage.supprimerFichierFinal("../tmp/foreign-file");
+            } catch (java.io.IOException expected) {
+                traversalRejected = true;
+            }
+            assert traversalRejected;
+
+            UUID uncertainAttempt = UUID.randomUUID();
+            storage.preparer(UUID.randomUUID(), uncertainAttempt, "test-session",
+                    List.of(new FichierEntrant("preuve-2.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(content))));
+            storage.promouvoir(uncertainAttempt);
+            storage.marquerCommitIncertain(uncertainAttempt);
+            boolean uncertainProtected = false;
+            try {
+                storage.finaliser(uncertainAttempt);
+            } catch (java.io.IOException expected) {
+                uncertainProtected = true;
+            }
+            assert uncertainProtected;
+            boolean leaseRenewalProtected = false;
+            try {
+                storage.renouvelerLease(uncertainAttempt);
+            } catch (java.io.IOException expected) {
+                leaseRenewalProtected = true;
+            }
+            assert leaseRenewalProtected;
+            Path uncertainManifest = root.resolve("manifests").resolve(uncertainAttempt + ".properties");
+            assert Files.exists(uncertainManifest);
+
+            // Simule une reprise avec une nouvelle instance : le manifeste est relu depuis le disque.
+            DiskStockagePrive restartedStorage = new DiskStockagePrive(
+                    root, Duration.ofMinutes(2), 1024 * 1024, 5);
+            Path uncertainFinalDirectory = root.resolve("final").resolve(uncertainAttempt.toString());
+            restartedStorage.reconcilierCommitIncertain(uncertainAttempt, true);
+            assert !Files.exists(uncertainManifest);
+            try (var files = Files.list(uncertainFinalDirectory)) {
+                assert files.count() == 1;
+            }
+
+            UUID rolledBackAttempt = UUID.randomUUID();
+            restartedStorage.preparer(UUID.randomUUID(), rolledBackAttempt, "test-session",
+                    List.of(new FichierEntrant("preuve-rollback.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(content))));
+            restartedStorage.promouvoir(rolledBackAttempt);
+            restartedStorage.marquerCommitIncertain(rolledBackAttempt);
+            Path rollbackFinalDirectory = root.resolve("final").resolve(rolledBackAttempt.toString());
+            restartedStorage.reconcilierCommitIncertain(rolledBackAttempt, false);
+            assert !Files.exists(root.resolve("manifests").resolve(rolledBackAttempt + ".properties"));
+            assert !Files.exists(rollbackFinalDirectory);
+
+            UUID abandonedAttempt = UUID.randomUUID();
+            restartedStorage.preparer(UUID.randomUUID(), abandonedAttempt, "test-session",
+                    List.of(new FichierEntrant("preuve-abandon.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(content))));
+            Path abandonedTmp = root.resolve("tmp").resolve(abandonedAttempt.toString());
+            Files.writeString(abandonedTmp.resolve("orphan.bin"), "orphan");
+            restartedStorage.abandonner(abandonedAttempt);
+            assert !Files.exists(abandonedTmp);
+            assert !Files.exists(root.resolve("final").resolve(abandonedAttempt.toString()));
+            assert !Files.exists(root.resolve("manifests").resolve(abandonedAttempt + ".properties"));
+
+            System.out.println("DiskStockagePriveTest: OK");
+        } finally {
+            try (var paths = Files.walk(root)) {
+                paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                    try { Files.deleteIfExists(path); }
+                    catch (java.io.IOException e) { throw new RuntimeException(e); }
+                });
+            }
+        }
+    }
+}

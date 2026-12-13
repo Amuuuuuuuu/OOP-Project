@@ -87,27 +87,27 @@ public class Citoyen extends Utilisateur {
     }
 
     public ArrayList<Signalement> getSignalements() {
-        return signalements;
+        return new ArrayList<>(signalements);
     }
 
     public void setSignalements(ArrayList<Signalement> signalements) {
-        this.signalements = signalements;
+        this.signalements = signalements == null ? new ArrayList<>() : new ArrayList<>(signalements);
     }
 
     public ArrayList<Confirmation> getConfirmations() {
-        return confirmations;
+        return new ArrayList<>(confirmations);
     }
 
     public void setConfirmations(ArrayList<Confirmation> confirmations) {
-        this.confirmations = confirmations;
+        this.confirmations = confirmations == null ? new ArrayList<>() : new ArrayList<>(confirmations);
     }
 
     public ArrayList<Contestation> getContestations() {
-        return contestations;
+        return new ArrayList<>(contestations);
     }
 
     public void setContestations(ArrayList<Contestation> contestations) {
-        this.contestations = contestations;
+        this.contestations = contestations == null ? new ArrayList<>() : new ArrayList<>(contestations);
     }
 
     // Met à jour les canaux de notification choisis.

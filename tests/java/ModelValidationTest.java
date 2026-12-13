@@ -32,6 +32,8 @@ public final class ModelValidationTest {
         testContestationDecision();
         testDecimalAndPointConstraints();
         testCitizenNotificationDefaults();
+        testCollectionEncapsulation();
+        testCommentaireContentValidation();
         testSignalementCitizenLink();
         testAgentRequiresService();
         System.out.println("Java model tests passed: " + assertions + " assertions.");
@@ -190,6 +192,56 @@ public final class ModelValidationTest {
                 "signalement citizen association uses the citoyenLie model role");
     }
 
+
+
+    private static void testCollectionEncapsulation() {
+        Citoyen citoyen = new Citoyen();
+        ArrayList<Signalement> source = new ArrayList<>();
+        Signalement signalement = new Signalement();
+        source.add(signalement);
+        citoyen.setSignalements(source);
+        source.clear();
+        check(citoyen.getSignalements().size() == 1,
+                "citizen copies collection input on assignment");
+
+        ArrayList<Signalement> exposed = citoyen.getSignalements();
+        exposed.clear();
+        check(citoyen.getSignalements().size() == 1,
+                "citizen does not expose its internal collection");
+
+        Signalement parent = new Signalement();
+        ArrayList<model.signalement.Commentaire> commentaires = new ArrayList<>();
+        commentaires.add(new model.signalement.Commentaire());
+        parent.setCommentaires(commentaires);
+        commentaires.clear();
+        check(parent.getCommentaires().size() == 1,
+                "signalement copies collection input on assignment");
+        parent.getCommentaires().clear();
+        check(parent.getCommentaires().size() == 1,
+                "signalement does not expose its internal collection");
+
+        Service service = new Service();
+        ArrayList<Agent> agents = new ArrayList<>();
+        agents.add(new Agent());
+        service.setEmployes(new ArrayList<>(agents));
+        agents.clear();
+        check(service.getEmployes().size() == 1,
+                "service stores an independent collection copy");
+        service.getEmployes().clear();
+        check(service.getEmployes().size() == 1,
+                "service getter returns an independent collection copy");
+    }
+
+    private static void testCommentaireContentValidation() {
+        model.signalement.Commentaire commentaire = new model.signalement.Commentaire();
+        commentaire.setContenu("  Commentaire valide  ");
+        check("Commentaire valide".equals(commentaire.getContenu()),
+                "comment content is trimmed");
+        expect(IllegalArgumentException.class, () -> commentaire.setContenu("  "),
+                "blank comment content rejected");
+        expect(IllegalArgumentException.class, () -> commentaire.modifierContenu(null),
+                "null edited comment content rejected");
+    }
 
     private static void testAgentRequiresService() {
         Agent agent = new Agent();

@@ -167,15 +167,34 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
     }
 
     @Override
-    public void updateDescription(long id, String description) throws SQLException {
-        withConnection(connection -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "UPDATE piece_jointe SET description = ? WHERE id_piece_jointe = ?")) {
+    public boolean updateDescriptionIfAuthor(long id, long authorId,
+                                             String description) throws SQLException {
+        if (id <= 0 || authorId <= 0) {
+            throw new IllegalArgumentException("Identifiants de pièce jointe et d'auteur invalides.");
+        }
+        return withConnection(connection -> {
+            String sql = "UPDATE piece_jointe SET description = ? "
+                    + "WHERE id_piece_jointe = ? AND id_auteur = ?";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setString(1, description);
                 statement.setLong(2, id);
-                statement.executeUpdate();
+                statement.setLong(3, authorId);
+                if (statement.executeUpdate() == 1) {
+                    return true;
+                }
             }
-            return null;
+
+            // MySQL peut retourner 0 si la description est déjà identique.
+            // Vérifier alors l'appartenance sans confondre "aucun changement"
+            // avec "ligne absente ou auteur différent".
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "SELECT 1 FROM piece_jointe WHERE id_piece_jointe = ? AND id_auteur = ?")) {
+                statement.setLong(1, id);
+                statement.setLong(2, authorId);
+                try (ResultSet rs = statement.executeQuery()) {
+                    return rs.next();
+                }
+            }
         });
     }
 

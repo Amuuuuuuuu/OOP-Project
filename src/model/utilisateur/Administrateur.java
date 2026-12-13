@@ -13,10 +13,10 @@ public class Administrateur extends Employe {
     }
 
     public ArrayList<Affectation> getAffectationsCreees() {
-        return affectationsCreees;
+        return new ArrayList<>(affectationsCreees);
     }
 
     public void setAffectationsCreees(ArrayList<Affectation> affectationsCreees) {
-        this.affectationsCreees = affectationsCreees;
+        this.affectationsCreees = affectationsCreees == null ? new ArrayList<>() : new ArrayList<>(affectationsCreees);
     }
 }

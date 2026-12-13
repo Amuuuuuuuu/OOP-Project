@@ -1,0 +1,87 @@
+import dao.jdbc.JdbcTransactionManager;
+
+import java.lang.reflect.Proxy;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+public class JdbcTransactionManagerTest {
+    public static void main(String[] args) throws Exception {
+        List<String> events = new ArrayList<>();
+        AtomicBoolean closed = new AtomicBoolean(false);
+
+        Connection connection = (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[]{Connection.class},
+                (proxy, method, arguments) -> {
+                    switch (method.getName()) {
+                        case "setAutoCommit":
+                            return null;
+                        case "commit":
+                            events.add("commit");
+                            throw new SQLException("Simulated uncertain commit");
+                        case "rollback":
+                            events.add("rollback");
+                            return null;
+                        case "close":
+                            closed.set(true);
+                            events.add("close");
+                            return null;
+                        case "isClosed":
+                            return closed.get();
+                        case "toString":
+                            return "TestConnection";
+                        default:
+                            if (method.getReturnType().equals(boolean.class)) return false;
+                            if (method.getReturnType().equals(int.class)) return 0;
+                            if (method.getReturnType().equals(long.class)) return 0L;
+                            return null;
+                    }
+                });
+
+        JdbcTransactionManager manager = new JdbcTransactionManager(() -> connection);
+        boolean commitFailed = false;
+        try {
+            manager.executeInTransaction(
+                    ignored -> "result",
+                    (activeConnection, failure) -> {
+                        if (closed.get()) throw new AssertionError("Connection closed before failure handler.");
+                        events.add("mark-uncertain");
+                    });
+        } catch (SQLException expected) {
+            commitFailed = true;
+        }
+
+        assert commitFailed;
+        assert events.equals(List.of("commit", "mark-uncertain", "rollback", "close")) : events;
+        assert closed.get();
+
+        List<String> rollbackEvents = new ArrayList<>();
+        Connection secondConnection = (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[]{Connection.class},
+                (proxy, method, arguments) -> {
+                    if (method.getName().equals("setAutoCommit")) return null;
+                    if (method.getName().equals("rollback")) { rollbackEvents.add("rollback"); return null; }
+                    if (method.getName().equals("close")) { rollbackEvents.add("close"); return null; }
+                    if (method.getName().equals("commit")) { rollbackEvents.add("commit"); return null; }
+                    if (method.getReturnType().equals(boolean.class)) return false;
+                    return null;
+                });
+        JdbcTransactionManager secondManager = new JdbcTransactionManager(() -> secondConnection);
+        AtomicBoolean callbackSkipped = new AtomicBoolean(false);
+        try {
+            secondManager.executeInTransaction(
+                    ignored -> { throw new SQLException("Operation failed before commit"); },
+                    (activeConnection, failure) -> callbackSkipped.set(true));
+        } catch (SQLException expected) {
+            // Expected rollback.
+        }
+        assert !callbackSkipped.get();
+        assert rollbackEvents.equals(List.of("rollback", "close")) : rollbackEvents;
+
+        System.out.println("JdbcTransactionManagerTest: OK");
+    }
+}

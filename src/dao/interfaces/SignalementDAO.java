@@ -21,6 +21,9 @@ public interface SignalementDAO {
 
     Optional<Signalement> findById(long id) throws SQLException;
 
+    /** Charge un signalement en verrouillant sa ligne jusqu'à la fin de la transaction. */
+    Optional<Signalement> findByIdForUpdate(long id) throws SQLException;
+
     Optional<Signalement> findByReference(String reference) throws SQLException;
 
     /**

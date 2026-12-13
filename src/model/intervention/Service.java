@@ -73,35 +73,35 @@ public class Service {
     }
 
     public ArrayList<Affectation> getAffectations() {
-        return affectations;
+        return new ArrayList<>(affectations);
     }
 
     public void setAffectations(ArrayList<Affectation> affectations) {
-        this.affectations = affectations;
+        this.affectations = affectations == null ? new ArrayList<>() : new ArrayList<>(affectations);
     }
 
     public ArrayList<Employe> getEmployes() {
-        return employes;
+        return new ArrayList<>(employes);
     }
 
     public void setEmployes(ArrayList<Employe> employes) {
-        this.employes = employes;
+        this.employes = employes == null ? new ArrayList<>() : new ArrayList<>(employes);
     }
 
     public ArrayList<CompetenceService> getCompetences() {
-        return competences;
+        return new ArrayList<>(competences);
     }
 
     public void setCompetences(ArrayList<CompetenceService> competences) {
-        this.competences = competences;
+        this.competences = competences == null ? new ArrayList<>() : new ArrayList<>(competences);
     }
 
     public ArrayList<ZoneGeographique> getZonesCouvertes() {
-        return zonesCouvertes;
+        return new ArrayList<>(zonesCouvertes);
     }
 
     public void setZonesCouvertes(ArrayList<ZoneGeographique> zonesCouvertes) {
-        this.zonesCouvertes = zonesCouvertes;
+        this.zonesCouvertes = zonesCouvertes == null ? new ArrayList<>() : new ArrayList<>(zonesCouvertes);
     }
 
     // Met à jour les informations descriptives du service.

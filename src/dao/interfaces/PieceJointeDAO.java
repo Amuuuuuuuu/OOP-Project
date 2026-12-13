@@ -25,8 +25,16 @@ public interface PieceJointeDAO {
      */
     long insert(PieceJointe pieceJointe) throws SQLException;
 
-    /** Met à jour uniquement la description. */
-    void updateDescription(long pieceJointeId, String description) throws SQLException;
+    /**
+     * Met à jour la description uniquement si l'utilisateur est l'auteur.
+     * L'UPDATE est conditionné par l'identifiant de l'auteur. Si MySQL indique
+     * zéro ligne modifiée, une lecture ciblée distingue une description déjà
+     * identique d'une ligne absente ou appartenant à un autre auteur.
+     *
+     * @return true si la pièce jointe appartient à cet auteur et reste présente.
+     */
+    boolean updateDescriptionIfAuthor(long pieceJointeId, long authorId,
+                                      String description) throws SQLException;
 
     /**
      * Supprime les métadonnées et retourne le chemin privé précédemment stocké,

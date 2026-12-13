@@ -32,7 +32,9 @@ public class Commentaire {
     }
 
     public void setContenu(String contenu) {
-        this.contenu = contenu;
+        if (contenu == null || contenu.trim().isEmpty())
+            throw new IllegalArgumentException("Le contenu du commentaire est obligatoire.");
+        this.contenu = contenu.trim();
     }
 
     public LocalDateTime getDateCreation() {
@@ -69,7 +71,7 @@ public class Commentaire {
 
     // Exécute cette opération métier de la classe.
     public void modifierContenu(String contenu) {
-        this.contenu = contenu;
+        setContenu(contenu);
         this.dateModification = LocalDateTime.now();
     }
 }

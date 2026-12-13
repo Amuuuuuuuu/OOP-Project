@@ -5,6 +5,10 @@ on:
     branches: [test]
     paths:
       - 'src/model/**'
+      - 'src/service/**'
+      - 'src/main/resources/**'
+      - 'Database/01_CiviTrack_Schema_MySQL.sql'
+      - 'Database/migrations/**'
       - 'src/config/**'
       - 'src/dao/**'
       - 'tests/java/**'
@@ -14,6 +18,9 @@ on:
   push:
     paths:
       - 'src/model/**'
+      - 'src/service/**'
+      - 'src/main/resources/**'
+      - 'Database/01_CiviTrack_Schema_MySQL.sql'
       - 'src/config/**'
       - 'src/dao/**'
       - 'tests/java/**'
@@ -27,11 +34,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Set up Java 17
+      - name: Set up Java 27
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '27'
           cache: maven
       - name: Compile project with Maven
         run: mvn --batch-mode --no-transfer-progress -DskipTests package
