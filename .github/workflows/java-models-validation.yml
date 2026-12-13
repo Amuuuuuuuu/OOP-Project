@@ -5,6 +5,9 @@ on:
     branches: [test]
     paths:
       - 'src/model/**'
+      - 'src/service/**'
+      - 'src/main/resources/**'
+      - 'Database/01_CiviTrack_Schema_MySQL.sql'
       - 'src/config/**'
       - 'src/dao/**'
       - 'tests/java/**'
