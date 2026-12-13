@@ -77,6 +77,9 @@ jobs:
           CIVITRACK_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/civitrack_test?allowPublicKeyRetrieval=true&connectionTimeZone=SERVER&forceConnectionTimeZoneToSession=false&useUnicode=true&characterEncoding=UTF-8
           CIVITRACK_TEST_DB_USER: root
           CIVITRACK_TEST_DB_PASSWORD: root
+          CIVITRACK_DB_URL: jdbc:mysql://127.0.0.1:3306/civitrack_test?allowPublicKeyRetrieval=true&connectionTimeZone=SERVER&forceConnectionTimeZoneToSession=false&useUnicode=true&characterEncoding=UTF-8
+          CIVITRACK_DB_USER: root
+          CIVITRACK_DB_PASSWORD: root
         run: |
           DEPS="$(cat target/integration.classpath)"
           java -ea -cp "target/classes:target/test-classes:$DEPS" CreationSignalementMySqlIntegrationTest
