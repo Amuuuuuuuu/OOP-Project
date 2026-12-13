@@ -46,6 +46,17 @@ public class DiskStockagePriveTest {
             }
 
             String finalKey = promoted.fichiers().get(0).cleFinale();
+            try (var downloaded = storage.ouvrirFichierFinal(finalKey)) {
+                assert java.util.Arrays.equals(downloaded.readAllBytes(), content);
+            }
+            boolean temporaryReadRejected = false;
+            try { storage.ouvrirFichierFinal(promoted.fichiers().get(0).cleTemporaire()); }
+            catch (java.io.IOException expected) { temporaryReadRejected = true; }
+            assert temporaryReadRejected;
+            boolean traversalReadRejected = false;
+            try { storage.ouvrirFichierFinal("../secret"); }
+            catch (java.io.IOException expected) { traversalReadRejected = true; }
+            assert traversalReadRejected;
             storage.finaliser(attempt);
             assert !Files.exists(root.resolve("manifests").resolve(attempt + ".properties"));
             try (var files = Files.list(finalDirectory)) {
