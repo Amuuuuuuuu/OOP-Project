@@ -61,8 +61,11 @@ public interface SignalementDAO {
 
     /**
      * Met à jour les détails modifiables du signalement, sans modifier son
-     * statut ni son signalement original. Les transitions de statut sont
-     * réservées aux opérations métier dédiées et doivent être historisées.
+     * statut, son signalement original ni son mode de création anonyme.
+     * Le mode anonyme est immuable via cette opération, car sa modification
+     * doit aussi traiter l'empreinte code_suivi_hash par une opération dédiée.
+     * Les transitions de statut sont réservées aux opérations métier dédiées
+     * et doivent être historisées.
      */
     void updateDetails(Signalement signalement) throws SQLException;
 
