@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/27"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="client.controller.LoginController"
+      alignment="CENTER"
+      spacing="14"
+      stylesheets="@../styles/client.css"
+      styleClass="page-root">
+    <padding>
+        <Insets top="42" right="48" bottom="42" left="48"/>
+    </padding>
+
+    <Label text="CiviTrack" styleClass="brand-title"/>
+    <Label text="Connectez-vous à votre espace" styleClass="subtitle"/>
+
+    <VBox spacing="7" maxWidth="360">
+        <Label text="Adresse email" styleClass="field-label"/>
+        <TextField fx:id="emailField"
+                   promptText="nom@exemple.com"
+                   maxWidth="Infinity"
+                   styleClass="text-field"/>
+        <Label text="Mot de passe" styleClass="field-label"/>
+        <PasswordField fx:id="passwordField"
+                       promptText="Votre mot de passe"
+                       maxWidth="Infinity"
+                       onAction="#handleLogin"
+                       styleClass="text-field"/>
+        <Button fx:id="loginButton"
+                text="Se connecter"
+                onAction="#handleLogin"
+                maxWidth="Infinity"
+                styleClass="primary-button"/>
+        <Label fx:id="feedbackLabel" wrapText="true" styleClass="feedback"/>
+    </VBox>
+    <Label text="Plateforme de suivi des signalements citoyens" styleClass="footer-text"/>
+</VBox>
