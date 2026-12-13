@@ -34,6 +34,14 @@ public final class ServeurHttpBackend implements AutoCloseable {
 
     public ServeurHttpBackend(BackendAuthentification authentification,
                               InetSocketAddress adresse) throws IOException {
+        this(authentification, null, null, adresse);
+    }
+
+    /** Construit le serveur avec les Services métier exposés par l'API. */
+    public ServeurHttpBackend(BackendAuthentification authentification,
+                              service.SignalementService signalements,
+                              service.NotificationService notifications,
+                              InetSocketAddress adresse) throws IOException {
         if (authentification == null || adresse == null) {
             throw new IllegalArgumentException("Authentification et adresse HTTP obligatoires.");
         }
@@ -48,6 +56,7 @@ public final class ServeurHttpBackend implements AutoCloseable {
         this.serveur.setExecutor(executant);
         this.serveur.createContext("/api/auth/login", this::connecter);
         this.serveur.createContext("/api/auth/logout", this::deconnecter);
+        new RoutesMetierHttp(authentification, signalements, notifications).enregistrer(serveur);
     }
 
     /** Construit une adresse locale non exposée aux autres machines du réseau. */
