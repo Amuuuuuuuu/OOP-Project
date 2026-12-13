@@ -24,6 +24,25 @@ public class StockagePriveContractTest {
 
         assert manifest.fichiers().size() == 1;
         assert manifest.leaseActive(now);
+
+        EntreeManifesteFichier planned = new EntreeManifesteFichier(
+                "pending.jpg", TypeFichier.IMAGE,
+                "tmp/planned/pending.bin", "final/planned/pending.bin",
+                0, "0".repeat(64));
+        ManifesteFichier preparing = new ManifesteFichier(
+                UUID.randomUUID(), UUID.randomUUID(), "backend-session",
+                EtatManifesteFichier.PREPARATION_EN_COURS, now, now, now.plusSeconds(60),
+                List.of(planned));
+        assert preparing.fichiers().get(0).tailleOctets() == 0;
+        boolean placeholderRejectedAfterPreparation = false;
+        try {
+            new ManifesteFichier(
+                    preparing.idOperation(), preparing.idTentative(), preparing.proprietaire(),
+                    EtatManifesteFichier.PREPARE, now, now, now.plusSeconds(60), List.of(planned));
+        } catch (IllegalArgumentException expected) {
+            placeholderRejectedAfterPreparation = true;
+        }
+        assert placeholderRejectedAfterPreparation;
         assert !manifest.leaseActive(now.plusSeconds(60));
 
         boolean immutable = false;
