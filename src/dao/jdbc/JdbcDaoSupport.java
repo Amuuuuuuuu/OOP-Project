@@ -1,19 +1,11 @@
 package dao.jdbc;
 
 import config.DatabaseConnection;
-
 import java.sql.Connection;
 import java.sql.SQLException;
 
-/**
- * Support commun aux DAO JDBC.
- *
- * Un DAO construit sans Connection ouvre une connexion par opération et la ferme.
- * Un DAO construit avec une Connection partage celle-ci avec la transaction
- * appelante et ne la ferme jamais.
- */
+/** Support commun aux DAO JDBC et gestion des connexions partagées. */
 public abstract class JdbcDaoSupport {
-
     @FunctionalInterface
     protected interface SqlWork<T> {
         T execute(Connection connection) throws SQLException;
@@ -32,11 +24,14 @@ public abstract class JdbcDaoSupport {
         this.sharedConnection = connection;
     }
 
-    protected final boolean hasSharedConnection() {\n        return sharedConnection != null;\n    }\n\n    protected final <T> T withConnection(SqlWork<T> work) throws SQLException {
+    protected final boolean hasSharedConnection() {
+        return sharedConnection != null;
+    }
+
+    protected final <T> T withConnection(SqlWork<T> work) throws SQLException {
         if (sharedConnection != null) {
             return work.execute(sharedConnection);
         }
-
         try (Connection connection = DatabaseConnection.getConnection()) {
             return work.execute(connection);
         }
