@@ -49,13 +49,16 @@ public class JdbcTransactionManagerTest {
                     (activeConnection, failure) -> {
                         if (closed.get()) throw new AssertionError("Connection closed before failure handler.");
                         events.add("mark-uncertain");
+                    },
+                    (activeConnection, commitConfirmed, rollbackConfirmed) -> {
+                        events.add("completion:" + commitConfirmed + ":" + rollbackConfirmed);
                     });
         } catch (SQLException expected) {
             commitFailed = true;
         }
 
         assert commitFailed;
-        assert events.equals(List.of("commit", "mark-uncertain", "rollback", "close")) : events;
+        assert events.equals(List.of("commit", "mark-uncertain", "rollback", "completion:false:true", "close")) : events;
         assert closed.get();
 
         List<String> rollbackEvents = new ArrayList<>();
@@ -75,12 +78,14 @@ public class JdbcTransactionManagerTest {
         try {
             secondManager.executeInTransaction(
                     ignored -> { throw new SQLException("Operation failed before commit"); },
-                    (activeConnection, failure) -> callbackSkipped.set(true));
+                    (activeConnection, failure) -> callbackSkipped.set(true),
+                    (activeConnection, commitConfirmed, rollbackConfirmed) ->
+                            rollbackEvents.add("completion:" + commitConfirmed + ":" + rollbackConfirmed));
         } catch (SQLException expected) {
             // Expected rollback.
         }
         assert !callbackSkipped.get();
-        assert rollbackEvents.equals(List.of("rollback", "close")) : rollbackEvents;
+        assert rollbackEvents.equals(List.of("rollback", "completion:false:true", "close")) : rollbackEvents;
 
         System.out.println("JdbcTransactionManagerTest: OK");
     }
