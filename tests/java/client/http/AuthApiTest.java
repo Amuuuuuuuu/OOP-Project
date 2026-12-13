@@ -37,7 +37,7 @@ public final class AuthApiTest {
             char[] password = "Correct-Horse-42!".toCharArray();
 
             AuthApi.SessionResponse session = authApi.login("citoyen@example.test", password).join();
-            java.util.Arrays.fill(password, '\\0');
+            java.util.Arrays.fill(password, (char) 0);
 
             assert "test-session-token".equals(session.jeton()) : "Session token not parsed";
             assert loginBody.get().contains("\"email\":\"citoyen@example.test\"")
