@@ -137,6 +137,9 @@ public final class DiskStockagePrive implements StockagePrive {
     @Override
     public ManifesteFichier renouvelerLease(UUID idTentative) throws IOException {
         return avecVerrou(idTentative, manifeste -> {
+            if (manifeste.etat() == EtatManifesteFichier.COMMIT_INCERTAIN) {
+                throw new IOException("Une lease ne peut pas être renouvelée pendant une réconciliation.");
+            }
             verifierLeaseActive(manifeste);
             Instant now = clock.instant();
             ManifesteFichier renouvele = copier(manifeste, manifeste.etat(), now, now.plus(dureeLease));
@@ -148,6 +151,9 @@ public final class DiskStockagePrive implements StockagePrive {
     @Override
     public ManifesteFichier verifierLease(UUID idTentative) throws IOException {
         return avecVerrou(idTentative, manifeste -> {
+            if (manifeste.etat() == EtatManifesteFichier.COMMIT_INCERTAIN) {
+                throw new IOException("La tentative doit être réconciliée avant toute reprise.");
+            }
             verifierLeaseActive(manifeste);
             return manifeste;
         });
@@ -205,12 +211,8 @@ public final class DiskStockagePrive implements StockagePrive {
             if (manifeste.etat() == EtatManifesteFichier.COMMIT_INCERTAIN) {
                 throw new IOException("Nettoyage interdit : le résultat du COMMIT doit être réconcilié.");
             }
-            for (EntreeManifesteFichier entree : manifeste.fichiers()) {
-                supprimerSiPresent(resoudreCle(entree.cleTemporaire()));
-                supprimerSiPresent(resoudreCle(entree.cleFinale()));
-            }
-            supprimerDossierVide(dossierTentative(temporaryRoot, idTentative));
-            supprimerDossierVide(dossierTentative(finalRoot, idTentative));
+            supprimerArborescencePrivee(dossierTentative(temporaryRoot, idTentative), temporaryRoot);
+            supprimerArborescencePrivee(dossierTentative(finalRoot, idTentative), finalRoot);
             Files.deleteIfExists(cheminManifeste(idTentative));
             return null;
         });
@@ -252,9 +254,9 @@ public final class DiskStockagePrive implements StockagePrive {
                     supprimerSiPresent(finale);
                 }
             }
-            supprimerDossierVide(dossierTentative(temporaryRoot, idTentative));
+            supprimerArborescencePrivee(dossierTentative(temporaryRoot, idTentative), temporaryRoot);
             if (!commitConfirme) {
-                supprimerDossierVide(dossierTentative(finalRoot, idTentative));
+                supprimerArborescencePrivee(dossierTentative(finalRoot, idTentative), finalRoot);
             }
             Files.delete(cheminManifeste(idTentative));
             return null;
@@ -401,6 +403,26 @@ public final class DiskStockagePrive implements StockagePrive {
         if (Files.isSymbolicLink(path)) throw new IOException("Suppression d'un lien symbolique refusée.");
         Files.deleteIfExists(path);
     }
+    private void supprimerArborescencePrivee(Path dossier, Path parentAutorise) throws IOException {
+        Path normalise = dossier.toAbsolutePath().normalize();
+        Path parent = parentAutorise.toAbsolutePath().normalize();
+        if (!normalise.startsWith(parent) || normalise.equals(parent)) {
+            throw new IOException("Suppression hors du répertoire de tentative interdite.");
+        }
+        if (!Files.exists(normalise, LinkOption.NOFOLLOW_LINKS)) return;
+        if (Files.isSymbolicLink(normalise)) {
+            throw new IOException("Suppression d'un lien symbolique refusée.");
+        }
+        if (Files.isDirectory(normalise, LinkOption.NOFOLLOW_LINKS)) {
+            try (var enfants = Files.list(normalise)) {
+                for (Path enfant : enfants.toList()) {
+                    supprimerArborescencePrivee(enfant, normalise);
+                }
+            }
+        }
+        Files.deleteIfExists(normalise);
+    }
+
     private void supprimerDossierVide(Path path) throws IOException {
         if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(path)) {
             try (var entries = Files.list(path)) {
