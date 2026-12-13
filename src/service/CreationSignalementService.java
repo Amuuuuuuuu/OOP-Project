@@ -299,7 +299,7 @@ public final class CreationSignalementService {
                     piece.setTypeFichier(entree.type());
                     piece.setCategoriePieceJointe(CategoriePieceJointe.AVANT_INTERVENTION);
                     piece.setDateAjout(signalement.getDateCreation());
-                    pieceJointeDAO.insert(piece);
+                    pieceJointeDAO.insert(piece, idTentative);
                 }
                 stockage.promouvoir(idTentative);
             }
