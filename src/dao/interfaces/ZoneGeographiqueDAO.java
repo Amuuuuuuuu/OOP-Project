@@ -14,6 +14,17 @@ public interface ZoneGeographiqueDAO {
 
     List<ZoneGeographique> findChildren(long parentZoneId) throws SQLException;
 
+    /**
+     * Recherche une zone contenant le point géographique fourni.
+     *
+     * Les coordonnées reçues sont en degrés WGS 84 (SRID 4326).
+     * L'implémentation doit respecter l'ordre longitude/latitude attendu
+     * pour un point WKT explicite, par exemple avec axis-order=long-lat
+     * lors de la construction de la géométrie MySQL.
+     *
+     * @param latitude latitude comprise entre -90 et 90
+     * @param longitude longitude comprise entre -180 et 180
+     */
     Optional<ZoneGeographique> findContainingPoint(
             BigDecimal latitude,
             BigDecimal longitude
