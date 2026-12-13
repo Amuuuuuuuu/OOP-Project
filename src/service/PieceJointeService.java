@@ -79,6 +79,18 @@ public final class PieceJointeService {
             throw new IllegalArgumentException("Identifiant d'intervention invalide.");
         }
 
+        Signalement signalementPrealable = new JdbcSignalementDAO().findById(signalementId)
+                .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable."));
+        Intervention interventionPrealable = null;
+        if (interventionId != null) {
+            interventionPrealable = new JdbcInterventionDAO().findById(interventionId)
+                    .orElseThrow(() -> new IllegalArgumentException("Intervention introuvable."));
+        }
+        if (!AutorisationPieceJointe.peutAjouter(
+                auteur, signalementPrealable, interventionPrealable, categorie)) {
+            throw new SecurityException("Ajout de pièce jointe non autorisé pour ce dossier.");
+        }
+
         UUID operationId = UUID.randomUUID();
         UUID tentativeId = UUID.randomUUID();
         ManifesteFichier manifeste = stockage.preparer(
@@ -96,7 +108,7 @@ public final class PieceJointeService {
 
                 Intervention intervention = null;
                 if (interventionId != null) {
-                    intervention = interventionDAO.findById(interventionId)
+                    intervention = interventionDAO.findByIdForUpdate(interventionId)
                             .orElseThrow(() -> new SQLException("Intervention introuvable : " + interventionId));
                     if (intervention.getAffectation() == null
                             || intervention.getAffectation().getSignalement() == null
@@ -104,6 +116,10 @@ public final class PieceJointeService {
                         throw new SecurityException(
                                 "L'intervention ne dépend pas du signalement indiqué.");
                     }
+                }
+
+                if (!AutorisationPieceJointe.peutAjouter(auteur, signalement, intervention, categorie)) {
+                    throw new SecurityException("Ajout de pièce jointe non autorisé pour ce dossier.");
                 }
 
                 try {
