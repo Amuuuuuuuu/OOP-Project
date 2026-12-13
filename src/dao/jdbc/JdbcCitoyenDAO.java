@@ -50,7 +50,7 @@ public class JdbcCitoyenDAO extends JdbcDaoSupport implements CitoyenDAO {
                     citoyen.setEmail(rs.getString("email"));
                     citoyen.setTelephone(rs.getString("telephone"));
                     citoyen.setMotDePasseHash(rs.getString("mot_de_passe"));
-                    citoyen.setDateCreation(rs.getTimestamp("date_creation").toLocalDateTime());
+                    citoyen.setDateCreation(rs.getObject("date_creation", java.time.LocalDateTime.class));
                     citoyen.setActif(rs.getBoolean("actif"));
 
                     citoyen.setAdresse(rs.getString("adresse"));
