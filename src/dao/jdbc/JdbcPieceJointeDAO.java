@@ -222,7 +222,7 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
                     connection.commit();
                 }
                 return Optional.of(storagePath);
-            } catch (SQLException | RuntimeException exception) {
+            } catch (SQLException | RuntimeException | Error exception) {
                 if (ownsTransaction) {
                     try {
                         connection.rollback();
@@ -231,11 +231,10 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
                     }
                 }
                 throw exception;
-            } finally {
-                if (ownsTransaction) {
-                    connection.setAutoCommit(true);
-                }
             }
+            // Ne pas réactiver auto-commit : setAutoCommit(true) pourrait valider
+            // une transaction si le rollback a échoué. La connexion autonome est
+            // fermée par JdbcDaoSupport après cette opération.
         });
     }
 
