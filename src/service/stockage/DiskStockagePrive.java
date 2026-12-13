@@ -219,9 +219,9 @@ public final class DiskStockagePrive implements StockagePrive {
     @Override
     public void finaliser(UUID idTentative) throws IOException {
         avecVerrou(idTentative, manifeste -> {
-            if (manifeste.etat() != EtatManifesteFichier.PROMOTION_EN_COURS
-                    && manifeste.etat() != EtatManifesteFichier.COMMIT_INCERTAIN) {
-                throw new IOException("Finalisation autorisée uniquement après promotion.");
+            if (manifeste.etat() != EtatManifesteFichier.PROMOTION_EN_COURS) {
+                throw new IOException(
+                        "Finalisation interdite : un COMMIT incertain doit d'abord être réconcilié.");
             }
             for (EntreeManifesteFichier entree : manifeste.fichiers()) {
                 Path finalFile = resoudreCle(entree.cleFinale());
