@@ -210,6 +210,28 @@ public final class DiskStockagePrive implements StockagePrive {
      * Supprime un fichier final isolé après que la suppression de ses métadonnées
      * a été confirmée par COMMIT. La clé doit pointer strictement sous final/.
      */
+    @Override
+    public InputStream ouvrirFichierFinal(String cleFinale) throws IOException {
+        Objects.requireNonNull(cleFinale, "La clé finale est obligatoire.");
+        Path fichier = resoudreCle(cleFinale);
+        Path baseFinale = finalRoot.toAbsolutePath().normalize();
+        Path normalise = fichier.toAbsolutePath().normalize();
+        if (!normalise.startsWith(baseFinale) || normalise.equals(baseFinale)) {
+            throw new IOException("La lecture est limitée aux fichiers finaux privés.");
+        }
+        Path courant = baseFinale;
+        for (Path segment : baseFinale.relativize(normalise)) {
+            courant = courant.resolve(segment);
+            if (Files.isSymbolicLink(courant)) {
+                throw new IOException("Lien symbolique interdit dans le stockage privé.");
+            }
+        }
+        if (!Files.isRegularFile(normalise, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Fichier privé introuvable.");
+        }
+        return Files.newInputStream(normalise, StandardOpenOption.READ);
+    }
+
     public void supprimerFichierFinal(String cleFinale) throws IOException {
         Objects.requireNonNull(cleFinale, "La clé finale est obligatoire.");
         Path fichier = resoudreCle(cleFinale);
