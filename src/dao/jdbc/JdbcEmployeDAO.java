@@ -10,7 +10,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,9 +56,9 @@ public class JdbcEmployeDAO extends JdbcDaoSupport implements EmployeDAO {
         employe.setTelephone(rs.getString("telephone"));
         employe.setMotDePasseHash(rs.getString("mot_de_passe"));
 
-        Timestamp dateCreation = rs.getTimestamp("date_creation");
+        java.time.LocalDateTime dateCreation = rs.getObject("date_creation", java.time.LocalDateTime.class);
         if (dateCreation != null) {
-            employe.setDateCreation(dateCreation.toLocalDateTime());
+            employe.setDateCreation(dateCreation);
         }
         employe.setActif(rs.getBoolean("actif"));
 
