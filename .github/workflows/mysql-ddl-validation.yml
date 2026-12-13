@@ -69,7 +69,7 @@ jobs:
           set -euo pipefail
           git fetch origin test
           git show FETCH_HEAD:Database/01_CiviTrack_Schema_MySQL.sql \
-            | sed 's/\\bcivitrack\\b/civitrack_migration_test/g' \
+            | sed 's/civitrack/civitrack_migration_test/g' \
             | mysql --protocol=tcp --host=127.0.0.1 --port=3306 --user=root --password=root
           mysql --protocol=tcp --host=127.0.0.1 --port=3306 --user=root --password=root \
             civitrack_migration_test < Database/migrations/03_add_piece_jointe_storage_attempt.sql
