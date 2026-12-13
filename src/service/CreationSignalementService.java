@@ -82,12 +82,19 @@ public final class CreationSignalementService {
             throw new IllegalArgumentException("idOperation doit être un UUID version 4.");
         }
 
-        Optional<Utilisateur> session = Objects.requireNonNull(
-                contexteAuthentification.getUtilisateurConnecte(),
-                "Le contexte d'authentification a retourné null.");
+        Optional<Utilisateur> session;
+        Optional<Signalement> existant;
+        try {
+            session = Objects.requireNonNull(
+                    contexteAuthentification.getUtilisateurConnecte(),
+                    "Le contexte d'authentification a retourné null.");
+            existant = lireParOperation(demande.idOperation());
+        } catch (SQLException | RuntimeException e) {
+            fermerFlux(demande.fichiers(), e);
+            throw e;
+        }
         Utilisateur acteur = session.orElse(null);
 
-        Optional<Signalement> existant = lireParOperation(demande.idOperation());
         if (existant.isPresent()) {
             try {
                 verifierProprietaireRejeu(existant.get(), acteur, demande.codeSuivi());
