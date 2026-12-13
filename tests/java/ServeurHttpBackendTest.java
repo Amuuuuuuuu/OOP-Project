@@ -4,11 +4,16 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dao.interfaces.UtilisateurDAO;
 import dao.interfaces.NotificationDAO;
+import dao.jdbc.JdbcZoneGeographiqueDAO;
 import model.enums.CanalNotification;
 import model.enums.StatutEnvoi;
 import model.enums.TypeNotification;
 import model.notification.Notification;
 import service.NotificationService;
+import service.CreationSignalementService;
+import service.QuestionnaireService;
+import service.ZoneGeographiqueService;
+import service.stockage.DiskStockagePrive;
 import model.utilisateur.Citoyen;
 import model.utilisateur.Employe;
 import model.utilisateur.Utilisateur;
@@ -16,6 +21,9 @@ import service.authentification.BackendAuthentification;
 import service.authentification.HacheurMotDePassePbkdf2;
 
 import java.net.InetSocketAddress;
+import java.nio.file.Files;
+import java.time.Duration;
+import java.util.UUID;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -150,6 +158,85 @@ public final class ServeurHttpBackendTest {
             assert items.get(0).get("id").asLong() == 77;
             assert !response.body().contains("destinataire");
             assert !response.body().contains("motDePasseHash");
+        }
+
+        // La création publique et la définition active du questionnaire sont exposées.
+        var creationRoot = Files.createTempDirectory("civitrack-http-creation-");
+        try {
+            CreationSignalementService creationService = new CreationSignalementService(
+                    () -> { throw new SQLException("Connexion volontairement indisponible dans ce test."); },
+                    new DiskStockagePrive(creationRoot, Duration.ofMinutes(10), 10L * 1024 * 1024, 5),
+                    backend.contexteAuthentification(),
+                    new ZoneGeographiqueService(new JdbcZoneGeographiqueDAO()),
+                    new QuestionnaireService(),
+                    ignored -> { });
+            try (ServeurHttpBackend server = new ServeurHttpBackend(
+                    backend, null, null, creationService, new QuestionnaireService(),
+                    new InetSocketAddress("127.0.0.1", 0))) {
+                server.demarrer();
+                HttpClient client = HttpClient.newHttpClient();
+                String base = "http://127.0.0.1:" + server.getPort();
+
+                HttpResponse<String> definition = client.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/questionnaire/definition-active"))
+                                .GET().build(), HttpResponse.BodyHandlers.ofString());
+                assert definition.statusCode() == 200 : definition.body();
+                JsonNode definitionJson = new ObjectMapper().readTree(definition.body());
+                assert definitionJson.hasNonNull("version");
+                assert definitionJson.get("questions").isArray();
+                assert !definition.body().contains("prioriteCritique");
+                assert !definition.body().contains("score");
+
+                HttpResponse<String> wrongMethod = client.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/signalements/creation"))
+                                .GET().build(), HttpResponse.BodyHandlers.ofString());
+                assert wrongMethod.statusCode() == 405;
+
+                HttpResponse<String> wrongContentType = client.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/signalements/creation"))
+                                .header("Content-Type", "text/plain")
+                                .POST(HttpRequest.BodyPublishers.ofString("{}"))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                assert wrongContentType.statusCode() == 415;
+
+                HttpResponse<String> invalidJson = client.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/signalements/creation"))
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString("{"))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                assert invalidJson.statusCode() == 400;
+
+                HttpResponse<String> invalidToken = client.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/signalements/creation"))
+                                .header("Authorization", "Bearer invalid-token")
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString("{}"))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                assert invalidToken.statusCode() == 401;
+
+                String anonymousRequest = "{\\"idOperation\\":\\""
+                        + UUID.randomUUID() + "\\",\\"creeAnonymement\\":true}";
+                HttpResponse<String> anonymous = client.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/signalements/creation"))
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString(anonymousRequest))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                assert anonymous.statusCode() == 503
+                        : "Anonymous requests must reach the creation service without requiring login.";
+
+                HttpResponse<String> oversized = client.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/signalements/creation"))
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString("x".repeat(17 * 1024)))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                assert oversized.statusCode() == 413;
+            }
+        } finally {
+            try (var paths = Files.walk(creationRoot)) {
+                for (var path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(path);
+                }
+            }
         }
 
         System.out.println("ServeurHttpBackendTest: OK");
