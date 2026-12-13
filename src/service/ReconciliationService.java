@@ -149,6 +149,7 @@ public final class ReconciliationService implements AutoCloseable {
                         pieceJointeDAO.findStoragePathsByTentativeId(manifeste.idTentative()).stream()
                                 .filter(cheminsManifeste::contains).toList();
 
+                Long signalementLegacyId = null;
                 if (cheminsEnBase.isEmpty()) {
                     // Compatibilité avec les manifestes créés avant la migration,
                     // lorsque les anciennes lignes n'avaient pas de tentative liée.
@@ -156,15 +157,19 @@ public final class ReconciliationService implements AutoCloseable {
                     Optional<Signalement> signalement =
                             signalementDAO.findByOperationId(manifeste.idOperation());
                     if (signalement.isPresent()) {
-                        long signalementId = signalement.get().getId();
-                        cheminsEnBase = pieceJointeDAO.findStoragePathsBySignalementId(signalementId).stream()
+                        signalementLegacyId = signalement.get().getId();
+                        cheminsEnBase = pieceJointeDAO.findStoragePathsBySignalementId(signalementLegacyId).stream()
                                 .filter(cheminsManifeste::contains).toList();
                     }
                 }
 
-                List<String> referencesExternes =
-                        pieceJointeDAO.findStoragePathsReferencedOutsideTentative(
-                                manifeste.idTentative(), cheminsManifeste);
+                // Pour une ancienne ligne NULL, l'exclusion par tentative ne peut pas
+                // identifier sa propre ligne. Utiliser l'exclusion historique par Signalement.
+                List<String> referencesExternes = signalementLegacyId == null
+                        ? pieceJointeDAO.findStoragePathsReferencedOutsideTentative(
+                                manifeste.idTentative(), cheminsManifeste)
+                        : pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(
+                                signalementLegacyId, cheminsManifeste);
                 stockage.reconcilierApresLecturePrimaire(
                         manifeste.idTentative(), cheminsEnBase, referencesExternes);
             } finally {
