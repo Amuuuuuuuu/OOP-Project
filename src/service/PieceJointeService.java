@@ -1,0 +1,210 @@
+package service;
+
+import dao.jdbc.JdbcInterventionDAO;
+import dao.jdbc.JdbcPieceJointeDAO;
+import dao.jdbc.JdbcSignalementDAO;
+import dao.jdbc.JdbcTransactionManager;
+import dao.interfaces.InterventionDAO;
+import dao.interfaces.PieceJointeDAO;
+import dao.interfaces.SignalementDAO;
+import model.enums.CategoriePieceJointe;
+import model.intervention.Intervention;
+import model.signalement.PieceJointe;
+import model.signalement.Signalement;
+import model.utilisateur.Utilisateur;
+import service.stockage.EntreeManifesteFichier;
+import service.stockage.FichierEntrant;
+import service.stockage.ManifesteFichier;
+import service.stockage.StockagePrive;
+
+import java.io.IOException;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Orchestre le stockage privé et la persistance des métadonnées des pièces jointes.
+ *
+ * Les fichiers sont préparés avant la transaction, promus pendant la transaction,
+ * puis conservés uniquement si COMMIT réussit. En cas d'échec COMMIT, le manifeste
+ * est marqué COMMIT_INCERTAIN avant la libération de la connexion.
+ */
+public final class PieceJointeService {
+    private final JdbcTransactionManager transactionManager;
+    private final StockagePrive stockage;
+    private final ContexteAuthentification contexteAuthentification;
+
+    public PieceJointeService(StockagePrive stockage,
+                              ContexteAuthentification contexteAuthentification) {
+        this(stockage, contexteAuthentification, new JdbcTransactionManager());
+    }
+
+    public PieceJointeService(StockagePrive stockage,
+                              ContexteAuthentification contexteAuthentification,
+                              JdbcTransactionManager transactionManager) {
+        this.stockage = Objects.requireNonNull(stockage, "Le stockage privé est obligatoire.");
+        this.contexteAuthentification = Objects.requireNonNull(
+                contexteAuthentification, "Le contexte d'authentification est obligatoire.");
+        this.transactionManager = Objects.requireNonNull(
+                transactionManager, "Le gestionnaire de transactions est obligatoire.");
+    }
+
+    /**
+     * Ajoute un fichier à un signalement existant.
+     * APRES_INTERVENTION exige une intervention appartenant au signalement.
+     * Les autres catégories interdisent toute intervention associée.
+     */
+    public long ajouter(long signalementId, Long interventionId,
+                        CategoriePieceJointe categorie, String description,
+                        FichierEntrant fichier) throws SQLException, IOException {
+        if (signalementId <= 0) throw new IllegalArgumentException("Identifiant de signalement invalide.");
+        Objects.requireNonNull(categorie, "La catégorie de pièce jointe est obligatoire.");
+        Objects.requireNonNull(fichier, "Le fichier entrant est obligatoire.");
+        String descriptionNormalisee = normaliserDescription(description);
+
+        Utilisateur auteur = utilisateurConnecte();
+        boolean apresIntervention = categorie == CategoriePieceJointe.APRES_INTERVENTION;
+        if (apresIntervention != (interventionId != null)) {
+            throw new IllegalArgumentException(
+                    "APRES_INTERVENTION exige une intervention; les autres catégories l'interdisent.");
+        }
+        if (interventionId != null && interventionId <= 0) {
+            throw new IllegalArgumentException("Identifiant d'intervention invalide.");
+        }
+
+        UUID operationId = UUID.randomUUID();
+        UUID tentativeId = UUID.randomUUID();
+        ManifesteFichier manifeste = stockage.preparer(
+                operationId, tentativeId, "utilisateur:" + auteur.getId(), List.of(fichier));
+        AtomicBoolean commitIncertain = new AtomicBoolean(false);
+
+        try {
+            long id = transactionManager.executeInTransaction(connection -> {
+                SignalementDAO signalementDAO = new JdbcSignalementDAO(connection);
+                InterventionDAO interventionDAO = new JdbcInterventionDAO(connection);
+                PieceJointeDAO pieceJointeDAO = new JdbcPieceJointeDAO(connection);
+
+                Signalement signalement = signalementDAO.findByIdForUpdate(signalementId)
+                        .orElseThrow(() -> new SQLException("Signalement introuvable : " + signalementId));
+
+                Intervention intervention = null;
+                if (interventionId != null) {
+                    intervention = interventionDAO.findById(interventionId)
+                            .orElseThrow(() -> new SQLException("Intervention introuvable : " + interventionId));
+                    if (intervention.getAffectation() == null
+                            || intervention.getAffectation().getSignalement() == null
+                            || intervention.getAffectation().getSignalement().getId() != signalementId) {
+                        throw new SecurityException(
+                                "L'intervention ne dépend pas du signalement indiqué.");
+                    }
+                }
+
+                stockage.verifierLease(tentativeId);
+                stockage.promouvoir(tentativeId);
+                EntreeManifesteFichier entree = manifeste.fichiers().get(0);
+
+                PieceJointe piece = new PieceJointe();
+                piece.setSignalement(signalement);
+                piece.setIntervention(intervention);
+                piece.setAuteur(auteur);
+                piece.setNomFichier(fichier.nomOriginal());
+                piece.setCheminFichier(entree.cleFinale());
+                piece.setTypeFichier(fichier.type());
+                piece.setCategoriePieceJointe(categorie);
+                piece.setDescription(descriptionNormalisee);
+                piece.setDateAjout(LocalDateTime.now());
+                return pieceJointeDAO.insert(piece);
+            }, (connection, commitFailure) -> {
+                try {
+                    stockage.marquerCommitIncertain(tentativeId);
+                    commitIncertain.set(true);
+                } catch (IOException storageFailure) {
+                    commitFailure.addSuppressed(storageFailure);
+                    throw new SQLException(
+                            "Impossible de préserver le manifeste après l'échec de COMMIT.",
+                            storageFailure);
+                }
+            });
+
+            try {
+                stockage.finaliser(tentativeId);
+            } catch (IOException finalisationFailure) {
+                // Le COMMIT est connu comme réussi : la réconciliation conserve les fichiers finaux.
+                try {
+                    stockage.reconcilierCommitIncertain(tentativeId, true);
+                } catch (IOException reconciliationFailure) {
+                    finalisationFailure.addSuppressed(reconciliationFailure);
+                }
+                throw finalisationFailure;
+            }
+            return id;
+        } catch (SQLException | RuntimeException | IOException failure) {
+            if (!commitIncertain.get()) {
+                try {
+                    stockage.abandonner(tentativeId);
+                } catch (IOException cleanupFailure) {
+                    failure.addSuppressed(cleanupFailure);
+                }
+            }
+            throw failure;
+        }
+    }
+
+    /** Consulte les métadonnées d'un signalement sans exposer les chemins absolus du disque. */
+    public List<PieceJointe> consulterParSignalement(long signalementId) throws SQLException {
+        if (signalementId <= 0) throw new IllegalArgumentException("Identifiant de signalement invalide.");
+        return new JdbcPieceJointeDAO().findBySignalementId(signalementId);
+    }
+
+    /** Consulte les métadonnées des fichiers d'une intervention. */
+    public List<PieceJointe> consulterParIntervention(long interventionId) throws SQLException {
+        if (interventionId <= 0) throw new IllegalArgumentException("Identifiant d'intervention invalide.");
+        return new JdbcPieceJointeDAO().findByInterventionId(interventionId);
+    }
+
+    /**
+     * Met à jour la description uniquement. Le contenu binaire et sa clé restent immuables.
+     */
+    public void modifierDescription(long pieceJointeId, String description) throws SQLException {
+        if (pieceJointeId <= 0) throw new IllegalArgumentException("Identifiant de pièce jointe invalide.");
+        utilisateurConnecte();
+        String valeur = normaliserDescription(description);
+        if (valeur == null) throw new IllegalArgumentException("La description ne peut pas être vide.");
+        new JdbcPieceJointeDAO().updateDescription(pieceJointeId, valeur);
+    }
+
+    /**
+     * Supprime les métadonnées dans une transaction, puis le fichier privé après COMMIT.
+     * Si COMMIT échoue ou reste incertain, le fichier physique est conservé.
+     */
+    public boolean supprimer(long pieceJointeId) throws SQLException, IOException {
+        if (pieceJointeId <= 0) throw new IllegalArgumentException("Identifiant de pièce jointe invalide.");
+        utilisateurConnecte();
+        Optional<String> chemin = transactionManager.executeInTransaction(connection ->
+                new JdbcPieceJointeDAO(connection).deleteAndGetStoragePath(pieceJointeId));
+        if (chemin.isEmpty()) return false;
+        stockage.supprimerFichierFinal(chemin.get());
+        return true;
+    }
+
+    private Utilisateur utilisateurConnecte() {
+        Optional<Utilisateur> session = contexteAuthentification.getUtilisateurConnecte();
+        if (session == null) throw new IllegalStateException("Contexte d'authentification invalide.");
+        Utilisateur utilisateur = session.orElseThrow(
+                () -> new SecurityException("Une session authentifiée est obligatoire."));
+        if (!utilisateur.isActif() || utilisateur.getId() <= 0) {
+            throw new SecurityException("Un utilisateur actif et persistant est obligatoire.");
+        }
+        return utilisateur;
+    }
+
+    private static String normaliserDescription(String description) {
+        if (description == null) return null;
+        String valeur = description.trim();
+        return valeur.isEmpty() ? null : valeur;
+    }
+}
