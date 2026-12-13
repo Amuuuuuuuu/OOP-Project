@@ -25,8 +25,14 @@ public interface PieceJointeDAO {
      */
     long insert(PieceJointe pieceJointe) throws SQLException;
 
-    /** Met à jour uniquement la description. */
-    void updateDescription(long pieceJointeId, String description) throws SQLException;
+    /**
+     * Met à jour la description uniquement si l'utilisateur est l'auteur.
+     * La vérification et l'UPDATE sont effectués dans une seule instruction SQL.
+     *
+     * @return true si une ligne appartenant à cet auteur a été modifiée.
+     */
+    boolean updateDescriptionIfAuthor(long pieceJointeId, long authorId,
+                                      String description) throws SQLException;
 
     /**
      * Supprime les métadonnées et retourne le chemin privé précédemment stocké,
