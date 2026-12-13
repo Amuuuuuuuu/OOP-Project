@@ -352,6 +352,7 @@ public final class CreationSignalementService {
                     if (!libererVerrouMysql(connection, idTentative)) {
                         invaliderConnexion(connection, e);
                         rollbackConfirme = false;
+                        conserverTentative = true;
                     }
                     verrouMysqlDetenu = false;
                 }
@@ -359,8 +360,14 @@ public final class CreationSignalementService {
                     nettoyerTentative(idTentative, e);
                 } else if (!rollbackConfirme) {
                     invaliderConnexion(connection, e);
+                    conserverTentative = true;
                 }
                 transactionDemarree = false;
+                if (conserverTentative && idTentative != null
+                        && !(e instanceof TentativeAConserverException)) {
+                    throw new TentativeAConserverException(
+                            "Rollback ou libération du verrou non confirmé ; fichiers conservés.", e);
+                }
             }
             throw e;
         } finally {
