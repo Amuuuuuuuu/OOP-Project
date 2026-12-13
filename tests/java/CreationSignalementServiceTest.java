@@ -1,4 +1,11 @@
 import dao.jdbc.SqlConnectionProvider;
+import model.enums.TypeFichier;
+import model.enums.TypeProbleme;
+import model.signalement.ReponseQuestionnaire;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import dao.interfaces.ZoneGeographiqueDAO;
 import model.geographie.ZoneGeographique;
 import model.utilisateur.Citoyen;
@@ -83,6 +90,38 @@ public class CreationSignalementServiceTest {
         }
         assert anonymousCodeProtected;
 
+        // Une erreur pendant la copie doit déclencher immédiatement l'abandon
+        // du manifeste déjà persisté par le port de stockage.
+        Citoyen creator = new Citoyen();
+        creator.setId(77);
+        AtomicBoolean partialManifestAbandoned = new AtomicBoolean();
+        CreationSignalementService stagingFailureService = service(
+                CreationSignalementServiceTest::emptyConnection,
+                fakeStorage(partialManifestAbandoned, true),
+                Optional.of(creator),
+                new QuestionnaireService());
+        List<ReponseQuestionnaire> answers = List.of(
+                answer("Q01", "LIMITE"),
+                answer("Q02", "MOINS_24H"),
+                answer("Q03", "POINT_LOCALISE"),
+                answer("Q04", "AUCUN_DANGER"),
+                answer("Q05", "DE_UN_A_CINQ"),
+                answer("Q06", "STABLE_OU_AMELIORE"));
+        DemandeCreationSignalement uploadRequest = new DemandeCreationSignalement(
+                UUID.randomUUID(), "Titre valide", "Description valide",
+                TypeProbleme.NID_DE_POULE, new BigDecimal("36.8000000"),
+                new BigDecimal("10.1800000"), null, null, false, null,
+                answers, List.of(new FichierEntrant("photo.pdf", TypeFichier.DOCUMENT,
+                        new ByteArrayInputStream("%PDF-1.4\\n".getBytes(StandardCharsets.US_ASCII)))));
+        boolean stagingFailureReported = false;
+        try {
+            stagingFailureService.creer(uploadRequest);
+        } catch (IOException expected) {
+            stagingFailureReported = true;
+        }
+        assert stagingFailureReported;
+        assert partialManifestAbandoned.get();
+
         System.out.println("CreationSignalementServiceTest: OK");
     }
 
@@ -106,13 +145,22 @@ public class CreationSignalementServiceTest {
     }
 
     private static StockagePrive fakeStorage() {
+        return fakeStorage(null, false);
+    }
+
+    private static StockagePrive fakeStorage(AtomicBoolean abandonCalled, boolean failPreparation) {
         return new StockagePrive() {
             @Override public ManifesteFichier preparer(UUID operation, UUID attempt, String owner,
-                                                       List<FichierEntrant> files) {
+                                                       List<FichierEntrant> files) throws IOException {
+                if (failPreparation) throw new IOException("Simulated failure while copying an upload.");
                 throw new UnsupportedOperationException();
             }
             @Override public Optional<VerrouTentative> essayerVerrouillerTentative(UUID id) {
-                return Optional.empty();
+                if (!failPreparation) return Optional.empty();
+                return Optional.of(new VerrouTentative() {
+                    @Override public UUID idTentative() { return id; }
+                    @Override public void close() { }
+                });
             }
             @Override public List<UUID> listerTentatives() { return List.of(); }
             @Override public ManifesteFichier lireManifeste(UUID id) throws java.io.IOException {
@@ -125,7 +173,10 @@ public class CreationSignalementServiceTest {
             @Override public ManifesteFichier verifierLeaseEtVerrou(UUID id) { throw new UnsupportedOperationException(); }
             @Override public ManifesteFichier promouvoir(UUID id) { throw new UnsupportedOperationException(); }
             @Override public ManifesteFichier marquerCommitIncertain(UUID id) { throw new UnsupportedOperationException(); }
-            @Override public void abandonner(UUID id) { throw new UnsupportedOperationException(); }
+            @Override public void abandonner(UUID id) throws IOException {
+                if (abandonCalled != null) { abandonCalled.set(true); return; }
+                throw new UnsupportedOperationException();
+            }
             @Override public void supprimerFichierFinal(String key) { throw new UnsupportedOperationException(); }
             @Override public void finaliser(UUID id) { throw new UnsupportedOperationException(); }
             @Override public void reconcilierCommitIncertain(UUID id, boolean confirmed) { throw new UnsupportedOperationException(); }
@@ -133,6 +184,40 @@ public class CreationSignalementServiceTest {
                 throw new UnsupportedOperationException();
             }
         };
+    }
+
+    private static ReponseQuestionnaire answer(String question, String value) {
+        ReponseQuestionnaire answer = new ReponseQuestionnaire();
+        answer.setCodeQuestion(question);
+        answer.setValeurReponse(value);
+        answer.setVersionDefinition("1.0.0");
+        return answer;
+    }
+
+    private static Connection emptyConnection() {
+        return (Connection) Proxy.newProxyInstance(
+                CreationSignalementServiceTest.class.getClassLoader(),
+                new Class<?>[]{Connection.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "prepareStatement" -> Proxy.newProxyInstance(
+                            CreationSignalementServiceTest.class.getClassLoader(),
+                            new Class<?>[]{PreparedStatement.class},
+                            (statementProxy, statementMethod, statementArgs) -> {
+                                if (statementMethod.getName().equals("executeQuery")) {
+                                    AtomicBoolean consumed = new AtomicBoolean();
+                                    return Proxy.newProxyInstance(
+                                            CreationSignalementServiceTest.class.getClassLoader(),
+                                            new Class<?>[]{ResultSet.class},
+                                            (resultProxy, resultMethod, resultArgs) ->
+                                                    resultMethod.getName().equals("next")
+                                                            ? consumed.compareAndSet(false, true)
+                                                            : defaultValue(resultMethod.getReturnType()));
+                                }
+                                return defaultValue(statementMethod.getReturnType());
+                            });
+                    case "close" -> null;
+                    default -> defaultValue(method.getReturnType());
+                });
     }
 
     private static Connection fakeConnection(UUID operation, boolean anonymous, String trackingHash) {
