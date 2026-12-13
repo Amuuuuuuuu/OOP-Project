@@ -133,11 +133,27 @@ public class JdbcEmployeDAO extends JdbcDaoSupport implements EmployeDAO {
                 }
                 statement.setLong(5, employe.getId());
 
-                if (statement.executeUpdate() != 1) {
-                    throw new SQLException("Employé introuvable : " + employe.getId());
+                if (statement.executeUpdate() == 0) {
+                    ensureEmployeeExists(connection, employe.getId());
                 }
             }
             return null;
         });
     }
+    /**
+     * Un UPDATE sans changement peut retourner 0 ligne modifiée sous MySQL.
+     */
+    private static void ensureEmployeeExists(Connection connection, long employeId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT 1 FROM employe WHERE id_utilisateur = ?")) {
+            statement.setLong(1, employeId);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException("Employé introuvable : " + employeId);
+                }
+            }
+        }
+    }
+
 }
