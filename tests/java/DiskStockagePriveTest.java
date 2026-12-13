@@ -170,7 +170,7 @@ public class DiskStockagePriveTest {
             Path recoverableFinal = root.resolve(recoverableKey);
             Path recoverableTemp = root.resolve(recoverable.fichiers().get(0).cleTemporaire());
             Files.move(recoverableFinal, recoverableTemp);
-            restartedStorage.reconcilierApresLecturePrimaire(recoverableAttempt, List.of(recoverableKey));
+            restartedStorage.reconcilierApresLecturePrimaire(recoverableAttempt, List.of(recoverableKey), List.of());
             assert Files.exists(recoverableFinal);
             assert !Files.exists(root.resolve("manifests").resolve(recoverableAttempt + ".properties"));
 
@@ -178,7 +178,7 @@ public class DiskStockagePriveTest {
             restartedStorage.preparer(UUID.randomUUID(), unreferencedAttempt, "recovery-test",
                     List.of(new FichierEntrant("unreferenced.txt", TypeFichier.DOCUMENT,
                             new ByteArrayInputStream(content))));
-            restartedStorage.reconcilierApresLecturePrimaire(unreferencedAttempt, List.of());
+            restartedStorage.reconcilierApresLecturePrimaire(unreferencedAttempt, List.of(), List.of());
             assert !Files.exists(root.resolve("manifests").resolve(unreferencedAttempt + ".properties"));
 
             UUID ambiguousAttempt = UUID.randomUUID();
@@ -190,7 +190,7 @@ public class DiskStockagePriveTest {
             boolean ambiguityPreserved = false;
             try {
                 restartedStorage.reconcilierApresLecturePrimaire(ambiguousAttempt,
-                        List.of(ambiguous.fichiers().get(0).cleFinale()));
+                        List.of(ambiguous.fichiers().get(0).cleFinale()), List.of());
             } catch (java.io.IOException expected) {
                 ambiguityPreserved = true;
             }
