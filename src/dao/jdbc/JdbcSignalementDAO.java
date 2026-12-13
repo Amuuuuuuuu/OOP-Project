@@ -58,6 +58,27 @@ public class JdbcSignalementDAO extends JdbcDaoSupport implements SignalementDAO
     public Optional<Signalement> findByReference(String reference)throws SQLException {
         return withConnection(c->{try(PreparedStatement p=c.prepareStatement(SELECT+" WHERE reference=?")){p.setString(1,reference);try(ResultSet r=p.executeQuery()){return r.next()?Optional.of(map(r)):Optional.empty();}}});
     }
+
+    @Override
+    public Optional<String> findTrackingCodeHashByReference(String reference) throws SQLException {
+        if (reference == null || reference.trim().isEmpty()) {
+            throw new IllegalArgumentException("La référence du signalement est obligatoire.");
+        }
+        return withConnection(connection -> {
+            String sql = "SELECT code_suivi_hash FROM signalement "
+                    + "WHERE reference = ? AND cree_anonymement = TRUE";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, reference);
+                try (ResultSet rs = statement.executeQuery()) {
+                    if (!rs.next()) {
+                        return Optional.empty();
+                    }
+                    String hash = rs.getString("code_suivi_hash");
+                    return Optional.ofNullable(hash);
+                }
+            }
+        });
+    }
     public Optional<Signalement> findByOperationId(UUID operationId)throws SQLException {
         if(operationId==null)throw new IllegalArgumentException("Identifiant d'opération obligatoire.");
         return withConnection(c->{try(PreparedStatement p=c.prepareStatement(SELECT+" WHERE id_operation=?")){p.setString(1,operationId.toString());try(ResultSet r=p.executeQuery()){return r.next()?Optional.of(map(r)):Optional.empty();}}});
