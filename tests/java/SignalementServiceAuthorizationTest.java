@@ -31,7 +31,7 @@ public final class SignalementServiceAuthorizationTest {
                 "a disabled administrator cannot decide");
 
         SignalementService anonymousService = new SignalementService(
-                Optional::<model.utilisateur.Utilisateur>empty);
+                () -> Optional.empty());
         expect(SecurityException.class, () -> anonymousService.valider(1, null),
                 "an unauthenticated session cannot decide");
 
