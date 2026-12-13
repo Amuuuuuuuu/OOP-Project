@@ -32,7 +32,7 @@ public abstract class JdbcDaoSupport {
         this.sharedConnection = connection;
     }
 
-    protected final <T> T withConnection(SqlWork<T> work) throws SQLException {
+    protected final boolean hasSharedConnection() {\n        return sharedConnection != null;\n    }\n\n    protected final <T> T withConnection(SqlWork<T> work) throws SQLException {
         if (sharedConnection != null) {
             return work.execute(sharedConnection);
         }
