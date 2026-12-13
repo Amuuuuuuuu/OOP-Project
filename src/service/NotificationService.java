@@ -3,6 +3,7 @@ package service;
 import dao.interfaces.NotificationDAO;
 import dao.interfaces.UtilisateurDAO;
 import model.notification.Notification;
+import model.interfaces.Notifiable;
 import model.utilisateur.Utilisateur;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -38,7 +39,8 @@ public final class NotificationService {
         if (!destinataire.isActif()) {
             throw new IllegalStateException("Impossible de notifier un compte désactivé.");
         }
-        if (!destinataire.accepteCanal(notification.getCanal())) {
+        Notifiable preferenceCanal = destinataire;
+        if (!preferenceCanal.accepteCanal(notification.getCanal())) {
             throw new IllegalStateException("Le destinataire n'accepte pas ce canal de notification.");
         }
         notification.setDestinataire(destinataire);
