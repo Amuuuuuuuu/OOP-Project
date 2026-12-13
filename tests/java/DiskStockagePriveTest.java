@@ -95,6 +95,17 @@ public class DiskStockagePriveTest {
             assert !Files.exists(root.resolve("manifests").resolve(rolledBackAttempt + ".properties"));
             assert !Files.exists(rollbackFinalDirectory);
 
+            UUID abandonedAttempt = UUID.randomUUID();
+            restartedStorage.preparer(UUID.randomUUID(), abandonedAttempt, "test-session",
+                    List.of(new FichierEntrant("preuve-abandon.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(content))));
+            Path abandonedTmp = root.resolve("tmp").resolve(abandonedAttempt.toString());
+            Files.writeString(abandonedTmp.resolve("orphan.bin"), "orphan");
+            restartedStorage.abandonner(abandonedAttempt);
+            assert !Files.exists(abandonedTmp);
+            assert !Files.exists(root.resolve("final").resolve(abandonedAttempt.toString()));
+            assert !Files.exists(root.resolve("manifests").resolve(abandonedAttempt + ".properties"));
+
             System.out.println("DiskStockagePriveTest: OK");
         } finally {
             try (var paths = Files.walk(root)) {
