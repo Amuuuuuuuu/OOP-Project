@@ -12,6 +12,7 @@ MODEL_TEST_FILE="$ROOT_DIR/tests/java/ModelValidationTest.java"
 SERVICE_TEST_FILE="$ROOT_DIR/tests/java/NotificationServicePolymorphismTest.java"
 SIGNALEMENT_SERVICE_TEST_FILE="$ROOT_DIR/tests/java/SignalementServiceAuthorizationTest.java"
 QUESTIONNAIRE_SERVICE_TEST_FILE="$ROOT_DIR/tests/java/QuestionnaireServiceTest.java"
+STOCKAGE_PRIVE_TEST_FILE="$ROOT_DIR/tests/java/StockagePriveContractTest.java"
 
 command -v javac >/dev/null 2>&1 || { echo "ERROR: javac is required."; exit 1; }
 command -v java >/dev/null 2>&1 || { echo "ERROR: java is required."; exit 1; }
@@ -32,8 +33,9 @@ if [[ ${#SOURCES[@]} -eq 0 ]]; then
   exit 1
 fi
 
-javac -encoding UTF-8 -cp "$DEPENDENCY_CLASSPATH" -d "$BUILD_DIR" "${SOURCES[@]}" "$MODEL_TEST_FILE" "$SERVICE_TEST_FILE" "$SIGNALEMENT_SERVICE_TEST_FILE" "$QUESTIONNAIRE_SERVICE_TEST_FILE"
+javac -encoding UTF-8 -cp "$DEPENDENCY_CLASSPATH" -d "$BUILD_DIR" "${SOURCES[@]}" "$MODEL_TEST_FILE" "$SERVICE_TEST_FILE" "$SIGNALEMENT_SERVICE_TEST_FILE" "$QUESTIONNAIRE_SERVICE_TEST_FILE" "$STOCKAGE_PRIVE_TEST_FILE"
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" ModelValidationTest
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" NotificationServicePolymorphismTest
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" SignalementServiceAuthorizationTest
 java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" QuestionnaireServiceTest
+java -ea -cp "$BUILD_DIR:$DEPENDENCY_CLASSPATH" StockagePriveContractTest
