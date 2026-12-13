@@ -39,6 +39,10 @@ public final class ReconciliationService implements AutoCloseable {
     private final AtomicBoolean executionEnCours = new AtomicBoolean();
     private ScheduledExecutorService planificateur;
 
+    public ReconciliationService(StockagePrive stockage, Consumer<String> journal) {
+        this(stockage, config.DatabaseConnection::getConnection, journal);
+    }
+
     public ReconciliationService(
             StockagePrive stockage,
             SqlConnectionProvider connectionProvider,
@@ -162,6 +166,12 @@ public final class ReconciliationService implements AutoCloseable {
             try (ResultSet rs = statement.executeQuery()) {
                 return rs.next() && rs.getInt(1) == 1 && !rs.wasNull();
             }
+        } catch (SQLException e) {
+            // Résultat d'acquisition potentiellement inconnu : ne jamais rendre
+            // cette session à un pool avec un verrou consultatif possiblement détenu.
+            try { connection.abort(Runnable::run); }
+            catch (SQLException abortException) { e.addSuppressed(abortException); }
+            throw e;
         }
     }
 
