@@ -1,0 +1,34 @@
+{
+  "version": "1.0.0",
+  "titre": "Questionnaire de qualification d'un signalement",
+  "questions": [
+    {"code":"Q01","intitule":"Quel est l'impact du problème sur la vie quotidienne des citoyens ?","obligatoire":true,"options":[
+      {"code":"LIMITE","libelle":"Impact limité, gêne occasionnelle","score":0},
+      {"code":"MODERE","libelle":"Gêne régulière dans les déplacements ou les activités","score":1},
+      {"code":"IMPORTANT","libelle":"Perturbation importante des déplacements ou des activités","score":2}]},
+    {"code":"Q02","intitule":"Depuis combien de temps le problème existe-t-il ?","obligatoire":true,"options":[
+      {"code":"MOINS_24H","libelle":"Moins de 24 heures","score":0},
+      {"code":"UN_A_SEPT_JOURS","libelle":"Entre 1 et 7 jours","score":1},
+      {"code":"UNE_A_QUATRE_SEMAINES","libelle":"Entre 1 et 4 semaines","score":2},
+      {"code":"PLUS_UN_MOIS","libelle":"Plus d'un mois","score":3}]},
+    {"code":"Q03","intitule":"Quelle est l'étendue géographique du problème ?","obligatoire":true,"options":[
+      {"code":"POINT_LOCALISE","libelle":"Un point précis","score":0},
+      {"code":"UNE_RUE","libelle":"Une partie ou une rue","score":1},
+      {"code":"UN_QUARTIER","libelle":"Un quartier","score":2},
+      {"code":"PLUSIEURS_QUARTIERS","libelle":"Plusieurs quartiers","score":3}]},
+    {"code":"Q04","intitule":"Le problème présente-t-il un danger pour les citoyens ?","obligatoire":true,"options":[
+      {"code":"AUCUN_DANGER","libelle":"Aucun danger identifié","score":0},
+      {"code":"RISQUE_POTENTIEL","libelle":"Risque potentiel, sans danger immédiat identifié","score":2},
+      {"code":"DANGER_IMMEDIAT","libelle":"Danger immédiat pour les personnes","score":0,"prioriteCritique":true}]},
+    {"code":"Q05","intitule":"Combien de personnes sont susceptibles d'être affectées ?","obligatoire":true,"options":[
+      {"code":"DE_UN_A_CINQ","libelle":"Entre 1 et 5 personnes","score":0},
+      {"code":"DE_SIX_A_VINGT","libelle":"Entre 6 et 20 personnes","score":1},
+      {"code":"DE_VINGT_ET_UN_A_CENT","libelle":"Entre 21 et 100 personnes","score":2},
+      {"code":"PLUS_CENT","libelle":"Plus de 100 personnes","score":3}]},
+    {"code":"Q06","intitule":"Comment le problème évolue-t-il ?","obligatoire":true,"options":[
+      {"code":"STABLE_OU_AMELIORE","libelle":"Il reste stable ou s'améliore","score":0},
+      {"code":"AGGRAVATION_LENTE","libelle":"Il s'aggrave progressivement","score":1},
+      {"code":"AGGRAVATION_RAPIDE","libelle":"Il s'aggrave rapidement","score":2}]}
+  ],
+  "priorites": {"seuilFaibleMaximum":3,"seuilMoyenneMaximum":6,"seuilEleveeMaximum":9,"dangerImmediatPriorite":"CRITIQUE"}
+}
