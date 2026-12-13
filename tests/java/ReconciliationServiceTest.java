@@ -22,13 +22,13 @@ public class ReconciliationServiceTest {
         Path root = Files.createTempDirectory("civitrack-reconciliation-test-");
         try {
             DiskStockagePrive storage = new DiskStockagePrive(
-                    root, Duration.ofMillis(5), 1024 * 1024, 5);
+                    root, Duration.ofSeconds(2), 1024 * 1024, 5);
 
             UUID abandoned = UUID.randomUUID();
             storage.preparer(UUID.randomUUID(), abandoned, "test",
                     List.of(new FichierEntrant("orphan.txt", TypeFichier.DOCUMENT,
                             new ByteArrayInputStream("orphan".getBytes(java.nio.charset.StandardCharsets.UTF_8)))));
-            Thread.sleep(20);
+            Thread.sleep(2100);
 
             AtomicInteger openedConnections = new AtomicInteger();
             AtomicBoolean closed = new AtomicBoolean();
