@@ -1,5 +1,15 @@
 import dao.interfaces.ZoneGeographiqueDAO;
 import dao.jdbc.SqlConnectionProvider;
+import dao.jdbc.JdbcUtilisateurDAO;
+import backend.http.ServeurHttpBackend;
+import service.authentification.BackendAuthentification;
+import service.authentification.HacheurMotDePassePbkdf2;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import dao.jdbc.JdbcPieceJointeDAO;
 import model.enums.TypeFichier;
 import model.enums.CategoriePieceJointe;
@@ -54,14 +64,17 @@ public final class CreationSignalementMySqlIntegrationTest {
 
         long citizenId;
         long zoneId;
+        String citizenEmail = "creation-it-" + UUID.randomUUID() + "@example.test";
+        String citizenPassword = "integration-password";
+        String citizenPasswordHash = new HacheurMotDePassePbkdf2().hacher(citizenPassword.toCharArray());
         try (Connection connection = connections.getConnection()) {
             try (PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO utilisateur(nom, prenom, email, mot_de_passe) VALUES(?,?,?,?)",
                     java.sql.Statement.RETURN_GENERATED_KEYS)) {
                 statement.setString(1, "Integration");
                 statement.setString(2, "Citizen");
-                statement.setString(3, "creation-it-" + UUID.randomUUID() + "@example.test");
-                statement.setString(4, "test-only-password-hash");
+                statement.setString(3, citizenEmail);
+                statement.setString(4, citizenPasswordHash);
                 statement.executeUpdate();
                 try (ResultSet keys = statement.getGeneratedKeys()) {
                     if (!keys.next()) throw new AssertionError("Citizen user ID missing.");
@@ -245,6 +258,83 @@ public final class CreationSignalementMySqlIntegrationTest {
             }
             if (Files.exists(storageRoot.resolve(uploadedStoragePath))) {
                 throw new AssertionError("Private attachment file remained after deletion.");
+            }
+
+            // Vérification des vraies routes HTTP avec une session issue du DAO MySQL.
+            BackendAuthentification httpAuth = new BackendAuthentification(new JdbcUtilisateurDAO());
+            String httpToken = httpAuth.serviceAuthentification()
+                    .connecter(citizenEmail, citizenPassword.toCharArray())
+                    .orElseThrow(() -> new AssertionError("Database-backed login failed."))
+                    .getJeton();
+            PieceJointeService httpAttachmentService = new PieceJointeService(storage, httpAuth.contexteAuthentification());
+            try (ServeurHttpBackend httpServer = new ServeurHttpBackend(
+                    httpAuth, null, null, httpAttachmentService, new InetSocketAddress("127.0.0.1", 0))) {
+                httpServer.demarrer();
+                HttpClient http = HttpClient.newHttpClient();
+                ObjectMapper mapper = new ObjectMapper();
+                String base = "http://127.0.0.1:" + httpServer.getPort();
+                String signalementPath = base + "/api/signalements/" + created.idSignalement() + "/pieces-jointes";
+
+                HttpResponse<String> httpUpload = http.send(
+                        HttpRequest.newBuilder(URI.create(signalementPath))
+                                .header("Authorization", "Bearer " + httpToken)
+                                .header("Content-Type", "application/octet-stream")
+                                .header("X-File-Name", "preuve-http.pdf")
+                                .header("X-File-Type", "DOCUMENT")
+                                .header("X-Attachment-Category", "AVANT_INTERVENTION")
+                                .header("X-Description", "Upload HTTP")
+                                .POST(HttpRequest.BodyPublishers.ofByteArray(pdf)).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                if (httpUpload.statusCode() != 201) {
+                    throw new AssertionError("HTTP upload failed: " + httpUpload.statusCode() + " " + httpUpload.body());
+                }
+                long httpAttachmentId = mapper.readTree(httpUpload.body()).get("id").asLong();
+
+                HttpResponse<String> httpList = http.send(
+                        HttpRequest.newBuilder(URI.create(signalementPath))
+                                .header("Authorization", "Bearer " + httpToken).GET().build(),
+                        HttpResponse.BodyHandlers.ofString());
+                if (httpList.statusCode() != 200 || !httpList.body().contains("preuve-http.pdf")
+                        || httpList.body().contains("cheminFichier")) {
+                    throw new AssertionError("HTTP attachment listing is invalid or leaks private paths: " + httpList.body());
+                }
+
+                HttpResponse<byte[]> httpDownload = http.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/pieces-jointes/" + httpAttachmentId + "/download"))
+                                .header("Authorization", "Bearer " + httpToken).GET().build(),
+                        HttpResponse.BodyHandlers.ofByteArray());
+                if (httpDownload.statusCode() != 200
+                        || !java.util.Arrays.equals(pdf, httpDownload.body())
+                        || !httpDownload.headers().firstValue("Content-Disposition").orElse("").contains("preuve-http.pdf")) {
+                    throw new AssertionError("HTTP attachment download failed or returned incorrect content.");
+                }
+
+                HttpResponse<Void> httpUpdate = http.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/pieces-jointes/" + httpAttachmentId))
+                                .header("Authorization", "Bearer " + httpToken)
+                                .header("Content-Type", "application/json")
+                                .method("PATCH", HttpRequest.BodyPublishers.ofString(
+                                        "{\"description\":\"Description HTTP corrigée\"}")).build(),
+                        HttpResponse.BodyHandlers.discarding());
+                if (httpUpdate.statusCode() != 204) {
+                    throw new AssertionError("HTTP attachment description update failed: " + httpUpdate.statusCode());
+                }
+
+                HttpResponse<String> httpListAfterUpdate = http.send(
+                        HttpRequest.newBuilder(URI.create(signalementPath))
+                                .header("Authorization", "Bearer " + httpToken).GET().build(),
+                        HttpResponse.BodyHandlers.ofString());
+                if (!httpListAfterUpdate.body().contains("Description HTTP corrigée")) {
+                    throw new AssertionError("HTTP description update was not visible in the listing.");
+                }
+
+                HttpResponse<Void> httpDelete = http.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/pieces-jointes/" + httpAttachmentId))
+                                .header("Authorization", "Bearer " + httpToken).DELETE().build(),
+                        HttpResponse.BodyHandlers.discarding());
+                if (httpDelete.statusCode() != 204) {
+                    throw new AssertionError("HTTP attachment deletion failed: " + httpDelete.statusCode());
+                }
             }
 
             DemandeCreationSignalement replayRequest = new DemandeCreationSignalement(
