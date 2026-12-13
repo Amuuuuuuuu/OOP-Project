@@ -47,6 +47,12 @@ public final class ApiClient {
         return httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    public CompletableFuture<HttpResponse<String>> getAsync(String path, String bearerToken) {
+        HttpRequest.Builder builder = request(path).GET();
+        addBearerToken(builder, bearerToken);
+        return httpClient.sendAsync(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     public HttpResponse<String> postJson(String path, String jsonBody, String bearerToken)
             throws IOException, InterruptedException {
         Objects.requireNonNull(jsonBody, "jsonBody must not be null");
