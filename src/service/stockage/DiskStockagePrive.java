@@ -136,6 +136,45 @@ public final class DiskStockagePrive implements StockagePrive {
     }
 
     @Override
+    public java.util.Optional<VerrouTentative> essayerVerrouillerTentative(UUID idTentative) throws IOException {
+        Objects.requireNonNull(idTentative, "Identifiant de tentative obligatoire.");
+        ReentrantLock lock = verrou(idTentative);
+        if (!lock.tryLock()) return java.util.Optional.empty();
+        Thread proprietaire = Thread.currentThread();
+        java.util.concurrent.atomic.AtomicBoolean ferme = new java.util.concurrent.atomic.AtomicBoolean();
+        return java.util.Optional.of(new VerrouTentative() {
+            @Override public UUID idTentative() { return idTentative; }
+            @Override public void close() {
+                if (Thread.currentThread() != proprietaire) {
+                    throw new IllegalStateException("Le verrou doit être libéré par le thread qui l'a acquis.");
+                }
+                if (ferme.compareAndSet(false, true)) lock.unlock();
+            }
+        });
+    }
+
+    @Override
+    public List<UUID> listerTentatives() throws IOException {
+        List<UUID> ids = new ArrayList<>();
+        try (var fichiers = Files.list(manifestsRoot)) {
+            for (Path fichier : fichiers.filter(p -> p.getFileName().toString().endsWith(MANIFEST_SUFFIX)).toList()) {
+                String nom = fichier.getFileName().toString();
+                String valeur = nom.substring(0, nom.length() - MANIFEST_SUFFIX.length());
+                try { ids.add(UUID.fromString(valeur)); }
+                catch (IllegalArgumentException e) {
+                    throw new IOException("Nom de manifeste invalide : " + nom, e);
+                }
+            }
+        }
+        return List.copyOf(ids);
+    }
+
+    @Override
+    public ManifesteFichier lireManifeste(UUID idTentative) throws IOException {
+        return avecVerrou(idTentative, manifeste -> manifeste);
+    }
+
+    @Override
     public ManifesteFichier renouvelerLease(UUID idTentative) throws IOException {
         return avecVerrou(idTentative, manifeste -> {
             if (manifeste.etat() == EtatManifesteFichier.COMMIT_INCERTAIN) {
