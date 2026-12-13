@@ -17,7 +17,8 @@ public class DiskStockagePriveTest {
     public static void main(String[] args) throws Exception {
         Path root = Files.createTempDirectory("civitrack-storage-test-");
         try {
-            Path externalRoot = Files.createTempDirectory("civitrack-storage-external-");
+            Path externalRoot = root.resolve("external-root-target");
+            Files.createDirectory(externalRoot);
             Path rootLink = root.resolve("root-link");
             Files.createSymbolicLink(rootLink, externalRoot);
             boolean symlinkRootRejected = false;
