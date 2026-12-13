@@ -340,7 +340,7 @@ public final class CreationSignalementMySqlIntegrationTest {
                                 .header("Authorization", "Bearer " + secondHttpToken)
                                 .header("Content-Type", "application/json")
                                 .method("PATCH", HttpRequest.BodyPublishers.ofString(
-                                        "{\\"description\\":\\"Intrusion\\"}")).build(),
+                                        "{\"description\":\"Intrusion\"}")).build(),
                         HttpResponse.BodyHandlers.discarding());
                 if (foreignUpdate.statusCode() != 403) {
                     throw new AssertionError("Foreign citizen update must return 403, got " + foreignUpdate.statusCode());
