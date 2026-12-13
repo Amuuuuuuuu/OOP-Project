@@ -214,8 +214,8 @@ public final class ServeurHttpBackendTest {
                                 .build(), HttpResponse.BodyHandlers.ofString());
                 assert invalidToken.statusCode() == 401;
 
-                String anonymousRequest = "{\\"idOperation\\":\\""
-                        + UUID.randomUUID() + "\\",\\"creeAnonymement\\":true}";
+                String anonymousRequest = "{\"idOperation\":\""
+                        + UUID.randomUUID() + "\",\"creeAnonymement\":true}";
                 HttpResponse<String> anonymous = client.send(
                         HttpRequest.newBuilder(URI.create(base + "/api/signalements/creation"))
                                 .header("Content-Type", "application/json")
