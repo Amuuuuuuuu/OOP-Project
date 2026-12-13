@@ -133,6 +133,14 @@ public class DiskStockagePriveTest {
             // Simule une reprise avec une nouvelle instance : le manifeste est relu depuis le disque.
             DiskStockagePrive restartedStorage = new DiskStockagePrive(
                     root, Duration.ofMinutes(2), 1024 * 1024, 5);
+            try (VerrouTentative originalProcessLock =
+                         storage.essayerVerrouillerTentative(attempt).orElseThrow()) {
+                assert restartedStorage.essayerVerrouillerTentative(attempt).isEmpty();
+            }
+            try (VerrouTentative restartedProcessLock =
+                         restartedStorage.essayerVerrouillerTentative(attempt).orElseThrow()) {
+                assert restartedProcessLock.idTentative().equals(attempt);
+            }
             Path uncertainFinalDirectory = root.resolve("final").resolve(uncertainAttempt.toString());
             restartedStorage.reconcilierCommitIncertain(uncertainAttempt, true);
             assert !Files.exists(uncertainManifest);
