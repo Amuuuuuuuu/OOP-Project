@@ -4,6 +4,7 @@ import model.enums.StatutSignalement;
 import model.signalement.Signalement;
 
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,6 +39,25 @@ public interface SignalementDAO {
      * exécutées dans la même transaction par le Service.
      */
     long insert(Signalement signalement, String codeSuiviHash) throws SQLException;
+
+    /**
+     * Met à jour le statut d'un signalement pour une transition ordinaire.
+     *
+     * Le Service doit avoir validé la transition métier et les autorisations,
+     * puis appeler cette méthode dans la même transaction JDBC que
+     * HistoriqueStatutDAO.insert(). Le statut DOUBLON est exclu : il doit
+     * passer par markAsDuplicate() afin de renseigner aussi le signalement
+     * original requis par la contrainte SQL.
+     *
+     * @param signalementId identifiant du signalement
+     * @param nouveauStatut nouveau statut, différent de DOUBLON
+     * @param dateDecision date de décision à persister, éventuellement null
+     */
+    void updateStatus(
+        long signalementId,
+        StatutSignalement nouveauStatut,
+        LocalDateTime dateDecision
+    ) throws SQLException;
 
     /**
      * Met à jour les détails modifiables du signalement, sans modifier son
