@@ -179,7 +179,21 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
                 statement.setString(1, description);
                 statement.setLong(2, id);
                 statement.setLong(3, authorId);
-                return statement.executeUpdate() == 1;
+                if (statement.executeUpdate() == 1) {
+                    return true;
+                }
+            }
+
+            // MySQL peut retourner 0 si la description est déjà identique.
+            // Vérifier alors l'appartenance sans confondre "aucun changement"
+            // avec "ligne absente ou auteur différent".
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "SELECT 1 FROM piece_jointe WHERE id_piece_jointe = ? AND id_auteur = ?")) {
+                statement.setLong(1, id);
+                statement.setLong(2, authorId);
+                try (ResultSet rs = statement.executeQuery()) {
+                    return rs.next();
+                }
             }
         });
     }
