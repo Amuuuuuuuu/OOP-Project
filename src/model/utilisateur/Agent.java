@@ -25,10 +25,10 @@ public class Agent extends Employe {
     }
 
     public ArrayList<Intervention> getInterventions() {
-        return interventions;
+        return new ArrayList<>(interventions);
     }
 
     public void setInterventions(ArrayList<Intervention> interventions) {
-        this.interventions = interventions;
+        this.interventions = interventions == null ? new ArrayList<>() : new ArrayList<>(interventions);
     }
 }
