@@ -82,22 +82,23 @@ public class JdbcReponseQuestionnaireDAO extends JdbcDaoSupport implements Repon
     public long insert(ReponseQuestionnaire reponse) throws SQLException {
         if (reponse == null || reponse.getSignalement() == null
                 || reponse.getCodeQuestion() == null || reponse.getCodeQuestion().trim().isEmpty()
-                || reponse.getValeurReponse() == null) {
+                || reponse.getValeurReponse() == null || reponse.getVersionDefinition() == null) {
             throw new IllegalArgumentException(
                     "La réponse, son signalement, son code et sa valeur sont obligatoires.");
         }
         return withConnection(connection -> {
             String sql = """
                 INSERT INTO reponse_questionnaire
-                    (id_signalement, code_question, valeur_reponse, date_reponse)
-                VALUES (?, ?, ?, ?)
+                    (id_signalement, version_definition, code_question, valeur_reponse, date_reponse)
+                VALUES (?, ?, ?, ?, ?)
                 """;
             try (PreparedStatement statement =
                          connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 statement.setLong(1, reponse.getSignalement().getId());
-                statement.setString(2, reponse.getCodeQuestion());
-                statement.setString(3, reponse.getValeurReponse());
-                statement.setObject(4, reponse.getDateReponse());
+                statement.setString(2, reponse.getVersionDefinition());
+                statement.setString(3, reponse.getCodeQuestion());
+                statement.setString(4, reponse.getValeurReponse());
+                statement.setObject(5, reponse.getDateReponse());
                 if (statement.executeUpdate() != 1) {
                     throw new SQLException("L'insertion de la réponse au questionnaire a échoué.");
                 }
@@ -144,7 +145,7 @@ public class JdbcReponseQuestionnaireDAO extends JdbcDaoSupport implements Repon
     private static String selectSql() {
         return """
             SELECT rq.id_reponse, rq.id_signalement, rq.code_question,
-                   rq.valeur_reponse, rq.date_reponse
+                   rq.valeur_reponse, rq.version_definition, rq.date_reponse
               FROM reponse_questionnaire rq
             """;
     }
@@ -154,6 +155,7 @@ public class JdbcReponseQuestionnaireDAO extends JdbcDaoSupport implements Repon
         response.setIdReponse(rs.getLong("id_reponse"));
         response.setCodeQuestion(rs.getString("code_question"));
         response.setValeurReponse(rs.getString("valeur_reponse"));
+        response.setVersionDefinition(rs.getString("version_definition"));
         response.setDateReponse(rs.getObject("date_reponse", java.time.LocalDateTime.class));
 
         Signalement signalement = new Signalement();
