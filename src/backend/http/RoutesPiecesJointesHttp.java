@@ -296,6 +296,9 @@ final class RoutesPiecesJointesHttp {
             int value=super.read(); if(value>=0 && ++count>limit) throw new FichierTropGrandException(); return value;
         }
         @Override public int read(byte[] b,int off,int len) throws IOException {
+            if (b == null) throw new NullPointerException("Buffer obligatoire.");
+            if (off < 0 || len < 0 || len > b.length - off) throw new IndexOutOfBoundsException();
+            if (len == 0) return 0;
             int n=super.read(b,off,(int)Math.min(len, Math.max(1,limit-count+1)));
             if(n>0 && (count+=n)>limit) throw new FichierTropGrandException(); return n;
         }
