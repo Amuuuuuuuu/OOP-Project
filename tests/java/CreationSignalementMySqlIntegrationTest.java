@@ -476,7 +476,7 @@ public final class CreationSignalementMySqlIntegrationTest {
                                 .header("Authorization", "Bearer " + adminToken)
                                 .header("Content-Type", "application/json")
                                 .POST(HttpRequest.BodyPublishers.ofString(
-                                        "{\\"commentaire\\":\\"Compte désactivé\\"}"))
+                                        "{\"commentaire\":\"Compte désactivé\"}"))
                                 .build(), HttpResponse.BodyHandlers.ofString());
                 if (disabledAdminDecision.statusCode() != 401) {
                     throw new AssertionError("Disabled administrator session must return 401, got "
