@@ -9,6 +9,8 @@ import model.enums.StatutEnvoi;
 import model.enums.TypeNotification;
 import model.notification.Notification;
 import service.NotificationService;
+import service.PieceJointeService;
+import service.stockage.DiskStockagePrive;
 import model.utilisateur.Citoyen;
 import model.utilisateur.Employe;
 import model.utilisateur.Utilisateur;
@@ -16,6 +18,8 @@ import service.authentification.BackendAuthentification;
 import service.authentification.HacheurMotDePassePbkdf2;
 
 import java.net.InetSocketAddress;
+import java.nio.file.Files;
+import java.time.Duration;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -150,6 +154,56 @@ public final class ServeurHttpBackendTest {
             assert items.get(0).get("id").asLong() == 77;
             assert !response.body().contains("destinataire");
             assert !response.body().contains("motDePasseHash");
+        }
+
+        // Les routes des pièces jointes refusent toutes les requêtes anonymes avant tout accès DAO.
+        var storageRoot = Files.createTempDirectory("civitrack-http-attachments-");
+        PieceJointeService attachmentService = new PieceJointeService(
+                new DiskStockagePrive(storageRoot, Duration.ofMinutes(10), 10L * 1024 * 1024, 5),
+                backend.contexteAuthentification());
+        try (ServeurHttpBackend server = new ServeurHttpBackend(
+                backend, null, null, attachmentService, new InetSocketAddress("127.0.0.1", 0))) {
+            server.demarrer();
+            HttpClient client = HttpClient.newHttpClient();
+            String base = "http://127.0.0.1:" + server.getPort();
+
+            HttpResponse<String> list = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/signalements/1/pieces-jointes"))
+                            .GET().build(), HttpResponse.BodyHandlers.ofString());
+            assert list.statusCode() == 401 : list.statusCode();
+
+            HttpResponse<String> upload = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/signalements/1/pieces-jointes"))
+                            .header("Content-Type", "application/octet-stream")
+                            .header("X-File-Name", "preuve.pdf")
+                            .header("X-File-Type", "DOCUMENT")
+                            .header("X-Attachment-Category", "AVANT_INTERVENTION")
+                            .POST(HttpRequest.BodyPublishers.ofByteArray(new byte[]{'%', 'P', 'D', 'F', '-'}))
+                            .build(), HttpResponse.BodyHandlers.ofString());
+            assert upload.statusCode() == 401 : upload.statusCode();
+
+            HttpResponse<String> download = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/pieces-jointes/1/download"))
+                            .GET().build(), HttpResponse.BodyHandlers.ofString());
+            assert download.statusCode() == 401 : download.statusCode();
+
+            HttpResponse<String> update = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/pieces-jointes/1"))
+                            .method("PATCH", HttpRequest.BodyPublishers.ofString("{\\"description\\":\\"test\\"}"))
+                            .header("Content-Type", "application/json")
+                            .build(), HttpResponse.BodyHandlers.ofString());
+            assert update.statusCode() == 401 : update.statusCode();
+
+            HttpResponse<String> delete = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/pieces-jointes/1"))
+                            .DELETE().build(), HttpResponse.BodyHandlers.ofString());
+            assert delete.statusCode() == 401 : delete.statusCode();
+        } finally {
+            try (var paths = Files.walk(storageRoot)) {
+                for (var path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(path);
+                }
+            }
         }
 
         System.out.println("ServeurHttpBackendTest: OK");
