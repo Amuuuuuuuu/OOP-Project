@@ -38,6 +38,7 @@ public final class ReconciliationService implements AutoCloseable {
     private final Consumer<String> journal;
     private final AtomicBoolean executionEnCours = new AtomicBoolean();
     private ScheduledExecutorService planificateur;
+    private boolean ferme;
 
     public ReconciliationService(StockagePrive stockage, Consumer<String> journal) {
         this(stockage, config.DatabaseConnection::getConnection, journal);
@@ -93,6 +94,9 @@ public final class ReconciliationService implements AutoCloseable {
         if (periode.isZero() || periode.isNegative() || periode.toMillis() <= 0) {
             throw new IllegalArgumentException("La période de réconciliation doit être positive.");
         }
+        if (ferme) {
+            throw new IllegalStateException("Le service de réconciliation est fermé.");
+        }
         if (planificateur != null) {
             throw new IllegalStateException("Le planificateur de réconciliation est déjà démarré.");
         }
@@ -104,8 +108,8 @@ public final class ReconciliationService implements AutoCloseable {
         planificateur.scheduleWithFixedDelay(() -> {
             try {
                 reconcilier();
-            } catch (IOException e) {
-                journal.accept("AVERTISSEMENT reconciliation ; impossible de lister les manifestes ; "
+            } catch (IOException | RuntimeException e) {
+                journal.accept("AVERTISSEMENT reconciliation ; passage périodique interrompu ; "
                         + e.getClass().getSimpleName());
             }
         }, periode.toMillis(), periode.toMillis(), TimeUnit.MILLISECONDS);
@@ -213,17 +217,21 @@ public final class ReconciliationService implements AutoCloseable {
 
     @Override
     public synchronized void close() {
-        if (planificateur != null) {
-            planificateur.shutdownNow();
-            try {
+        ferme = true;
+        if (planificateur == null) return;
+
+        planificateur.shutdown();
+        try {
+            if (!planificateur.awaitTermination(5, TimeUnit.SECONDS)) {
+                planificateur.shutdownNow();
                 if (!planificateur.awaitTermination(5, TimeUnit.SECONDS)) {
-                    journal.accept("ERREUR reconciliation ; arrêt du planificateur non confirmé");
+                    journal.accept("ERREUR reconciliation ; arrêt du passage en cours non confirmé");
                 }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                journal.accept("ERREUR reconciliation ; arrêt interrompu");
             }
-            planificateur = null;
+        } catch (InterruptedException e) {
+            planificateur.shutdownNow();
+            Thread.currentThread().interrupt();
+            journal.accept("ERREUR reconciliation ; arrêt interrompu");
         }
     }
 
