@@ -40,4 +40,10 @@ public interface StockagePrive {
 
     /** Finalise une opération confirmée en supprimant temporaires et manifeste. */
     void finaliser(UUID idTentative) throws IOException;
+
+    /**
+     * Résout COMMIT_INCERTAIN uniquement après vérification du résultat en base.
+     * true conserve les fichiers finaux ; false supprime les fichiers de la tentative.
+     */
+    void reconcilierCommitIncertain(UUID idTentative, boolean commitConfirme) throws IOException;
 }
