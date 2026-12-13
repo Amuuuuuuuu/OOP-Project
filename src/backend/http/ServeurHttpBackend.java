@@ -78,7 +78,13 @@ public final class ServeurHttpBackend implements AutoCloseable {
                 return;
             }
 
-            byte[] corps = lireCorpsLimite(echange);
+            byte[] corps;
+            try {
+                corps = lireCorpsLimite(echange);
+            } catch (CorpsTropGrandException tropGrand) {
+                repondreErreur(echange, 413, "Corps HTTP trop volumineux.");
+                return;
+            }
             DemandeConnexion demande;
             try {
                 demande = json.readValue(corps, DemandeConnexion.class);
@@ -108,7 +114,7 @@ public final class ServeurHttpBackend implements AutoCloseable {
                 }
                 SessionAuthentification valeur = session.get();
                 repondreJson(echange, 200, new ReponseConnexion(
-                        valeur.getJeton(), valeur.getCreeLe(), valeur.getExpireLe()));
+                        valeur.getJeton(), valeur.getCreeLe().toString(), valeur.getExpireLe().toString()));
             } catch (SQLException indisponible) {
                 repondreErreur(echange, 503, "Service temporairement indisponible.");
             } finally {
@@ -129,7 +135,8 @@ public final class ServeurHttpBackend implements AutoCloseable {
                 return;
             }
             String autorisation = echange.getRequestHeaders().getFirst("Authorization");
-            if (autorisation == null || !autorisation.startsWith("Bearer ")
+            if (autorisation == null || autorisation.length() < 7
+                    || !autorisation.regionMatches(true, 0, "Bearer ", 0, 7)
                     || autorisation.substring(7).isBlank()) {
                 repondreErreur(echange, 401, "Jeton Bearer obligatoire.");
                 return;
@@ -188,8 +195,7 @@ public final class ServeurHttpBackend implements AutoCloseable {
         public DemandeConnexion() { }
     }
 
-    public record ReponseConnexion(String jeton, java.time.Instant creeLe,
-                                   java.time.Instant expireLe) { }
+    public record ReponseConnexion(String jeton, String creeLe, String expireLe) { }
     public record ReponseErreur(String message) { }
 
     private static final class CorpsTropGrandException extends IOException {
