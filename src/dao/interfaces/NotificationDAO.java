@@ -8,7 +8,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-/** Persistance des notifications et de leur état d'envoi/lecture. */
+/**
+ * Persistance des notifications et de leur état d'envoi/lecture.
+ *
+ * findPendingToSend() est une lecture et ne réserve pas les notifications.
+ * Tant que le schéma ne possède pas d'état EN_COURS ou de mécanisme de bail,
+ * le Service doit garantir un seul dispatcher actif (ou un verrou distribué)
+ * pour éviter que plusieurs workers envoient la même notification.
+ */
 public interface NotificationDAO {
 
     Optional<Notification> findById(long notificationId) throws SQLException;
@@ -17,6 +24,10 @@ public interface NotificationDAO {
 
     List<Notification> findUnreadByDestinataireId(long utilisateurId) throws SQLException;
 
+    /**
+     * Retourne au maximum limit notifications EN_ATTENTE.
+     * Cette méthode ne les marque pas comme réservées.
+     */
     List<Notification> findPendingToSend(int limit) throws SQLException;
 
     long insert(Notification notification) throws SQLException;
