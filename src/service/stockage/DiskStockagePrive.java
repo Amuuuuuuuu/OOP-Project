@@ -424,7 +424,7 @@ public final class DiskStockagePrive implements StockagePrive {
         if (!Files.isRegularFile(normalise, LinkOption.NOFOLLOW_LINKS)) {
             throw new IOException("Fichier privé introuvable.");
         }
-        return Files.newInputStream(normalise, StandardOpenOption.READ);
+        return Files.newInputStream(normalise, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
     }
 
     public void supprimerFichierFinal(String cleFinale) throws IOException {
@@ -577,7 +577,7 @@ public final class DiskStockagePrive implements StockagePrive {
             throw new IOException("Manifeste introuvable ou invalide.");
         }
         Properties p = new Properties();
-        try (InputStream in = Files.newInputStream(path)) { p.load(in); }
+        try (InputStream in = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) { p.load(in); }
         try {
             int count = Integer.parseInt(p.getProperty("nombre"));
             List<EntreeManifesteFichier> entries = new ArrayList<>();
@@ -655,7 +655,7 @@ public final class DiskStockagePrive implements StockagePrive {
     private void verifierEmpreinte(Path path, EntreeManifesteFichier entree) throws IOException {
         if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(path)
                 || Files.size(path) != entree.tailleOctets()) throw new IOException("Fichier absent ou taille incohérente.");
-        try (InputStream in = Files.newInputStream(path)) {
+        try (InputStream in = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] buffer = new byte[8192];
             int n;
