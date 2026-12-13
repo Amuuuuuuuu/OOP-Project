@@ -167,7 +167,8 @@ public final class CreationSignalementService {
                 heartbeat.close();
                 heartbeat = null;
             }
-            if (manifestePrepare && !estEtatCommitIncertain(idTentative)) {
+            if (manifestePrepare && !(e instanceof TentativeAConserverException)
+                    && !estEtatCommitIncertain(idTentative)) {
                 nettoyerTentative(idTentative, e);
             }
             throw e;
@@ -215,7 +216,7 @@ public final class CreationSignalementService {
                     conserverTentative = true;
                     invaliderConnexion(connection, e);
                     transactionDemarree = false;
-                    throw new IOException("Résultat GET_LOCK incertain ; tentative conservée.", e);
+                    throw new TentativeAConserverException("Résultat GET_LOCK incertain ; tentative conservée.", e);
                 }
                 if (!obtenu) {
                     conserverTentative = true;
@@ -223,7 +224,7 @@ public final class CreationSignalementService {
                     if (!rollbackConfirme) invaliderConnexion(connection, null);
                     transactionDemarree = false;
                     fermerConnexion(connection, null);
-                    throw new IOException("Verrou MySQL indisponible ; tentative conservée pour réconciliation.");
+                    throw new TentativeAConserverException("Verrou MySQL indisponible ; tentative conservée pour réconciliation.");
                 }
                 verrouMysqlDetenu = true;
                 try {
@@ -231,7 +232,8 @@ public final class CreationSignalementService {
                     stockage.verifierLeaseEtVerrou(idTentative);
                 } catch (IOException | RuntimeException leaseFailure) {
                     conserverTentative = true;
-                    throw leaseFailure;
+                    throw new TentativeAConserverException(
+                            "Lease ou verrou fichier perdu ; tentative conservée.", leaseFailure);
                 }
             }
 
@@ -258,8 +260,14 @@ public final class CreationSignalementService {
             historiqueDAO.insert(historiqueInitial);
 
             if (idTentative != null) {
-                heartbeat.verifierSante();
-                stockage.verifierLeaseEtVerrou(idTentative);
+                try {
+                    heartbeat.verifierSante();
+                    stockage.verifierLeaseEtVerrou(idTentative);
+                } catch (IOException | RuntimeException leaseFailure) {
+                    conserverTentative = true;
+                    throw new TentativeAConserverException(
+                            "Lease perdue avant promotion ; tentative conservée.", leaseFailure);
+                }
                 ManifesteFichier manifeste = stockage.lireManifeste(idTentative);
                 for (EntreeManifesteFichier entree : manifeste.fichiers()) {
                     PieceJointe piece = new PieceJointe();
@@ -371,24 +379,30 @@ public final class CreationSignalementService {
             retrouve = lireParOperation(demande.idOperation());
         } catch (SQLException verificationFailure) {
             commitFailure.addSuppressed(verificationFailure);
-            throw new SQLException(
+            throw new TentativeAConserverException(
                     "Résultat du COMMIT incertain. Réessayer avec le même idOperation.", commitFailure);
         }
 
         if (retrouve.isPresent()) {
             Signalement signalement = retrouve.get();
-            verifierProprietaireRejeu(signalement, acteur, demande.codeSuivi());
-            if (idTentative != null) {
-                try (Connection connection = connectionProvider.getConnection()) {
-                    JdbcPieceJointeDAO pieceJointeDAO = new JdbcPieceJointeDAO(connection);
-                    List<String> cheminsManifeste = stockage.lireManifeste(idTentative).fichiers().stream()
-                            .map(EntreeManifesteFichier::cleFinale).toList();
-                    List<String> chemins = pieceJointeDAO.findStoragePathsBySignalementId(signalement.getId());
-                    List<String> referencesExternes =
-                            pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(
-                                    signalement.getId(), cheminsManifeste);
-                    stockage.reconcilierApresLecturePrimaire(idTentative, chemins, referencesExternes);
+            try {
+                verifierProprietaireRejeu(signalement, acteur, demande.codeSuivi());
+                if (idTentative != null) {
+                    try (Connection connection = connectionProvider.getConnection()) {
+                        JdbcPieceJointeDAO pieceJointeDAO = new JdbcPieceJointeDAO(connection);
+                        List<String> cheminsManifeste = stockage.lireManifeste(idTentative).fichiers().stream()
+                                .map(EntreeManifesteFichier::cleFinale).toList();
+                        List<String> chemins = pieceJointeDAO.findStoragePathsBySignalementId(signalement.getId());
+                        List<String> referencesExternes =
+                                pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(
+                                        signalement.getId(), cheminsManifeste);
+                        stockage.reconcilierApresLecturePrimaire(idTentative, chemins, referencesExternes);
+                    }
                 }
+            } catch (SQLException | IOException | RuntimeException reconciliationFailure) {
+                commitFailure.addSuppressed(reconciliationFailure);
+                throw new TentativeAConserverException(
+                        "Signalement retrouvé mais réconciliation des fichiers non confirmée.", commitFailure);
             }
             return resultat(signalement, true);
         }
@@ -405,9 +419,14 @@ public final class CreationSignalementService {
                     stockage.reconcilierApresLecturePrimaire(
                             idTentative, List.of(), referencesExternes);
                 }
-            } catch (IOException cleanupFailure) {
+            } catch (SQLException | IOException | RuntimeException cleanupFailure) {
                 commitFailure.addSuppressed(cleanupFailure);
+                throw new TentativeAConserverException(
+                        "Nettoyage après COMMIT incertain non confirmé ; tentative conservée.", commitFailure);
             }
+        } else if (idTentative != null) {
+            throw new TentativeAConserverException(
+                    "Résultat SQL non confirmé ; fichiers conservés pour réconciliation.", commitFailure);
         }
         throw new SQLException(
                 "Aucun signalement retrouvé après le COMMIT incertain. Réessayer avec le même idOperation.",
