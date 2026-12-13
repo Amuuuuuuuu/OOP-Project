@@ -1,5 +1,7 @@
 package service;
 
+import model.enums.CategoriePieceJointe;
+import model.enums.StatutIntervention;
 import model.intervention.Intervention;
 import model.signalement.Signalement;
 import model.utilisateur.Administrateur;
@@ -46,6 +48,48 @@ public final class AutorisationPieceJointe {
             return intervention.getResponsable() != null
                     && intervention.getResponsable().getId() == agent.getId();
         }
+        return false;
+    }
+
+
+    /**
+     * Autorise l'ajout d'une pièce jointe sur un signalement existant.
+     * Le citoyen lié peut ajouter des éléments au dossier hors catégorie
+     * APRES_INTERVENTION. Un agent ne peut ajouter que les preuves de
+     * l'intervention qu'il a personnellement terminée.
+     *
+     * Les photos d'une création anonyme suivent le workflow de création
+     * (code de suivi vérifié) et ne passent pas par cette opération.
+     */
+    public static boolean peutAjouter(
+            Utilisateur acteur,
+            Signalement signalement,
+            Intervention intervention,
+            CategoriePieceJointe categorie) {
+        if (!estUtilisateurValide(acteur) || signalement == null || categorie == null) {
+            return false;
+        }
+
+        if (acteur instanceof Citoyen citoyen) {
+            boolean proprietaire = signalement.getCitoyenLie() != null
+                    && signalement.getCitoyenLie().getId() == citoyen.getId();
+            return proprietaire
+                    && intervention == null
+                    && categorie != CategoriePieceJointe.APRES_INTERVENTION;
+        }
+
+        if (acteur instanceof Agent agent) {
+            return categorie == CategoriePieceJointe.APRES_INTERVENTION
+                    && intervention != null
+                    && intervention.getResponsable() != null
+                    && intervention.getResponsable().getId() == agent.getId()
+                    && intervention.getStatut() == StatutIntervention.TERMINEE
+                    && intervention.getAffectation() != null
+                    && intervention.getAffectation().getSignalement() != null
+                    && intervention.getAffectation().getSignalement().getId() == signalement.getId();
+        }
+
+        // Aucun cas d'ajout par l'Administrateur n'est défini dans les Use Cases.
         return false;
     }
 
