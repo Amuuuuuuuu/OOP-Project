@@ -108,6 +108,38 @@ public class JdbcTransactionManagerTest {
         assert success.equals("committed");
         assert successEvents.equals(List.of("commit", "completion:true:false", "close")) : successEvents;
 
+        List<String> callbackFailureEvents = new ArrayList<>();
+        Connection callbackFailureConnection = (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[]{Connection.class},
+                (proxy, method, arguments) -> {
+                    if (method.getName().equals("setAutoCommit")) return null;
+                    if (method.getName().equals("commit")) { callbackFailureEvents.add("commit"); return null; }
+                    if (method.getName().equals("rollback")) { callbackFailureEvents.add("rollback"); return null; }
+                    if (method.getName().equals("close")) { callbackFailureEvents.add("close"); return null; }
+                    if (method.getReturnType().equals(boolean.class)) return false;
+                    return null;
+                });
+        JdbcTransactionManager callbackFailureManager =
+                new JdbcTransactionManager(() -> callbackFailureConnection);
+        boolean completionFailureReported = false;
+        try {
+            callbackFailureManager.executeInTransaction(
+                    ignored -> 42L,
+                    (activeConnection, failure) -> { },
+                    (activeConnection, commitConfirmed, rollbackConfirmed) -> {
+                        callbackFailureEvents.add("completion:" + commitConfirmed);
+                        throw new IllegalStateException("Simulated cleanup callback failure");
+                    });
+        } catch (dao.jdbc.SqlTransactionCompletionException expected) {
+            completionFailureReported = true;
+            assert expected.isCommitConfirmed();
+            assert Long.valueOf(42L).equals(expected.getTransactionResult());
+        }
+        assert completionFailureReported;
+        assert callbackFailureEvents.equals(List.of("commit", "completion:true", "close"))
+                : callbackFailureEvents;
+
         System.out.println("JdbcTransactionManagerTest: OK");
     }
 }

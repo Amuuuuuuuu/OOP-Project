@@ -4,6 +4,7 @@ import dao.jdbc.JdbcInterventionDAO;
 import dao.jdbc.JdbcPieceJointeDAO;
 import dao.jdbc.JdbcSignalementDAO;
 import dao.jdbc.JdbcTransactionManager;
+import dao.jdbc.SqlTransactionCompletionException;
 import dao.interfaces.InterventionDAO;
 import dao.interfaces.PieceJointeDAO;
 import dao.interfaces.SignalementDAO;
@@ -135,7 +136,9 @@ public final class PieceJointeService {
             SurveillanceLeaseStockage heartbeat =
                     SurveillanceLeaseStockage.demarrer(stockage, tentativeId, stockage.intervalleHeartbeat());
             try {
-                long id = transactionManager.executeInTransaction(connection -> {
+                long id;
+                try {
+                    id = transactionManager.executeInTransaction(connection -> {
                     boolean obtenu;
                     try {
                         obtenu = acquerirVerrouMysql(connection, tentativeId);
@@ -200,7 +203,7 @@ public final class PieceJointeService {
                     piece.setCategoriePieceJointe(categorie);
                     piece.setDescription(descriptionNormalisee);
                     piece.setDateAjout(LocalDateTime.now());
-                    return pieceJointeDAO.insert(piece);
+                    return pieceJointeDAO.insert(piece, tentativeId);
                 }, (connection, commitFailure) -> {
                     commitIncertain.set(true);
                     heartbeat.close();
@@ -223,7 +226,18 @@ public final class PieceJointeService {
                         conserverTentative.set(true);
                         invaliderConnexion(connection, null);
                     }
-                });
+                    });
+                } catch (SqlTransactionCompletionException completionFailure) {
+                    if (!completionFailure.isCommitConfirmed()) throw completionFailure;
+                    // Le COMMIT est confirmé : conserver le résultat métier et ne jamais
+                    // déclencher de nettoyage compensatoire sur un fichier référencé en base.
+                    Object committedResult = completionFailure.getTransactionResult();
+                    if (!(committedResult instanceof Long committedId)) throw completionFailure;
+                    id = committedId;
+                    commitIncertain.set(true);
+                    conserverTentative.set(true);
+                    heartbeat.close();
+                }
 
                 heartbeat.close();
                 try {

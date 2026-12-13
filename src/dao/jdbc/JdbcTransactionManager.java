@@ -60,7 +60,11 @@ public final class JdbcTransactionManager {
                 } catch (SQLException | RuntimeException | Error exception) {
                     boolean rollbackConfirmed = rollback(connection, exception);
                     completionCalled = true;
-                    completionHandler.afterCompletion(connection, false, rollbackConfirmed);
+                    try {
+                        completionHandler.afterCompletion(connection, false, rollbackConfirmed);
+                    } catch (RuntimeException | Error callbackFailure) {
+                        exception.addSuppressed(callbackFailure);
+                    }
                     throw exception;
                 }
 
@@ -74,18 +78,32 @@ public final class JdbcTransactionManager {
                     }
                     boolean rollbackConfirmed = rollback(connection, commitException);
                     completionCalled = true;
-                    completionHandler.afterCompletion(connection, false, rollbackConfirmed);
+                    try {
+                        completionHandler.afterCompletion(connection, false, rollbackConfirmed);
+                    } catch (RuntimeException | Error callbackFailure) {
+                        commitException.addSuppressed(callbackFailure);
+                    }
                     throw commitException;
                 }
 
                 completionCalled = true;
-                completionHandler.afterCompletion(connection, true, false);
+                try {
+                    completionHandler.afterCompletion(connection, true, false);
+                } catch (RuntimeException | Error callbackFailure) {
+                    // COMMIT est déjà confirmé : ne jamais déclencher un rollback
+                    // ni présenter la transaction comme échouée sans exposer son résultat.
+                    throw new SqlTransactionCompletionException(true, result, callbackFailure);
+                }
                 return result;
             } catch (SQLException | RuntimeException | Error exception) {
                 if (!completionCalled) {
                     boolean rollbackConfirmed = rollback(connection, exception);
                     completionCalled = true;
-                    completionHandler.afterCompletion(connection, false, rollbackConfirmed);
+                    try {
+                        completionHandler.afterCompletion(connection, false, rollbackConfirmed);
+                    } catch (RuntimeException | Error callbackFailure) {
+                        exception.addSuppressed(callbackFailure);
+                    }
                 }
                 throw exception;
             }
