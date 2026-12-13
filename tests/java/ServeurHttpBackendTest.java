@@ -10,6 +10,10 @@ import model.enums.TypeNotification;
 import model.notification.Notification;
 import service.NotificationService;
 import service.PieceJointeService;
+import service.CreationSignalementService;
+import service.QuestionnaireService;
+import service.ZoneGeographiqueService;
+import dao.jdbc.JdbcZoneGeographiqueDAO;
 import service.stockage.DiskStockagePrive;
 import model.utilisateur.Citoyen;
 import model.utilisateur.Employe;
@@ -200,6 +204,58 @@ public final class ServeurHttpBackendTest {
             assert delete.statusCode() == 401 : delete.statusCode();
         } finally {
             try (var paths = Files.walk(storageRoot)) {
+                for (var path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(path);
+                }
+            }
+        }
+
+
+        // La route de création refuse les créations nominatives sans session avant tout accès SQL.
+        var creationStorageRoot = Files.createTempDirectory("civitrack-http-creation-");
+        QuestionnaireService questionnaire = new QuestionnaireService();
+        CreationSignalementService creationService = new CreationSignalementService(
+                () -> { throw new SQLException("La base ne doit pas être appelée pour une requête anonyme nominative."); },
+                new DiskStockagePrive(creationStorageRoot, Duration.ofMinutes(10), 10L * 1024 * 1024, 5),
+                backend.contexteAuthentification(),
+                new ZoneGeographiqueService(new JdbcZoneGeographiqueDAO()),
+                questionnaire,
+                ignored -> { });
+        try (ServeurHttpBackend server = new ServeurHttpBackend(
+                backend, null, null, null, creationService, questionnaire,
+                new InetSocketAddress("127.0.0.1", 0))) {
+            server.demarrer();
+            HttpClient client = HttpClient.newHttpClient();
+            String base = "http://127.0.0.1:" + server.getPort();
+            String payload = """
+                    {
+                      "idOperation":"%s",
+                      "titre":"Nid de poule",
+                      "description":"Dégradation constatée sur la chaussée.",
+                      "typeProbleme":"NID_DE_POULE",
+                      "latitude":36.8,
+                      "longitude":10.18,
+                      "creeAnonymement":false,
+                      "reponsesQuestionnaire":[]
+                    }
+                    """.formatted(java.util.UUID.randomUUID());
+
+            HttpResponse<String> noSession = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/signalements/creation"))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString(payload)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assert noSession.statusCode() == 401 : noSession.statusCode();
+
+            HttpResponse<String> invalidSession = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/signalements/creation"))
+                            .header("Content-Type", "application/json")
+                            .header("Authorization", "Bearer invalid-token")
+                            .POST(HttpRequest.BodyPublishers.ofString(payload)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assert invalidSession.statusCode() == 401 : invalidSession.statusCode();
+        } finally {
+            try (var paths = Files.walk(creationStorageRoot)) {
                 for (var path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) {
                     Files.deleteIfExists(path);
                 }
