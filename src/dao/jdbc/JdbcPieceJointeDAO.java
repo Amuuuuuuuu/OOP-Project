@@ -78,6 +78,31 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
     }
 
     @Override
+    public List<String> findStoragePathsBySignalementId(long signalementId) throws SQLException {
+        if (signalementId <= 0) {
+            throw new IllegalArgumentException("Identifiant de signalement invalide.");
+        }
+        return withConnection(connection -> {
+            List<String> paths = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "SELECT chemin_fichier FROM piece_jointe WHERE id_signalement = ? "
+                            + "ORDER BY id_piece_jointe")) {
+                statement.setLong(1, signalementId);
+                try (ResultSet rs = statement.executeQuery()) {
+                    while (rs.next()) {
+                        String path = rs.getString(1);
+                        if (path == null || path.isBlank()) {
+                            throw new SQLException("Chemin de pièce jointe vide en base.");
+                        }
+                        paths.add(path);
+                    }
+                }
+            }
+            return List.copyOf(paths);
+        });
+    }
+
+    @Override
     public List<PieceJointe> findByInterventionId(long id) throws SQLException {
         return findMany("WHERE id_intervention = ? ORDER BY date_ajout, id_piece_jointe", id);
     }
