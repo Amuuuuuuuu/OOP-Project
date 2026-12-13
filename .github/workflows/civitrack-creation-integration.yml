@@ -7,6 +7,7 @@ on:
     paths:
       - "src/model/**"
       - "src/service/**"
+      - "src/backend/**"
       - "src/dao/**"
       - "src/config/**"
       - "src/main/resources/**"
@@ -19,6 +20,7 @@ on:
     paths:
       - "src/model/**"
       - "src/service/**"
+      - "src/backend/**"
       - "src/dao/**"
       - "src/config/**"
       - "src/main/resources/**"
