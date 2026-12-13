@@ -626,6 +626,72 @@ public final class CreationSignalementMySqlIntegrationTest {
                 }
             }
 
+            // Vérifie le contrat HTTP de création : 201 à la première requête,
+            // puis 200 avec le même identifiant lors du rejeu idempotent.
+            QuestionnaireService httpQuestionnaire = new QuestionnaireService();
+            CreationSignalementService httpCreationService = new CreationSignalementService(
+                    connections, storage, httpAuth.contexteAuthentification(),
+                    new ZoneGeographiqueService(zoneDao), httpQuestionnaire, message -> { });
+            UUID httpOperation = UUID.randomUUID();
+            List<java.util.Map<String, String>> httpAnswers = List.of(
+                    java.util.Map.of("codeQuestion", "Q01", "valeurReponse", "LIMITE"),
+                    java.util.Map.of("codeQuestion", "Q02", "valeurReponse", "MOINS_24H"),
+                    java.util.Map.of("codeQuestion", "Q03", "valeurReponse", "POINT_LOCALISE"),
+                    java.util.Map.of("codeQuestion", "Q04", "valeurReponse", "AUCUN_DANGER"),
+                    java.util.Map.of("codeQuestion", "Q05", "valeurReponse", "DE_UN_A_CINQ"),
+                    java.util.Map.of("codeQuestion", "Q06", "valeurReponse", "STABLE_OU_AMELIORE"));
+            String httpCreationPayload = new ObjectMapper().writeValueAsString(java.util.Map.of(
+                    "idOperation", httpOperation.toString(),
+                    "titre", "Création HTTP intégrée",
+                    "description", "Vérification du endpoint HTTP et de son idempotence.",
+                    "typeProbleme", "NID_DE_POULE",
+                    "latitude", LATITUDE,
+                    "longitude", LONGITUDE,
+                    "creeAnonymement", false,
+                    "reponsesQuestionnaire", httpAnswers));
+            try (ServeurHttpBackend creationServer = new ServeurHttpBackend(
+                    httpAuth, null, null, null, httpCreationService, httpQuestionnaire,
+                    new InetSocketAddress("127.0.0.1", 0))) {
+                creationServer.demarrer();
+                HttpClient creationClient = HttpClient.newHttpClient();
+                URI creationUri = URI.create("http://127.0.0.1:" + creationServer.getPort()
+                        + "/api/signalements/creation");
+                HttpRequest creationRequest = HttpRequest.newBuilder(creationUri)
+                        .header("Authorization", "Bearer " + httpToken)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(httpCreationPayload))
+                        .build();
+                HttpResponse<String> firstCreation = creationClient.send(
+                        creationRequest, HttpResponse.BodyHandlers.ofString());
+                if (firstCreation.statusCode() != 201) {
+                    throw new AssertionError("HTTP creation must return 201, got "
+                            + firstCreation.statusCode() + " " + firstCreation.body());
+                }
+                long httpCreatedId = new ObjectMapper().readTree(firstCreation.body())
+                        .get("idSignalement").asLong();
+                HttpResponse<String> replayCreation = creationClient.send(
+                        creationRequest, HttpResponse.BodyHandlers.ofString());
+                if (replayCreation.statusCode() != 200) {
+                    throw new AssertionError("HTTP idempotent replay must return 200, got "
+                            + replayCreation.statusCode() + " " + replayCreation.body());
+                }
+                var replayJson = new ObjectMapper().readTree(replayCreation.body());
+                if (replayJson.get("idSignalement").asLong() != httpCreatedId
+                        || !replayJson.get("dejaCree").asBoolean()) {
+                    throw new AssertionError("HTTP idempotent replay did not return the original creation.");
+                }
+                try (Connection connection = connections.getConnection();
+                     PreparedStatement statement = connection.prepareStatement(
+                             "SELECT COUNT(*) FROM signalement WHERE id_operation = ?")) {
+                    statement.setString(1, httpOperation.toString());
+                    try (ResultSet rs = statement.executeQuery()) {
+                        if (!rs.next() || rs.getInt(1) != 1) {
+                            throw new AssertionError("HTTP idempotent replay inserted duplicate signalements.");
+                        }
+                    }
+                }
+            }
+
             DemandeCreationSignalement replayRequest = new DemandeCreationSignalement(
                     operation, null, null, null, null, null, null, null, false, null,
                     List.of(), List.of());
