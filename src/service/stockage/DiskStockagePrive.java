@@ -221,6 +221,12 @@ public final class DiskStockagePrive implements StockagePrive {
     }
 
     @Override
+    public Duration intervalleHeartbeat() {
+        Duration intervalle = dureeLease.dividedBy(3);
+        return intervalle.toMillis() <= 0 ? Duration.ofMillis(1) : intervalle;
+    }
+
+    @Override
     public ManifesteFichier renouvelerLease(UUID idTentative) throws IOException {
         return avecVerrou(idTentative, manifeste -> {
             if (manifeste.etat() == EtatManifesteFichier.COMMIT_INCERTAIN) {
