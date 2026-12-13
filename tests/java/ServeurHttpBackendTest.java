@@ -128,6 +128,7 @@ public final class ServeurHttpBackendTest {
         try (ServeurHttpBackend server = new ServeurHttpBackend(
                 backend, null, notificationService, new InetSocketAddress("127.0.0.1", 0))) {
             server.demarrer();
+            ObjectMapper mapper = new ObjectMapper();
             HttpClient client = HttpClient.newHttpClient();
             String base = "http://127.0.0.1:" + server.getPort();
             String token = backend.serviceAuthentification()
