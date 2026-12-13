@@ -206,15 +206,25 @@ public final class DiskStockagePrive implements StockagePrive {
                     if (Thread.currentThread() != proprietaire) {
                         throw new IllegalStateException("Le verrou doit être libéré par le thread qui l'a acquis.");
                     }
-                    if (!ferme.compareAndSet(false, true)) return;
+                    ReentrantLock mutexLiberation = verrou(idTentative);
+                    mutexLiberation.lock();
                     try {
-                        verrouDetenu.release();
-                    } catch (IOException e) {
-                        throw new IllegalStateException("Impossible de libérer le verrou de tentative.", e);
+                        if (!ferme.compareAndSet(false, true)) return;
+                        try {
+                            verrouDetenu.release();
+                        } catch (IOException e) {
+                            throw new IllegalStateException("Impossible de libérer le verrou de tentative.", e);
+                        } finally {
+                            try { canalDetenu.close(); }
+                            catch (IOException e) {
+                                throw new IllegalStateException("Impossible de fermer le canal du verrou.", e);
+                            } finally {
+                                detenu.set(false);
+                                tentativesVerrouillees.remove(idTentative, detenu);
+                            }
+                        }
                     } finally {
-                        try { canalDetenu.close(); }
-                        catch (IOException e) { throw new IllegalStateException("Impossible de fermer le canal du verrou.", e); }
-                        finally { detenu.set(false); }
+                        mutexLiberation.unlock();
                     }
                 }
             });
