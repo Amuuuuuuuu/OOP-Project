@@ -70,7 +70,15 @@ public final class CreationSignalementMySqlIntegrationTest {
         String secondCitizenEmail = "creation-it-other-" + UUID.randomUUID() + "@example.test";
         String secondCitizenPassword = "other-integration-password";
         String secondCitizenPasswordHash = new HacheurMotDePassePbkdf2().hacher(secondCitizenPassword.toCharArray());
+        String adminEmail = "creation-it-admin-" + UUID.randomUUID() + "@example.test";
+        String adminPassword = "admin-integration-password";
+        String adminPasswordHash = new HacheurMotDePassePbkdf2().hacher(adminPassword.toCharArray());
+        String agentEmail = "creation-it-agent-" + UUID.randomUUID() + "@example.test";
+        String agentPassword = "agent-integration-password";
+        String agentPasswordHash = new HacheurMotDePassePbkdf2().hacher(agentPassword.toCharArray());
         long secondCitizenId;
+        long adminId;
+        long agentId;
         try (Connection connection = connections.getConnection()) {
             try (PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO utilisateur(nom, prenom, email, mot_de_passe) VALUES(?,?,?,?)",
@@ -106,6 +114,68 @@ public final class CreationSignalementMySqlIntegrationTest {
             try (PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO citoyen(id_utilisateur, rayon_notification) VALUES(?, 5.00)")) {
                 statement.setLong(1, secondCitizenId);
+                statement.executeUpdate();
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO utilisateur(nom, prenom, email, mot_de_passe) VALUES(?,?,?,?)",
+                    java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                statement.setString(1, "Integration");
+                statement.setString(2, "Administrator");
+                statement.setString(3, adminEmail);
+                statement.setString(4, adminPasswordHash);
+                statement.executeUpdate();
+                try (ResultSet keys = statement.getGeneratedKeys()) {
+                    if (!keys.next()) throw new AssertionError("Administrator user ID missing.");
+                    adminId = keys.getLong(1);
+                }
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO employe(id_utilisateur, matricule, fonction, date_recrutement, id_service, type_employe) "
+                            + "VALUES(?, ?, 'Administrateur', CURRENT_DATE, NULL, 'ADMINISTRATEUR')")) {
+                statement.setLong(1, adminId);
+                statement.setString(2, "ADM-" + UUID.randomUUID());
+                statement.executeUpdate();
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO administrateur(id_employe) VALUES(?)")) {
+                statement.setLong(1, adminId);
+                statement.executeUpdate();
+            }
+
+            long serviceId;
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO service(nom) VALUES(?)", java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                statement.setString(1, "Integration service " + UUID.randomUUID());
+                statement.executeUpdate();
+                try (ResultSet keys = statement.getGeneratedKeys()) {
+                    if (!keys.next()) throw new AssertionError("Service ID missing.");
+                    serviceId = keys.getLong(1);
+                }
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO utilisateur(nom, prenom, email, mot_de_passe) VALUES(?,?,?,?)",
+                    java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                statement.setString(1, "Integration");
+                statement.setString(2, "Agent");
+                statement.setString(3, agentEmail);
+                statement.setString(4, agentPasswordHash);
+                statement.executeUpdate();
+                try (ResultSet keys = statement.getGeneratedKeys()) {
+                    if (!keys.next()) throw new AssertionError("Agent user ID missing.");
+                    agentId = keys.getLong(1);
+                }
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO employe(id_utilisateur, matricule, fonction, date_recrutement, id_service, type_employe) "
+                            + "VALUES(?, ?, 'Agent', CURRENT_DATE, ?, 'AGENT')")) {
+                statement.setLong(1, agentId);
+                statement.setString(2, "AGT-" + UUID.randomUUID());
+                statement.setLong(3, serviceId);
+                statement.executeUpdate();
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO agent(id_employe) VALUES(?)")) {
+                statement.setLong(1, agentId);
                 statement.executeUpdate();
             }
             try (PreparedStatement statement = connection.prepareStatement(
@@ -282,12 +352,124 @@ public final class CreationSignalementMySqlIntegrationTest {
                 throw new AssertionError("Private attachment file remained after deletion.");
             }
 
-            // Vérification des vraies routes HTTP avec une session issue du DAO MySQL.
+            // Deuxième signalement pour tester indépendamment le rejet.
+            ResultatCreationSignalement rejectedTarget = service.creer(new DemandeCreationSignalement(
+                    UUID.randomUUID(), "Trottoir dégradé", "Deuxième dossier pour le test de rejet.",
+                    TypeProbleme.TROTTOIR_ENDOMMAGE, LATITUDE, LONGITUDE, null, null, false, null,
+                    answers(), List.of()));
+            if (rejectedTarget.dejaCree()) {
+                throw new AssertionError("Second decision-test signalement was unexpectedly replayed.");
+            }
+
+            // Vérification des vraies routes de décision avec des comptes MySQL de chaque rôle.
             BackendAuthentification httpAuth = new BackendAuthentification(new JdbcUtilisateurDAO());
             String httpToken = httpAuth.serviceAuthentification()
                     .connecter(citizenEmail, citizenPassword.toCharArray())
                     .orElseThrow(() -> new AssertionError("Database-backed login failed."))
                     .getJeton();
+            String adminToken = httpAuth.serviceAuthentification()
+                    .connecter(adminEmail, adminPassword.toCharArray())
+                    .orElseThrow(() -> new AssertionError("Database-backed administrator login failed."))
+                    .getJeton();
+            String agentToken = httpAuth.serviceAuthentification()
+                    .connecter(agentEmail, agentPassword.toCharArray())
+                    .orElseThrow(() -> new AssertionError("Database-backed agent login failed."))
+                    .getJeton();
+            String citizenDecisionToken = httpToken;
+            String decisionBase;
+            try (ServeurHttpBackend decisionServer = new ServeurHttpBackend(
+                    httpAuth, new service.SignalementService(httpAuth.contexteAuthentification()),
+                    null, new InetSocketAddress("127.0.0.1", 0))) {
+                decisionServer.demarrer();
+                HttpClient decisionClient = HttpClient.newHttpClient();
+                decisionBase = "http://127.0.0.1:" + decisionServer.getPort();
+
+                HttpResponse<String> anonymousDecision = decisionClient.send(
+                        HttpRequest.newBuilder(URI.create(decisionBase + "/api/signalements/"
+                                        + created.idSignalement() + "/valider"))
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString("{\\"commentaire\\":\\"Anonyme\\"}"))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                if (anonymousDecision.statusCode() != 401) {
+                    throw new AssertionError("Anonymous decision must return 401.");
+                }
+
+                HttpResponse<String> invalidSessionDecision = decisionClient.send(
+                        HttpRequest.newBuilder(URI.create(decisionBase + "/api/signalements/"
+                                        + created.idSignalement() + "/valider"))
+                                .header("Authorization", "Bearer invalid-token")
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.noBody()).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                if (invalidSessionDecision.statusCode() != 401) {
+                    throw new AssertionError("Invalid session decision must return 401.");
+                }
+
+                HttpResponse<String> citizenDecision = decisionClient.send(
+                        HttpRequest.newBuilder(URI.create(decisionBase + "/api/signalements/"
+                                        + created.idSignalement() + "/valider"))
+                                .header("Authorization", "Bearer " + citizenDecisionToken)
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString("{\\"commentaire\\":\\"Citoyen interdit\\"}"))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                if (citizenDecision.statusCode() != 403) {
+                    throw new AssertionError("Citizen decision must return 403, got " + citizenDecision.statusCode());
+                }
+
+                HttpResponse<String> agentDecision = decisionClient.send(
+                        HttpRequest.newBuilder(URI.create(decisionBase + "/api/signalements/"
+                                        + rejectedTarget.idSignalement() + "/rejeter"))
+                                .header("Authorization", "Bearer " + agentToken)
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString("{\\"commentaire\\":\\"Agent interdit\\"}"))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                if (agentDecision.statusCode() != 403) {
+                    throw new AssertionError("Agent decision must return 403, got " + agentDecision.statusCode());
+                }
+
+                HttpResponse<String> adminValidation = decisionClient.send(
+                        HttpRequest.newBuilder(URI.create(decisionBase + "/api/signalements/"
+                                        + created.idSignalement() + "/valider"))
+                                .header("Authorization", "Bearer " + adminToken)
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString(
+                                        "{\\"commentaire\\":\\"  Validation administrative  \\"}"))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                if (adminValidation.statusCode() != 204) {
+                    throw new AssertionError("Administrator validation failed: " + adminValidation.statusCode());
+                }
+
+                HttpResponse<String> adminRejection = decisionClient.send(
+                        HttpRequest.newBuilder(URI.create(decisionBase + "/api/signalements/"
+                                        + rejectedTarget.idSignalement() + "/rejeter"))
+                                .header("Authorization", "Bearer " + adminToken)
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString(
+                                        "{\\"commentaire\\":\\"Rejet justifié\\"}"))
+                                .build(), HttpResponse.BodyHandlers.ofString());
+                if (adminRejection.statusCode() != 204) {
+                    throw new AssertionError("Administrator rejection failed: " + adminRejection.statusCode());
+                }
+
+                HttpResponse<String> duplicateDecision = decisionClient.send(
+                        HttpRequest.newBuilder(URI.create(decisionBase + "/api/signalements/"
+                                        + created.idSignalement() + "/valider"))
+                                .header("Authorization", "Bearer " + adminToken)
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.noBody()).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                if (duplicateDecision.statusCode() != 409) {
+                    throw new AssertionError("A repeated decision must return 409, got " + duplicateDecision.statusCode());
+                }
+            }
+
+            try (Connection connection = connections.getConnection()) {
+                assertDecision(connection, created.idSignalement(), "VALIDE", adminId,
+                        "Validation administrative", 2);
+                assertDecision(connection, rejectedTarget.idSignalement(), "REJETE", adminId,
+                        "Rejet justifié", 2);
+            }
+
             PieceJointeService httpAttachmentService = new PieceJointeService(storage, httpAuth.contexteAuthentification());
             try (ServeurHttpBackend httpServer = new ServeurHttpBackend(
                     httpAuth, null, null, httpAttachmentService, new InetSocketAddress("127.0.0.1", 0))) {
@@ -515,6 +697,41 @@ public final class CreationSignalementMySqlIntegrationTest {
         answer.setValeurReponse(value);
         answer.setVersionDefinition("1.0.0");
         return answer;
+    }
+
+    private static void assertDecision(Connection connection, long signalementId, String expectedStatus,
+                                        long expectedActorId, String expectedComment, int expectedHistoryCount)
+            throws Exception {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT statut FROM signalement WHERE id_signalement = ?")) {
+            statement.setLong(1, signalementId);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next() || !expectedStatus.equals(rs.getString(1))) {
+                    throw new AssertionError("Signalement status mismatch for " + signalementId);
+                }
+            }
+        }
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT id_utilisateur, commentaire, nouveau_statut FROM historique_statut "
+                        + "WHERE id_signalement = ? ORDER BY id_historique DESC LIMIT 1")) {
+            statement.setLong(1, signalementId);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next() || rs.getLong("id_utilisateur") != expectedActorId
+                        || !expectedComment.equals(rs.getString("commentaire"))
+                        || !expectedStatus.equals(rs.getString("nouveau_statut"))) {
+                    throw new AssertionError("Decision history does not match the authenticated administrator.");
+                }
+            }
+        }
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT COUNT(*) FROM historique_statut WHERE id_signalement = ?")) {
+            statement.setLong(1, signalementId);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next() || rs.getInt(1) != expectedHistoryCount) {
+                    throw new AssertionError("Unexpected history row count for signalement " + signalementId);
+                }
+            }
+        }
     }
 
     private static void assertCount(Connection connection, String table, long signalementId, int expected)
