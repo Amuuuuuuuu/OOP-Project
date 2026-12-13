@@ -134,7 +134,7 @@ public final class CreationSignalementService {
                 if (verrou.isEmpty()) throw new IOException("Impossible de réserver la tentative de stockage.");
                 verrouFichier = verrou.get();
 
-                stockage.preparer(idTentative == null ? null : demande.idOperation(),
+                stockage.preparer(demande.idOperation(),
                         idTentative, acteur == null ? "anonymous" : "citoyen:" + acteur.getId(),
                         fichiersValides);
                 manifestePrepare = true;
@@ -196,6 +196,7 @@ public final class CreationSignalementService {
         boolean transactionDemarree = false;
         boolean verrouMysqlDetenu = false;
         boolean commitEmis = false;
+        boolean conserverTentative = false;
         try {
             try {
                 connection.setAutoCommit(false);
@@ -210,17 +211,27 @@ public final class CreationSignalementService {
                 try {
                     obtenu = acquerirVerrouMysql(connection, idTentative);
                 } catch (SQLException e) {
+                    conserverTentative = true;
                     invaliderConnexion(connection, e);
+                    transactionDemarree = false;
                     throw new IOException("Résultat GET_LOCK incertain ; tentative conservée.", e);
                 }
                 if (!obtenu) {
-                    rollback(connection, null);
+                    conserverTentative = true;
+                    boolean rollbackConfirme = rollback(connection, null);
+                    if (!rollbackConfirme) invaliderConnexion(connection, null);
+                    transactionDemarree = false;
                     fermerConnexion(connection, null);
                     throw new IOException("Verrou MySQL indisponible ; tentative conservée pour réconciliation.");
                 }
                 verrouMysqlDetenu = true;
-                heartbeat.verifierSante();
-                stockage.verifierLeaseEtVerrou(idTentative);
+                try {
+                    heartbeat.verifierSante();
+                    stockage.verifierLeaseEtVerrou(idTentative);
+                } catch (IOException | RuntimeException leaseFailure) {
+                    conserverTentative = true;
+                    throw leaseFailure;
+                }
             }
 
             JdbcSignalementDAO signalementDAO = new JdbcSignalementDAO(connection);
@@ -229,7 +240,7 @@ public final class CreationSignalementService {
             JdbcPieceJointeDAO pieceJointeDAO = new JdbcPieceJointeDAO(connection);
 
             signalementDAO.insert(signalement, demande.creeAnonymement()
-                    ? empreinteCodeSuivi(demande.codeSuivi()) : null);
+                    ? HexFormat.of().formatHex(empreinteCodeSuivi(demande.codeSuivi())) : null);
 
             for (ReponseQuestionnaire reponse : copierReponses(
                     demande.reponsesQuestionnaire(), versionQuestionnaire, signalement)) {
@@ -267,6 +278,7 @@ public final class CreationSignalementService {
             try {
                 connection.commit();
             } catch (SQLException commitFailure) {
+                if (heartbeat != null) heartbeat.close();
                 if (idTentative != null) {
                     try {
                         stockage.marquerCommitIncertain(idTentative);
@@ -278,16 +290,19 @@ public final class CreationSignalementService {
                 }
 
                 boolean rollbackConfirme = rollback(connection, commitFailure);
+                boolean nettoyageAutorise = rollbackConfirme;
                 if (!rollbackConfirme) invaliderConnexion(connection, commitFailure);
                 if (verrouMysqlDetenu && rollbackConfirme) {
                     if (!libererVerrouMysql(connection, idTentative)) {
                         invaliderConnexion(connection, commitFailure);
+                        nettoyageAutorise = false;
                     }
                     verrouMysqlDetenu = false;
                 }
+                transactionDemarree = false;
                 fermerConnexion(connection, commitFailure);
                 return verifierResultatCommitIncertain(
-                        demande, acteur, signalement, idTentative, commitFailure);
+                        demande, acteur, signalement, idTentative, commitFailure, nettoyageAutorise);
             }
 
             if (verrouMysqlDetenu) {
@@ -302,7 +317,7 @@ public final class CreationSignalementService {
             fermerConnexion(connection, null);
 
             if (idTentative != null) {
-                heartbeat.verifierSante();
+                heartbeat.close();
                 try {
                     stockage.finaliser(idTentative);
                 } catch (IOException finalisation) {
@@ -312,19 +327,21 @@ public final class CreationSignalementService {
             return resultat(signalement, false);
         } catch (SQLException | IOException | RuntimeException e) {
             if (!commitEmis && transactionDemarree) {
+                if (heartbeat != null) heartbeat.close();
                 boolean rollbackConfirme = rollback(connection, e);
-                if (rollbackConfirme && idTentative != null) {
-                    if (verrouMysqlDetenu) {
-                        if (!libererVerrouMysql(connection, idTentative)) {
-                            invaliderConnexion(connection, e);
-                            rollbackConfirme = false;
-                        }
-                        verrouMysqlDetenu = false;
+                if (verrouMysqlDetenu) {
+                    if (!libererVerrouMysql(connection, idTentative)) {
+                        invaliderConnexion(connection, e);
+                        rollbackConfirme = false;
                     }
-                    if (rollbackConfirme) nettoyerTentative(idTentative, e);
+                    verrouMysqlDetenu = false;
+                }
+                if (rollbackConfirme && idTentative != null && !conserverTentative) {
+                    nettoyerTentative(idTentative, e);
                 } else if (!rollbackConfirme) {
                     invaliderConnexion(connection, e);
                 }
+                transactionDemarree = false;
             }
             throw e;
         } finally {
@@ -343,7 +360,8 @@ public final class CreationSignalementService {
             Utilisateur acteur,
             Signalement signalementLocal,
             UUID idTentative,
-            SQLException commitFailure) throws SQLException, IOException {
+            SQLException commitFailure,
+            boolean nettoyageAutorise) throws SQLException, IOException {
         Optional<Signalement> retrouve;
         try {
             retrouve = lireParOperation(demande.idOperation());
@@ -366,7 +384,7 @@ public final class CreationSignalementService {
             return resultat(signalement, true);
         }
 
-        if (idTentative != null) {
+        if (idTentative != null && nettoyageAutorise) {
             try {
                 ManifesteFichier manifeste = stockage.lireManifeste(idTentative);
                 if (manifeste.etat() == service.stockage.EtatManifesteFichier.COMMIT_INCERTAIN) {
@@ -570,6 +588,10 @@ public final class CreationSignalementService {
             try (ResultSet rs = statement.executeQuery()) {
                 return rs.next() && rs.getInt(1) == 1 && !rs.wasNull();
             }
+        } catch (SQLException e) {
+            try { connection.abort(Runnable::run); }
+            catch (SQLException abortFailure) { e.addSuppressed(abortFailure); }
+            throw e;
         }
     }
 
