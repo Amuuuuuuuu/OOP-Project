@@ -246,6 +246,15 @@ public final class DiskStockagePrive implements StockagePrive {
     }
 
     @Override
+    public ManifesteFichier verifierLeaseEtVerrou(UUID idTentative) throws IOException {
+        java.util.concurrent.atomic.AtomicBoolean detenu = tentativesVerrouillees.get(idTentative);
+        if (detenu == null || !detenu.get()) {
+            throw new IOException("Le verrou exclusif de la tentative n'est pas détenu par ce processus.");
+        }
+        return verifierLease(idTentative);
+    }
+
+    @Override
     public ManifesteFichier promouvoir(UUID idTentative) throws IOException {
         return avecVerrou(idTentative, manifeste -> {
             if (manifeste.etat() != EtatManifesteFichier.PREPARE
