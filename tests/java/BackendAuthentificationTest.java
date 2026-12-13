@@ -14,9 +14,12 @@ public final class BackendAuthentificationTest {
         Citoyen citizen = new Citoyen();
         citizen.setId(91);
         citizen.setEmail("backend@example.test");
+        citizen.setMotDePasseHash(new HacheurMotDePassePbkdf2().hacher("correct-password".toCharArray()));
         BackendAuthentification backend = new BackendAuthentification(new FakeUtilisateurDAO(citizen));
 
-        SessionAuthentification session = backend.gestionnaireSessions().creerSession(citizen);
+        SessionAuthentification session = backend.serviceAuthentification()
+                .connecter("backend@example.test", "correct-password".toCharArray())
+                .orElseThrow(() -> new AssertionError("Valid credentials must create a session."));
         String value = backend.requetesAuthentifiees().executer(
                 session.getJeton(),
                 () -> backend.contexteAuthentification().getUtilisateurConnecte()
