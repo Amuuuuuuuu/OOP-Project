@@ -53,6 +53,14 @@ public final class SurveillanceLeaseStockage implements AutoCloseable {
     @Override
     public void close() {
         planificateur.shutdownNow();
+        try {
+            if (!planificateur.awaitTermination(2, TimeUnit.SECONDS)) {
+                erreur.compareAndSet(null, new IOException("Le thread de heartbeat ne s'est pas arrêté à temps."));
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            erreur.compareAndSet(null, new IOException("Arrêt du heartbeat interrompu.", e));
+        }
     }
 
     private static final class ThreadFactoryNommage implements java.util.concurrent.ThreadFactory {
