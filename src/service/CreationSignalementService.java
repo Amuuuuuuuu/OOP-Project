@@ -141,10 +141,12 @@ public final class CreationSignalementService {
                 if (verrou.isEmpty()) throw new IOException("Impossible de réserver la tentative de stockage.");
                 verrouFichier = verrou.get();
 
+                // preparer() persiste le manifeste avant la copie : une exception
+                // peut donc laisser une tentative partielle à nettoyer.
+                manifestePrepare = true;
                 stockage.preparer(demande.idOperation(),
                         idTentative, demande.creeAnonymement() ? "anonymous" : "citoyen:" + acteur.getId(),
                         fichiersValides);
-                manifestePrepare = true;
                 heartbeat = SurveillanceLeaseStockage.demarrer(
                         stockage, idTentative, stockage.intervalleHeartbeat());
             }
