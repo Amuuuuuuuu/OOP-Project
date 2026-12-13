@@ -1,0 +1,43 @@
+package service.stockage;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Port du stockage privé des fichiers.
+ *
+ * L'implémentation concrète devra garantir : manifeste créé avant copie,
+ * clés générées côté serveur, promotion atomique/idempotente et nettoyage
+ * prudent. Aucun chemin disque absolu n'est exposé aux Services métier.
+ */
+public interface StockagePrive {
+
+    /**
+     * Crée le manifeste initial puis copie les flux vers l'espace temporaire.
+     * L'implémentation prend en charge le cycle de vie des flux entrants.
+     */
+    ManifesteFichier preparer(
+            UUID idOperation,
+            UUID idTentative,
+            String proprietaire,
+            List<FichierEntrant> fichiers) throws IOException;
+
+    /** Renouvelle heartbeat et lease d'une tentative encore détenue. */
+    ManifesteFichier renouvelerLease(UUID idTentative) throws IOException;
+
+    /** Relit le manifeste et confirme que la lease et le verrou d'exécution sont détenus. */
+    ManifesteFichier verifierLease(UUID idTentative) throws IOException;
+
+    /** Déplace les fichiers temporaires vers leurs clés finales, de façon atomique et idempotente. */
+    ManifesteFichier promouvoir(UUID idTentative) throws IOException;
+
+    /** Marque COMMIT_INCERTAIN avant de libérer le verrou MySQL de la tentative. */
+    ManifesteFichier marquerCommitIncertain(UUID idTentative) throws IOException;
+
+    /** Nettoie les fichiers temporaires et finaux de la tentative, puis son manifeste si confirmé. */
+    void abandonner(UUID idTentative) throws IOException;
+
+    /** Finalise une opération confirmée en supprimant temporaires et manifeste. */
+    void finaliser(UUID idTentative) throws IOException;
+}
