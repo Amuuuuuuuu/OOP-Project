@@ -307,7 +307,9 @@ public class JdbcUtilisateurDAO extends JdbcDaoSupport implements UtilisateurDAO
                 statement.setString(3, utilisateur.getEmail());
                 statement.setString(4, utilisateur.getTelephone());
                 statement.setLong(5, utilisateur.getId());
-                requireOneRow(statement.executeUpdate(), "Utilisateur introuvable : " + utilisateur.getId());
+                if (statement.executeUpdate() == 0) {
+                    ensureUserExists(connection, utilisateur.getId());
+                }
             }
             return null;
         });
@@ -325,7 +327,9 @@ public class JdbcUtilisateurDAO extends JdbcDaoSupport implements UtilisateurDAO
             )) {
                 statement.setString(1, passwordHash);
                 statement.setLong(2, utilisateurId);
-                requireOneRow(statement.executeUpdate(), "Utilisateur introuvable : " + utilisateurId);
+                if (statement.executeUpdate() == 0) {
+                    ensureUserExists(connection, utilisateurId);
+                }
             }
             return null;
         });
@@ -339,15 +343,29 @@ public class JdbcUtilisateurDAO extends JdbcDaoSupport implements UtilisateurDAO
             )) {
                 statement.setBoolean(1, actif);
                 statement.setLong(2, utilisateurId);
-                requireOneRow(statement.executeUpdate(), "Utilisateur introuvable : " + utilisateurId);
+                if (statement.executeUpdate() == 0) {
+                    ensureUserExists(connection, utilisateurId);
+                }
             }
             return null;
         });
     }
 
-    private static void requireOneRow(int affectedRows, String message) throws SQLException {
-        if (affectedRows != 1) {
-            throw new SQLException(message);
+    /**
+     * MySQL peut retourner 0 lorsqu'un UPDATE retrouve la ligne mais que
+     * les valeurs sont déjà identiques. Vérifier l'existence séparément évite
+     * de signaler à tort un utilisateur introuvable.
+     */
+    private static void ensureUserExists(Connection connection, long utilisateurId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT 1 FROM utilisateur WHERE id_utilisateur = ?")) {
+            statement.setLong(1, utilisateurId);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException("Utilisateur introuvable : " + utilisateurId);
+                }
+            }
         }
     }
 }
