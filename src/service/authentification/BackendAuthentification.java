@@ -1,6 +1,5 @@
 package service.authentification;
 
-import config.DatabaseConnection;
 import dao.interfaces.UtilisateurDAO;
 import dao.jdbc.JdbcUtilisateurDAO;
 import service.ContexteAuthentification;
@@ -57,8 +56,4 @@ public final class BackendAuthentification {
         return requetesAuthentifiees;
     }
 
-    /** Exposé pour les opérations Backend de maintenance et les tests. */
-    public GestionnaireSessions gestionnaireSessions() {
-        return gestionnaireSessions;
-    }
 }
