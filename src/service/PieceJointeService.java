@@ -19,9 +19,14 @@ import service.stockage.EntreeManifesteFichier;
 import service.stockage.FichierEntrant;
 import service.stockage.ManifesteFichier;
 import service.stockage.StockagePrive;
+import service.stockage.SurveillanceLeaseStockage;
+import service.stockage.VerrouTentative;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -94,92 +99,147 @@ public final class PieceJointeService {
 
         UUID operationId = UUID.randomUUID();
         UUID tentativeId = UUID.randomUUID();
-        ManifesteFichier manifeste = stockage.preparer(
-                operationId, tentativeId, "utilisateur:" + auteur.getId(), List.of(fichier));
         AtomicBoolean commitIncertain = new AtomicBoolean(false);
+        AtomicBoolean conserverTentative = new AtomicBoolean(false);
+        AtomicBoolean rollbackConfirme = new AtomicBoolean(true);
+        AtomicBoolean verrouMysqlDetenu = new AtomicBoolean(false);
 
-        try {
-            long id = transactionManager.executeInTransaction(connection -> {
-                SignalementDAO signalementDAO = new JdbcSignalementDAO(connection);
-                InterventionDAO interventionDAO = new JdbcInterventionDAO(connection);
-                PieceJointeDAO pieceJointeDAO = new JdbcPieceJointeDAO(connection);
+        Optional<service.stockage.VerrouTentative> verrouOptionnel =
+                stockage.essayerVerrouillerTentative(tentativeId);
+        if (verrouOptionnel.isEmpty()) {
+            throw new IOException("Impossible de réserver la tentative de stockage.");
+        }
 
-                Signalement signalement = signalementDAO.findByIdForUpdate(signalementId)
-                        .orElseThrow(() -> new SQLException("Signalement introuvable : " + signalementId));
+        try (service.stockage.VerrouTentative verrouFichier = verrouOptionnel.get()) {
+            ManifesteFichier manifeste;
+            try {
+                manifeste = stockage.preparer(
+                        operationId, tentativeId, "utilisateur:" + auteur.getId(), List.of(fichierValide));
+            } catch (IOException | RuntimeException preparationFailure) {
+                // La préparation peut avoir persisté le manifeste avant une erreur de copie.
+                try { stockage.abandonner(tentativeId); }
+                catch (IOException cleanupFailure) { preparationFailure.addSuppressed(cleanupFailure); }
+                throw preparationFailure;
+            }
 
-                Intervention intervention = null;
-                if (interventionId != null) {
-                    intervention = interventionDAO.findByIdForUpdate(interventionId)
-                            .orElseThrow(() -> new SQLException("Intervention introuvable : " + interventionId));
-                    if (intervention.getAffectation() == null
-                            || intervention.getAffectation().getSignalement() == null
-                            || intervention.getAffectation().getSignalement().getId() != signalementId) {
-                        throw new SecurityException(
-                                "L'intervention ne dépend pas du signalement indiqué.");
+            SurveillanceLeaseStockage heartbeat =
+                    SurveillanceLeaseStockage.demarrer(stockage, tentativeId, stockage.intervalleHeartbeat());
+            try {
+                long id = transactionManager.executeInTransaction(connection -> {
+                    boolean obtenu;
+                    try {
+                        obtenu = acquerirVerrouMysql(connection, tentativeId);
+                    } catch (SQLException lockFailure) {
+                        conserverTentative.set(true);
+                        invaliderConnexion(connection, lockFailure);
+                        throw lockFailure;
+                    }
+                    if (!obtenu) {
+                        conserverTentative.set(true);
+                        throw new SQLException("GET_LOCK indisponible ; tentative conservée pour réconciliation.");
+                    }
+                    verrouMysqlDetenu.set(true);
+
+                    try {
+                        heartbeat.verifierSante();
+                        stockage.verifierLeaseEtVerrou(tentativeId);
+                    } catch (IOException | RuntimeException leaseFailure) {
+                        conserverTentative.set(true);
+                        throw new SQLException("Lease ou verrou fichier perdu.", leaseFailure);
+                    }
+
+                    SignalementDAO signalementDAO = new JdbcSignalementDAO(connection);
+                    InterventionDAO interventionDAO = new JdbcInterventionDAO(connection);
+                    PieceJointeDAO pieceJointeDAO = new JdbcPieceJointeDAO(connection);
+
+                    Signalement signalement = signalementDAO.findByIdForUpdate(signalementId)
+                            .orElseThrow(() -> new SQLException("Signalement introuvable : " + signalementId));
+
+                    Intervention intervention = null;
+                    if (interventionId != null) {
+                        intervention = interventionDAO.findByIdForUpdate(interventionId)
+                                .orElseThrow(() -> new SQLException("Intervention introuvable : " + interventionId));
+                        if (intervention.getAffectation() == null
+                                || intervention.getAffectation().getSignalement() == null
+                                || intervention.getAffectation().getSignalement().getId() != signalementId) {
+                            throw new SecurityException(
+                                    "L'intervention ne dépend pas du signalement indiqué.");
+                        }
+                    }
+
+                    if (!AutorisationPieceJointe.peutAjouter(auteur, signalement, intervention, categorie)) {
+                        throw new SecurityException("Ajout de pièce jointe non autorisé pour ce dossier.");
+                    }
+
+                    try {
+                        heartbeat.verifierSante();
+                        stockage.verifierLeaseEtVerrou(tentativeId);
+                        stockage.promouvoir(tentativeId);
+                    } catch (IOException | RuntimeException storageFailure) {
+                        throw new SQLException("Impossible de promouvoir les fichiers privés.", storageFailure);
+                    }
+
+                    EntreeManifesteFichier entree = manifeste.fichiers().get(0);
+                    PieceJointe piece = new PieceJointe();
+                    piece.setSignalement(signalement);
+                    piece.setIntervention(intervention);
+                    piece.setAuteur(auteur);
+                    piece.setNomFichier(fichierValide.nomOriginal());
+                    piece.setCheminFichier(entree.cleFinale());
+                    piece.setTypeFichier(fichierValide.type());
+                    piece.setCategoriePieceJointe(categorie);
+                    piece.setDescription(descriptionNormalisee);
+                    piece.setDateAjout(LocalDateTime.now());
+                    return pieceJointeDAO.insert(piece);
+                }, (connection, commitFailure) -> {
+                    commitIncertain.set(true);
+                    heartbeat.close();
+                    try {
+                        stockage.marquerCommitIncertain(tentativeId);
+                    } catch (IOException storageFailure) {
+                        commitFailure.addSuppressed(storageFailure);
+                    }
+                }, (connection, commitConfirmed, rollbackWasConfirmed) -> {
+                    rollbackConfirme.set(commitConfirmed || rollbackWasConfirmed);
+                    heartbeat.close();
+                    if (!commitConfirmed && !rollbackWasConfirmed) {
+                        conserverTentative.set(true);
+                        invaliderConnexion(connection, null);
+                        verrouMysqlDetenu.set(false);
+                        return;
+                    }
+                    if (verrouMysqlDetenu.getAndSet(false)
+                            && !libererVerrouMysql(connection, tentativeId)) {
+                        conserverTentative.set(true);
+                        invaliderConnexion(connection, null);
+                    }
+                });
+
+                heartbeat.close();
+                try {
+                    stockage.finaliser(tentativeId);
+                } catch (IOException finalisationFailure) {
+                    commitIncertain.set(true);
+                    try {
+                        stockage.marquerCommitIncertain(tentativeId);
+                        stockage.reconcilierCommitIncertain(tentativeId, true);
+                    } catch (IOException reconciliationFailure) {
+                        finalisationFailure.addSuppressed(reconciliationFailure);
+                        throw finalisationFailure;
                     }
                 }
-
-                if (!AutorisationPieceJointe.peutAjouter(auteur, signalement, intervention, categorie)) {
-                    throw new SecurityException("Ajout de pièce jointe non autorisé pour ce dossier.");
+                return id;
+            } catch (SQLException | RuntimeException | IOException failure) {
+                heartbeat.close();
+                if (!commitIncertain.get() && !conserverTentative.get() && rollbackConfirme.get()) {
+                    try {
+                        stockage.abandonner(tentativeId);
+                    } catch (IOException cleanupFailure) {
+                        failure.addSuppressed(cleanupFailure);
+                    }
                 }
-
-                try {
-                    stockage.verifierLease(tentativeId);
-                    stockage.promouvoir(tentativeId);
-                } catch (IOException storageFailure) {
-                    throw new SQLException("Impossible de promouvoir les fichiers privés.", storageFailure);
-                }
-                EntreeManifesteFichier entree = manifeste.fichiers().get(0);
-
-                PieceJointe piece = new PieceJointe();
-                piece.setSignalement(signalement);
-                piece.setIntervention(intervention);
-                piece.setAuteur(auteur);
-                piece.setNomFichier(fichierValide.nomOriginal());
-                piece.setCheminFichier(entree.cleFinale());
-                piece.setTypeFichier(fichierValide.type());
-                piece.setCategoriePieceJointe(categorie);
-                piece.setDescription(descriptionNormalisee);
-                piece.setDateAjout(LocalDateTime.now());
-                return pieceJointeDAO.insert(piece);
-            }, (connection, commitFailure) -> {
-                // Dès que COMMIT échoue, conserver les fichiers même si l'écriture
-                // du manifeste échoue elle aussi : le résultat SQL reste incertain.
-                commitIncertain.set(true);
-                try {
-                    stockage.marquerCommitIncertain(tentativeId);
-                } catch (IOException storageFailure) {
-                    commitFailure.addSuppressed(storageFailure);
-                    throw new SQLException(
-                            "Impossible de préserver le manifeste après l'échec de COMMIT.",
-                            storageFailure);
-                }
-            });
-
-            try {
-                stockage.finaliser(tentativeId);
-            } catch (IOException finalisationFailure) {
-                // Le COMMIT est connu comme réussi : ne jamais supprimer les fichiers
-                // si la finalisation ou la mise à jour du manifeste échoue.
-                commitIncertain.set(true);
-                try {
-                    stockage.marquerCommitIncertain(tentativeId);
-                    stockage.reconcilierCommitIncertain(tentativeId, true);
-                } catch (IOException reconciliationFailure) {
-                    finalisationFailure.addSuppressed(reconciliationFailure);
-                }
-                throw finalisationFailure;
+                throw failure;
             }
-            return id;
-        } catch (SQLException | RuntimeException | IOException failure) {
-            if (!commitIncertain.get()) {
-                try {
-                    stockage.abandonner(tentativeId);
-                } catch (IOException cleanupFailure) {
-                    failure.addSuppressed(cleanupFailure);
-                }
-            }
-            throw failure;
         }
     }
 
