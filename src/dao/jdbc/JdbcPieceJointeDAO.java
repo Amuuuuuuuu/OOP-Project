@@ -42,7 +42,7 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
         piece.setNomFichier(rs.getString("nom_fichier"));
         piece.setCheminFichier(rs.getString("chemin_fichier"));
         piece.setTypeFichier(TypeFichier.valueOf(rs.getString("type_fichier")));
-        piece.setDateAjout(rs.getTimestamp("date_ajout").toLocalDateTime());
+        piece.setDateAjout(rs.getObject("date_ajout", java.time.LocalDateTime.class));
         piece.setDescription(rs.getString("description"));
         piece.setCategoriePieceJointe(
                 CategoriePieceJointe.valueOf(rs.getString("categorie_piece_jointe")));
@@ -147,7 +147,7 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
                 statement.setString(4, piece.getNomFichier());
                 statement.setString(5, piece.getCheminFichier());
                 statement.setString(6, piece.getTypeFichier().name());
-                statement.setTimestamp(7, java.sql.Timestamp.valueOf(piece.getDateAjout()));
+                statement.setObject(7, piece.getDateAjout());
                 statement.setString(8, piece.getDescription());
                 statement.setString(9, piece.getCategoriePieceJointe().name());
 
