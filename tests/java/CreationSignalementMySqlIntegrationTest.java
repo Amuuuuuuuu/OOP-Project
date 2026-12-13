@@ -29,7 +29,10 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.lang.reflect.Proxy;
 
 /**
@@ -157,6 +160,41 @@ public final class CreationSignalementMySqlIntegrationTest {
                 throw new AssertionError("Idempotent replay did not return the stored signalement.");
             }
 
+            // Deux requêtes simultanées avec le même idOperation doivent créer
+            // une seule ligne et retourner le même résultat aux deux appelants.
+            UUID concurrentOperation = UUID.randomUUID();
+            CountDownLatch startTogether = new CountDownLatch(1);
+            ExecutorService executor = Executors.newFixedThreadPool(2);
+            try {
+                Future<ResultatCreationSignalement> first = executor.submit(() -> {
+                    startTogether.await();
+                    return service.creer(registeredRequest(concurrentOperation));
+                });
+                Future<ResultatCreationSignalement> second = executor.submit(() -> {
+                    startTogether.await();
+                    return service.creer(registeredRequest(concurrentOperation));
+                });
+                startTogether.countDown();
+                ResultatCreationSignalement firstResult = first.get();
+                ResultatCreationSignalement secondResult = second.get();
+                if (firstResult.idSignalement() != secondResult.idSignalement()
+                        || firstResult.dejaCree() == secondResult.dejaCree()) {
+                    throw new AssertionError("Concurrent idempotency did not converge on one creation result.");
+                }
+                try (Connection connection = connections.getConnection();
+                     PreparedStatement statement = connection.prepareStatement(
+                             "SELECT COUNT(*) FROM signalement WHERE id_operation = ?")) {
+                    statement.setString(1, concurrentOperation.toString());
+                    try (ResultSet rs = statement.executeQuery()) {
+                        if (!rs.next() || rs.getInt(1) != 1) {
+                            throw new AssertionError("Concurrent replay inserted more than one signalement.");
+                        }
+                    }
+                }
+            } finally {
+                executor.shutdownNow();
+            }
+
             UUID anonymousOperation = UUID.randomUUID();
             String trackingCode = "ABCDEFGHJKLMNPQRSTUV";
             ResultatCreationSignalement anonymous = new CreationSignalementService(
@@ -194,6 +232,13 @@ public final class CreationSignalementMySqlIntegrationTest {
                 });
             }
         }
+    }
+
+    private static DemandeCreationSignalement registeredRequest(UUID operation) {
+        return new DemandeCreationSignalement(
+                operation, "Signalement concurrent", "Création concurrente de test.",
+                TypeProbleme.FISSURE_CHAUSSEE, LATITUDE, LONGITUDE, null, null,
+                false, null, answers(), List.of());
     }
 
     private static List<ReponseQuestionnaire> answers() {
