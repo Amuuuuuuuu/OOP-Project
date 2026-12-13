@@ -37,6 +37,11 @@ public record ManifesteFichier(
         if (fichiers.stream().anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException("Le manifeste contient une entrée nulle.");
         }
+        if (etat != EtatManifesteFichier.PREPARATION_EN_COURS
+                && fichiers.stream().anyMatch(fichier -> fichier.tailleOctets() == 0)) {
+            throw new IllegalArgumentException(
+                    "Les entrées provisoires ne sont autorisées que pendant la préparation.");
+        }
     }
 
     public boolean leaseActive(Instant instant) {
