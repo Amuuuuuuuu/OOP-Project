@@ -86,7 +86,9 @@ public class JdbcCitoyenDAO extends JdbcDaoSupport implements CitoyenDAO {
                 }
                 statement.setBigDecimal(2, citoyen.getRayonNotification());
                 statement.setLong(3, citoyen.getId());
-                requireOneRow(statement.executeUpdate(), "Citoyen introuvable: " + citoyen.getId());
+                if (statement.executeUpdate() == 0) {
+                    ensureCitizenExists(connection, citoyen.getId());
+                }
             }
             return null;
         });
@@ -109,7 +111,9 @@ public class JdbcCitoyenDAO extends JdbcDaoSupport implements CitoyenDAO {
                 statement.setBoolean(2, email);
                 statement.setBoolean(3, sms);
                 statement.setLong(4, citoyenId);
-                requireOneRow(statement.executeUpdate(), "Citoyen introuvable: " + citoyenId);
+                if (statement.executeUpdate() == 0) {
+                    ensureCitizenExists(connection, citoyenId);
+                }
             }
             return null;
         });
@@ -126,15 +130,28 @@ public class JdbcCitoyenDAO extends JdbcDaoSupport implements CitoyenDAO {
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setInt(1, nouveauSolde);
                 statement.setLong(2, citoyenId);
-                requireOneRow(statement.executeUpdate(), "Citoyen introuvable: " + citoyenId);
+                if (statement.executeUpdate() == 0) {
+                    ensureCitizenExists(connection, citoyenId);
+                }
             }
             return null;
         });
     }
 
-    private static void requireOneRow(int affectedRows, String message) throws SQLException {
-        if (affectedRows != 1) {
-            throw new SQLException(message);
+    /**
+     * Un UPDATE inchangé peut affecter 0 ligne selon la configuration MySQL.
+     * Vérifier l'existence séparément évite un faux diagnostic.
+     */
+    private static void ensureCitizenExists(Connection connection, long citoyenId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT 1 FROM citoyen WHERE id_utilisateur = ?")) {
+            statement.setLong(1, citoyenId);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException("Citoyen introuvable: " + citoyenId);
+                }
+            }
         }
     }
 }
