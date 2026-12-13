@@ -123,22 +123,26 @@ final class RoutesMetierHttp {
             }
             String commentaire = demande == null ? null : demande.commentaire;
             try {
-                authentification.requetesAuthentifiees().<Void, OperationInterditeException>executer(jeton, () -> {
+                authentification.requetesAuthentifiees().<Void, OperationRouteException>executer(jeton, () -> {
                     try {
                         if ("valider".equals(matcher.group(2))) {
                             signalements.valider(id, commentaire);
                         } else {
                             signalements.rejeter(id, commentaire);
                         }
-                    } catch (SecurityException interdit) {
-                        throw new OperationInterditeException(interdit);
+                    } catch (SecurityException | SQLException e) {
+                        throw new OperationRouteException(e);
                     }
                     return null;
                 });
                 echange.getResponseHeaders().set("Cache-Control", "no-store");
                 echange.sendResponseHeaders(204, -1);
-            } catch (OperationInterditeException interdit) {
-                erreur(echange, 403, "Action non autorisée pour ce compte.");
+            } catch (OperationRouteException e) {
+                if (e.getCause() instanceof SecurityException) {
+                    erreur(echange, 403, "Action non autorisée pour ce compte.");
+                } else {
+                    erreur(echange, 503, "Service temporairement indisponible.");
+                }
             } catch (SecurityException sessionInvalide) {
                 erreur(echange, 401, "Session invalide ou expirée.");
             } catch (IllegalArgumentException | IllegalStateException invalide) {
@@ -196,7 +200,7 @@ final class RoutesMetierHttp {
                                   String type, String canal, String statutEnvoi,
                                   Long signalementId, Long interventionId) { }
 
-    private static final class OperationInterditeException extends Exception {
-        private OperationInterditeException(SecurityException cause) { super(cause); }
+    private static final class OperationRouteException extends Exception {
+        private OperationRouteException(Exception cause) { super(cause); }
     }
 }
