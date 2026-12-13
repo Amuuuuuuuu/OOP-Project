@@ -566,6 +566,8 @@ CREATE TABLE piece_jointe (
     date_ajout            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     description           TEXT NULL,
     categorie_piece_jointe VARCHAR(30) NOT NULL,
+    id_tentative_stockage CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL
+        COMMENT 'UUID de la tentative du manifeste de stockage privé',
     CONSTRAINT pk_piece_jointe PRIMARY KEY (id_piece_jointe),
     CONSTRAINT fk_piece_jointe_signalement
         FOREIGN KEY (id_signalement)
@@ -594,7 +596,8 @@ CREATE TABLE piece_jointe (
         )
     ),
     INDEX idx_piece_jointe_signalement (id_signalement),
-    INDEX idx_piece_jointe_intervention_signalement (id_intervention, id_signalement)
+    INDEX idx_piece_jointe_intervention_signalement (id_intervention, id_signalement),
+    INDEX idx_piece_jointe_tentative_stockage (id_tentative_stockage)
 ) ENGINE=InnoDB;
 
 CREATE TABLE notification (
