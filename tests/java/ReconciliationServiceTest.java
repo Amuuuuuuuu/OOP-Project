@@ -52,7 +52,7 @@ public class ReconciliationServiceTest {
             storage.preparer(UUID.randomUUID(), unreadable, "test",
                     List.of(new FichierEntrant("keep.txt", TypeFichier.DOCUMENT,
                             new ByteArrayInputStream("keep".getBytes(java.nio.charset.StandardCharsets.UTF_8)))));
-            Thread.sleep(20);
+            Thread.sleep(2100);
 
             AtomicBoolean errorConnectionClosed = new AtomicBoolean();
             Connection sqlFailure = fakeConnection(true, errorConnectionClosed);
