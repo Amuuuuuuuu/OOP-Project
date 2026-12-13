@@ -51,6 +51,16 @@ public final class ServeurHttpBackend implements AutoCloseable {
                               service.NotificationService notifications,
                               service.CreationSignalementService creationSignalements,
                               InetSocketAddress adresse) throws IOException {
+        this(authentification, signalements, notifications, creationSignalements, null, adresse);
+    }
+
+    /** Construit le serveur avec la création et la définition du questionnaire. */
+    public ServeurHttpBackend(BackendAuthentification authentification,
+                              service.SignalementService signalements,
+                              service.NotificationService notifications,
+                              service.CreationSignalementService creationSignalements,
+                              service.QuestionnaireService questionnaire,
+                              InetSocketAddress adresse) throws IOException {
         if (authentification == null || adresse == null) {
             throw new IllegalArgumentException("Authentification et adresse HTTP obligatoires.");
         }
@@ -66,8 +76,9 @@ public final class ServeurHttpBackend implements AutoCloseable {
         this.serveur.createContext("/api/auth/login", this::connecter);
         this.serveur.createContext("/api/auth/logout", this::deconnecter);
         new RoutesMetierHttp(authentification, signalements, notifications).enregistrer(serveur);
-        if (creationSignalements != null) {
-            new RoutesCreationSignalementHttp(authentification, creationSignalements).enregistrer(serveur);
+        if (creationSignalements != null && questionnaire != null) {
+            new RoutesCreationSignalementHttp(
+                    authentification, creationSignalements, questionnaire).enregistrer(serveur);
         }
     }
 
