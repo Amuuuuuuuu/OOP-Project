@@ -142,18 +142,23 @@ public final class ReconciliationService implements AutoCloseable {
                 Optional<Signalement> signalement =
                         signalementDAO.findByOperationId(manifeste.idOperation());
 
+                List<String> cheminsManifeste = manifeste.fichiers().stream()
+                        .map(service.stockage.EntreeManifesteFichier::cleFinale).toList();
                 if (signalement.isEmpty()) {
-                    if (manifeste.etat() == EtatManifesteFichier.COMMIT_INCERTAIN) {
-                        stockage.reconcilierCommitIncertain(manifeste.idTentative(), false);
-                    } else {
-                        stockage.abandonner(manifeste.idTentative());
-                    }
+                    List<String> referencesExternes =
+                            pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(null, cheminsManifeste);
+                    stockage.reconcilierApresLecturePrimaire(
+                            manifeste.idTentative(), List.of(), referencesExternes);
                     return;
                 }
 
+                long signalementId = signalement.get().getId();
                 List<String> cheminsEnBase =
-                        pieceJointeDAO.findStoragePathsBySignalementId(signalement.get().getId());
-                stockage.reconcilierApresLecturePrimaire(manifeste.idTentative(), cheminsEnBase);
+                        pieceJointeDAO.findStoragePathsBySignalementId(signalementId);
+                List<String> referencesExternes =
+                        pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(signalementId, cheminsManifeste);
+                stockage.reconcilierApresLecturePrimaire(
+                        manifeste.idTentative(), cheminsEnBase, referencesExternes);
             } finally {
                 if (verrouMysqlDetenu) libererVerrouMysql(connection, nomVerrou, manifeste.idTentative());
             }
