@@ -177,7 +177,8 @@ final class RoutesPiecesJointesHttp {
                     if (ex.getCause() instanceof SecurityException) erreur(e, 403, "Téléchargement non autorisé.");
                     else if (ex.getCause() instanceof IllegalArgumentException) erreur(e, 404, "Pièce jointe introuvable.");
                     else erreur(e, 503, "Service temporairement indisponible.");
-                } catch (SQLException ex) { erreur(e, 503, "Service temporairement indisponible."); }
+                } catch (IllegalArgumentException ex) { erreur(e, 404, "Pièce jointe introuvable."); }
+                catch (SQLException ex) { erreur(e, 503, "Service temporairement indisponible."); }
                 return;
             }
             if (download) { e.getResponseHeaders().set("Allow", "GET"); erreur(e, 405, "Méthode HTTP non autorisée."); return; }
