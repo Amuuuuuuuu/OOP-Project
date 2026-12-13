@@ -40,7 +40,7 @@ public final class DatabaseConnection {
     public static Connection getConnection() throws SQLException {
         String url = getEnvironmentValue(URL_ENV, DEFAULT_URL);
         String user = getEnvironmentValue(USER_ENV, null);
-        String password = getEnvironmentValue(PASSWORD_ENV, null);
+        String password = System.getenv(PASSWORD_ENV);
 
         if (user == null || user.isBlank()) {
             throw new SQLException(
