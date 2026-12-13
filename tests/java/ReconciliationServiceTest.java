@@ -100,7 +100,7 @@ public class ReconciliationServiceTest {
                         if (sql.contains("FROM signalement") && failSignalementRead) {
                             throw new java.sql.SQLException("Simulated primary database read failure");
                         }
-                        return fakeResultSet(!sql.contains("FROM signalement"));
+                        return fakeResultSet(sql.contains("GET_LOCK") || sql.contains("RELEASE_LOCK"));
                     }
                     if (method.getName().equals("toString")) return sql;
                     return defaultValue(method.getReturnType());
