@@ -33,6 +33,14 @@ public interface StockagePrive {
     /** Relit un manifeste existant sous le verrou local de sa tentative. */
     ManifesteFichier lireManifeste(UUID idTentative) throws IOException;
 
+    /**
+     * Réconcilie une tentative après lecture primaire des métadonnées SQL.
+     * Une correspondance exacte promeut les fichiers manquants et finalise.
+     * Une absence totale de référence autorise le nettoyage de cette tentative.
+     * Toute correspondance partielle ou ambiguë doit être conservée.
+     */
+    void reconcilierApresLecturePrimaire(UUID idTentative, List<String> cheminsEnBase) throws IOException;
+
     /** Ouvre en lecture un fichier final après validation stricte de sa clé privée. */
     InputStream ouvrirFichierFinal(String cleFinale) throws IOException;
 
