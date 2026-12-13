@@ -98,6 +98,12 @@ final class RoutesMetierHttp {
                 erreur(echange, 401, "Authentification Bearer obligatoire.");
                 return;
             }
+            String contentType = echange.getRequestHeaders().getFirst("Content-Type");
+            if (contentType == null || !contentType.toLowerCase(java.util.Locale.ROOT)
+                    .split(";", 2)[0].trim().equals("application/json")) {
+                erreur(echange, 415, "Content-Type application/json obligatoire.");
+                return;
+            }
             long id;
             try {
                 id = Long.parseLong(matcher.group(1));
