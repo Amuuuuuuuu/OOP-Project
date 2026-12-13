@@ -307,8 +307,10 @@ public final class DiskStockagePrive implements StockagePrive {
     }
 
     @Override
-    public void reconcilierApresLecturePrimaire(UUID idTentative, List<String> cheminsEnBase) throws IOException {
+    public void reconcilierApresLecturePrimaire(UUID idTentative, List<String> cheminsEnBase,
+                                                  List<String> cheminsReferencesExternes) throws IOException {
         Objects.requireNonNull(cheminsEnBase, "Les chemins SQL sont obligatoires.");
+        Objects.requireNonNull(cheminsReferencesExternes, "Les références externes sont obligatoires.");
         avecVerrou(idTentative, manifeste -> {
             java.util.Set<String> cheminsManifeste = manifeste.fichiers().stream()
                     .map(EntreeManifesteFichier::cleFinale)
@@ -316,6 +318,9 @@ public final class DiskStockagePrive implements StockagePrive {
             java.util.Set<String> cheminsPersistes = cheminsEnBase.stream()
                     .map(chemin -> Objects.requireNonNull(chemin, "Chemin SQL nul."))
                     .collect(java.util.stream.Collectors.toUnmodifiableSet());
+            if (cheminsReferencesExternes.stream().anyMatch(cheminsManifeste::contains)) {
+                throw new IOException("Un fichier de la tentative est référencé par une autre ligne PieceJointe ; manifeste conservé.");
+            }
 
             if (!cheminsManifeste.equals(cheminsPersistes)) {
                 boolean intersection = cheminsManifeste.stream().anyMatch(cheminsPersistes::contains);
