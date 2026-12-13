@@ -1,0 +1,12 @@
+package dao.jdbc;
+import dao.interfaces.HistoriqueStatutDAO;
+import model.enums.StatutSignalement;
+import model.signalement.*;
+import model.utilisateur.Utilisateur;
+import java.sql.*; import java.util.*;
+public class JdbcHistoriqueStatutDAO extends JdbcDaoSupport implements HistoriqueStatutDAO {
+ public JdbcHistoriqueStatutDAO(){super();} public JdbcHistoriqueStatutDAO(Connection c){super(c);}
+ public List<HistoriqueStatut> findBySignalementId(long id)throws SQLException{return withConnection(c->{List<HistoriqueStatut> out=new ArrayList<>();String q="SELECT * FROM historique_statut WHERE id_signalement=? ORDER BY date_modification,id_historique";try(PreparedStatement p=c.prepareStatement(q)){p.setLong(1,id);try(ResultSet r=p.executeQuery()){while(r.next()){HistoriqueStatut h=new HistoriqueStatut();h.setId(r.getLong("id_historique"));h.setAncienStatut(r.getString("ancien_statut")==null?null:StatutSignalement.valueOf(r.getString("ancien_statut")));h.setNouveauStatut(StatutSignalement.valueOf(r.getString("nouveau_statut")));h.setDateModification(r.getTimestamp("date_modification").toLocalDateTime());h.setCommentaire(r.getString("commentaire"));Signalement s=new Signalement();s.setId(r.getLong("id_signalement"));h.setSignalement(s);long uid=r.getLong("id_utilisateur");if(!r.wasNull()){Utilisateur u=new HydratedUtilisateur();u.setId(uid);h.setActeur(u);}out.add(h);}}}return out;});}
+ public long insert(HistoriqueStatut h)throws SQLException{if(h==null||h.getSignalement()==null||h.getNouveauStatut()==null)throw new IllegalArgumentException("Signalement et nouveau statut obligatoires.");return withConnection(c->{String q="INSERT INTO historique_statut(id_signalement,id_utilisateur,ancien_statut,nouveau_statut,date_modification,commentaire) VALUES(?,?,?,?,?,?)";try(PreparedStatement p=c.prepareStatement(q,Statement.RETURN_GENERATED_KEYS)){p.setLong(1,h.getSignalement().getId());if(h.getActeur()==null)p.setNull(2,Types.BIGINT);else p.setLong(2,h.getActeur().getId());if(h.getAncienStatut()==null)p.setNull(3,Types.VARCHAR);else p.setString(3,h.getAncienStatut().name());p.setString(4,h.getNouveauStatut().name());p.setTimestamp(5,Timestamp.valueOf(h.getDateModification()));p.setString(6,h.getCommentaire());p.executeUpdate();try(ResultSet k=p.getGeneratedKeys()){if(!k.next())throw new SQLException("ID historique absent.");h.setId(k.getLong(1));return h.getId();}}});}
+ private static class HydratedUtilisateur extends Utilisateur { }
+}
