@@ -139,27 +139,32 @@ public final class ReconciliationService implements AutoCloseable {
 
             boolean verrouMysqlDetenu = true;
             try {
-                JdbcSignalementDAO signalementDAO = new JdbcSignalementDAO(connection);
                 JdbcPieceJointeDAO pieceJointeDAO = new JdbcPieceJointeDAO(connection);
-                Optional<Signalement> signalement =
-                        signalementDAO.findByOperationId(manifeste.idOperation());
-
                 List<String> cheminsManifeste = manifeste.fichiers().stream()
                         .map(service.stockage.EntreeManifesteFichier::cleFinale).toList();
-                if (signalement.isEmpty()) {
-                    List<String> referencesExternes =
-                            pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(null, cheminsManifeste);
-                    stockage.reconcilierApresLecturePrimaire(
-                            manifeste.idTentative(), List.of(), referencesExternes);
-                    return;
+
+                // Le lien exact par tentative couvre aussi les uploads autonomes,
+                // qui ne partagent pas nécessairement l'idOperation du Signalement.
+                List<String> cheminsEnBase =
+                        pieceJointeDAO.findStoragePathsByTentativeId(manifeste.idTentative()).stream()
+                                .filter(cheminsManifeste::contains).toList();
+
+                if (cheminsEnBase.isEmpty()) {
+                    // Compatibilité avec les manifestes créés avant la migration,
+                    // lorsque les anciennes lignes n'avaient pas de tentative liée.
+                    JdbcSignalementDAO signalementDAO = new JdbcSignalementDAO(connection);
+                    Optional<Signalement> signalement =
+                            signalementDAO.findByOperationId(manifeste.idOperation());
+                    if (signalement.isPresent()) {
+                        long signalementId = signalement.get().getId();
+                        cheminsEnBase = pieceJointeDAO.findStoragePathsBySignalementId(signalementId).stream()
+                                .filter(cheminsManifeste::contains).toList();
+                    }
                 }
 
-                long signalementId = signalement.get().getId();
-                List<String> cheminsEnBase =
-                        pieceJointeDAO.findStoragePathsBySignalementId(signalementId).stream()
-                                .filter(cheminsManifeste::contains).toList();
                 List<String> referencesExternes =
-                        pieceJointeDAO.findStoragePathsReferencedOutsideSignalement(signalementId, cheminsManifeste);
+                        pieceJointeDAO.findStoragePathsReferencedOutsideTentative(
+                                manifeste.idTentative(), cheminsManifeste);
                 stockage.reconcilierApresLecturePrimaire(
                         manifeste.idTentative(), cheminsEnBase, referencesExternes);
             } finally {
