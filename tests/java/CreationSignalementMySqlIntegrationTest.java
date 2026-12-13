@@ -160,7 +160,7 @@ public final class CreationSignalementMySqlIntegrationTest {
             UUID anonymousOperation = UUID.randomUUID();
             String trackingCode = "ABCDEFGHJKLMNPQRSTUV";
             ResultatCreationSignalement anonymous = new CreationSignalementService(
-                    connections, storage, Optional::<model.utilisateur.Utilisateur>empty,
+                    connections, storage, () -> Optional.empty(),
                     new ZoneGeographiqueService(zoneDao), new QuestionnaireService(), message -> { })
                     .creer(new DemandeCreationSignalement(
                             anonymousOperation, "Trottoir endommagé", "Un trottoir est impraticable.",
