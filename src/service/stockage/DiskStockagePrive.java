@@ -12,6 +12,9 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
@@ -32,8 +35,8 @@ import java.util.concurrent.locks.ReentrantLock;
  *
  * Les manifestes sont persistés en fichiers Properties pour éviter une
  * dépendance de sérialisation supplémentaire. Les clés sont générées ici.
- * Le verrou est local au processus : une coordination multi-processus devra
- * être ajoutée si plusieurs instances du Backend partagent le même volume.
+ * Les opérations de manifeste utilisent un mutex local bref. Le verrou de
+ * tentative est un FileLock persistant sur le volume, partagé entre processus.
  */
 public final class DiskStockagePrive implements StockagePrive {
     private static final String MANIFEST_SUFFIX = ".properties";
@@ -41,11 +44,13 @@ public final class DiskStockagePrive implements StockagePrive {
     private final Path temporaryRoot;
     private final Path finalRoot;
     private final Path manifestsRoot;
+    private final Path locksRoot;
     private final Duration dureeLease;
     private final long tailleMaximaleParFichier;
     private final int nombreMaximalFichiers;
     private final Clock clock;
     private final ConcurrentHashMap<UUID, ReentrantLock> verrous = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, java.util.concurrent.atomic.AtomicBoolean> tentativesVerrouillees = new ConcurrentHashMap<>();
 
     public DiskStockagePrive(Path root, Duration dureeLease,
                              long tailleMaximaleParFichier, int nombreMaximalFichiers) throws IOException {
@@ -64,6 +69,7 @@ public final class DiskStockagePrive implements StockagePrive {
         this.temporaryRoot = this.root.resolve("tmp");
         this.finalRoot = this.root.resolve("final");
         this.manifestsRoot = this.root.resolve("manifests");
+        this.locksRoot = this.root.resolve("locks");
         this.dureeLease = dureeLease;
         this.tailleMaximaleParFichier = tailleMaximaleParFichier;
         this.nombreMaximalFichiers = nombreMaximalFichiers;
@@ -71,9 +77,11 @@ public final class DiskStockagePrive implements StockagePrive {
         Files.createDirectories(temporaryRoot);
         Files.createDirectories(finalRoot);
         Files.createDirectories(manifestsRoot);
+        Files.createDirectories(locksRoot);
         verifierRepertoirePrive(temporaryRoot);
         verifierRepertoirePrive(finalRoot);
         verifierRepertoirePrive(manifestsRoot);
+        verifierRepertoirePrive(locksRoot);
     }
 
     @Override
@@ -138,19 +146,57 @@ public final class DiskStockagePrive implements StockagePrive {
     @Override
     public java.util.Optional<VerrouTentative> essayerVerrouillerTentative(UUID idTentative) throws IOException {
         Objects.requireNonNull(idTentative, "Identifiant de tentative obligatoire.");
-        ReentrantLock lock = verrou(idTentative);
-        if (!lock.tryLock()) return java.util.Optional.empty();
-        Thread proprietaire = Thread.currentThread();
-        java.util.concurrent.atomic.AtomicBoolean ferme = new java.util.concurrent.atomic.AtomicBoolean();
-        return java.util.Optional.of(new VerrouTentative() {
-            @Override public UUID idTentative() { return idTentative; }
-            @Override public void close() {
-                if (Thread.currentThread() != proprietaire) {
-                    throw new IllegalStateException("Le verrou doit être libéré par le thread qui l'a acquis.");
-                }
-                if (ferme.compareAndSet(false, true)) lock.unlock();
+        ReentrantLock mutex = verrou(idTentative);
+        mutex.lock();
+        FileChannel channel = null;
+        FileLock fileLock = null;
+        try {
+            java.util.concurrent.atomic.AtomicBoolean detenu =
+                    tentativesVerrouillees.computeIfAbsent(idTentative, ignored -> new java.util.concurrent.atomic.AtomicBoolean());
+            if (!detenu.compareAndSet(false, true)) return java.util.Optional.empty();
+            Path lockPath = locksRoot.resolve(idTentative + ".lock");
+            channel = FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+            try {
+                fileLock = channel.tryLock();
+            } catch (OverlappingFileLockException dejaVerrouille) {
+                fileLock = null;
             }
-        });
+            if (fileLock == null) {
+                detenu.set(false);
+                channel.close();
+                return java.util.Optional.empty();
+            }
+            FileChannel canalDetenu = channel;
+            FileLock verrouDetenu = fileLock;
+            Thread proprietaire = Thread.currentThread();
+            java.util.concurrent.atomic.AtomicBoolean ferme = new java.util.concurrent.atomic.AtomicBoolean();
+            return java.util.Optional.of(new VerrouTentative() {
+                @Override public UUID idTentative() { return idTentative; }
+                @Override public void close() {
+                    if (Thread.currentThread() != proprietaire) {
+                        throw new IllegalStateException("Le verrou doit être libéré par le thread qui l'a acquis.");
+                    }
+                    if (!ferme.compareAndSet(false, true)) return;
+                    try {
+                        verrouDetenu.release();
+                    } catch (IOException e) {
+                        throw new IllegalStateException("Impossible de libérer le verrou de tentative.", e);
+                    } finally {
+                        try { canalDetenu.close(); }
+                        catch (IOException e) { throw new IllegalStateException("Impossible de fermer le canal du verrou.", e); }
+                        finally { detenu.set(false); }
+                    }
+                }
+            });
+        } catch (IOException | RuntimeException e) {
+            java.util.concurrent.atomic.AtomicBoolean detenu = tentativesVerrouillees.get(idTentative);
+            if (detenu != null) detenu.set(false);
+            if (fileLock != null && fileLock.isValid()) try { fileLock.release(); } catch (IOException ignored) { }
+            if (channel != null && channel.isOpen()) try { channel.close(); } catch (IOException ignored) { }
+            throw e;
+        } finally {
+            mutex.unlock();
+        }
     }
 
     @Override
