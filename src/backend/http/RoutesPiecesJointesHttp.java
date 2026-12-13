@@ -122,6 +122,7 @@ final class RoutesPiecesJointesHttp {
                 else if (cause instanceof SecurityException) erreur(e, 403, "Ajout non autorisé pour ce dossier.");
                 else erreur(e, 503, "Service temporairement indisponible.");
             } catch (IllegalArgumentException ex) { erreur(e, 400, "Fichier ou métadonnées invalides."); }
+            catch (SQLException ex) { erreur(e, 503, "Service temporairement indisponible."); }
         }
     }
 
@@ -155,7 +156,7 @@ final class RoutesPiecesJointesHttp {
                     if (ex.getCause() instanceof SecurityException) erreur(e, 403, "Téléchargement non autorisé.");
                     else if (ex.getCause() instanceof IllegalArgumentException) erreur(e, 404, "Pièce jointe introuvable.");
                     else erreur(e, 503, "Service temporairement indisponible.");
-                }
+                } catch (SQLException ex) { erreur(e, 503, "Service temporairement indisponible."); }
                 return;
             }
             if (download) { e.getResponseHeaders().set("Allow", "GET"); erreur(e, 405, "Méthode HTTP non autorisée."); return; }
@@ -181,6 +182,7 @@ final class RoutesPiecesJointesHttp {
                     if (ex.getCause() instanceof SecurityException) erreur(e, 403, "Modification non autorisée.");
                     else erreur(e, 503, "Service temporairement indisponible.");
                 } catch (IllegalArgumentException ex) { erreur(e, 400, "Description invalide."); }
+                catch (SQLException ex) { erreur(e, 503, "Service temporairement indisponible."); }
                 return;
             }
             if ("DELETE".equals(method)) {
@@ -197,7 +199,7 @@ final class RoutesPiecesJointesHttp {
                     if (ex.getCause() instanceof SecurityException) erreur(e, 403, "Suppression non autorisée.");
                     else if (ex.getCause() instanceof IllegalArgumentException) erreur(e, 404, "Pièce jointe introuvable.");
                     else erreur(e, 503, "Service temporairement indisponible.");
-                }
+                } catch (SQLException ex) { erreur(e, 503, "Service temporairement indisponible."); }
                 return;
             }
             e.getResponseHeaders().set("Allow", "GET, PATCH, DELETE");
