@@ -30,7 +30,9 @@ public interface UtilisateurDAO {
      * Crée un Employe via la procédure stockée creer_employe, qui gère
      * utilisateur, employe et le sous-type Agent/Administrateur.
      * Le type transmis à la procédure doit être déterminé depuis le sous-type
-     * Java réel, sans permettre un type arbitraire.
+     * Java réel, sans permettre un type arbitraire. La procédure démarre et
+     * valide sa propre transaction : cette méthode ne doit donc pas être
+     * appelée à l'intérieur de JdbcTransactionManager.
      */
     long createEmploye(Employe employe) throws SQLException;
 
