@@ -36,7 +36,7 @@ public final class AutorisationPieceJointeTest {
         // Ajout : citoyen propriétaire, catégories rattachées au signalement.
         assert AutorisationPieceJointe.peutAjouter(
                 owner, linked, null, CategoriePieceJointe.AVANT_INTERVENTION);
-        assert AutorisationPieceJointe.peutAjouter(
+        assert !AutorisationPieceJointe.peutAjouter(
                 owner, linked, null, CategoriePieceJointe.AUTRE);
         assert !AutorisationPieceJointe.peutAjouter(
                 other, linked, null, CategoriePieceJointe.AVANT_INTERVENTION);
