@@ -23,6 +23,14 @@ public interface SignalementDAO {
 
     Optional<Signalement> findByReference(String reference) throws SQLException;
 
+    /**
+     * Retourne uniquement l'empreinte SHA-256 stockée pour un signalement anonyme.
+     * Le Service calcule l'empreinte du code fourni puis effectue la comparaison
+     * en temps constant (par exemple avec MessageDigest.isEqual).
+     * Aucun code de suivi en clair ne doit être transmis à cette couche.
+     */
+    Optional<String> findTrackingCodeHashByReference(String reference) throws SQLException;
+
     Optional<Signalement> findByOperationId(UUID operationId) throws SQLException;
 
     List<Signalement> findByStatut(StatutSignalement statut) throws SQLException;
