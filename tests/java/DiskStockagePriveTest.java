@@ -248,7 +248,18 @@ public class DiskStockagePriveTest {
                     List.of(new FichierEntrant("preuve-abandon.txt", TypeFichier.DOCUMENT,
                             new ByteArrayInputStream(content))));
             Path abandonedTmp = root.resolve("tmp").resolve(abandonedAttempt.toString());
-            Files.writeString(abandonedTmp.resolve("orphan.bin"), "orphan");
+            Path untrackedFile = abandonedTmp.resolve("orphan.bin");
+            Files.writeString(untrackedFile, "orphan");
+            boolean untrackedProtected = false;
+            try {
+                restartedStorage.abandonner(abandonedAttempt);
+            } catch (java.io.IOException expected) {
+                untrackedProtected = true;
+            }
+            assert untrackedProtected;
+            assert Files.exists(untrackedFile);
+            assert Files.exists(root.resolve("manifests").resolve(abandonedAttempt + ".properties"));
+            Files.delete(untrackedFile);
             restartedStorage.abandonner(abandonedAttempt);
             assert !Files.exists(abandonedTmp);
             assert !Files.exists(root.resolve("final").resolve(abandonedAttempt.toString()));
