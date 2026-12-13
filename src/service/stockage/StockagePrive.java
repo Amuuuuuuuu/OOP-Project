@@ -39,7 +39,8 @@ public interface StockagePrive {
      * Une absence totale de référence autorise le nettoyage de cette tentative.
      * Toute correspondance partielle ou ambiguë doit être conservée.
      */
-    void reconcilierApresLecturePrimaire(UUID idTentative, List<String> cheminsEnBase) throws IOException;
+    void reconcilierApresLecturePrimaire(UUID idTentative, List<String> cheminsEnBase,
+                                          List<String> cheminsReferencesExternes) throws IOException;
 
     /** Ouvre en lecture un fichier final après validation stricte de sa clé privée. */
     InputStream ouvrirFichierFinal(String cleFinale) throws IOException;
