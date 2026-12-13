@@ -203,7 +203,6 @@ public class CreationSignalementServiceTest {
                             new Class<?>[]{PreparedStatement.class},
                             (statementProxy, statementMethod, statementArgs) -> {
                                 if (statementMethod.getName().equals("executeQuery")) {
-                                    AtomicBoolean consumed = new AtomicBoolean();
                                     return Proxy.newProxyInstance(
                                             CreationSignalementServiceTest.class.getClassLoader(),
                                             new Class<?>[]{ResultSet.class},
