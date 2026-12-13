@@ -64,6 +64,24 @@ public class ReconciliationServiceTest {
             assert Files.exists(root.resolve("manifests").resolve(unreadable + ".properties"));
             assert Files.exists(root.resolve("tmp").resolve(unreadable.toString()));
 
+            UUID periodique = UUID.randomUUID();
+            storage = new DiskStockagePrive(root, Duration.ofMillis(20), 1024 * 1024, 5);
+            storage.preparer(UUID.randomUUID(), periodique, "test",
+                    List.of(new FichierEntrant("periodic.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream("periodic".getBytes(java.nio.charset.StandardCharsets.UTF_8)))));
+            AtomicBoolean periodicConnectionClosed = new AtomicBoolean();
+            ReconciliationService periodicService = new ReconciliationService(
+                    storage, () -> fakeConnection(false, periodicConnectionClosed), logs::add);
+            periodicService.demarrerPeriodiquement(Duration.ofMillis(50));
+            Path periodicManifest = root.resolve("manifests").resolve(periodique + ".properties");
+            long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(3);
+            while (Files.exists(periodicManifest) && System.nanoTime() < deadline) {
+                Thread.sleep(20);
+            }
+            periodicService.close();
+            assert !Files.exists(periodicManifest) : "Le passage périodique n'a pas réconcilié le manifeste expiré.";
+            assert periodicConnectionClosed.get();
+
             System.out.println("ReconciliationServiceTest: OK");
         } finally {
             try (var paths = Files.walk(root)) {
