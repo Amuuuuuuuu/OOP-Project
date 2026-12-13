@@ -189,7 +189,7 @@ public final class ServeurHttpBackendTest {
 
             HttpResponse<String> update = client.send(
                     HttpRequest.newBuilder(URI.create(base + "/api/pieces-jointes/1"))
-                            .method("PATCH", HttpRequest.BodyPublishers.ofString("{\\"description\\":\\"test\\"}"))
+                            .method("PATCH", HttpRequest.BodyPublishers.ofString("{}"))
                             .header("Content-Type", "application/json")
                             .build(), HttpResponse.BodyHandlers.ofString());
             assert update.statusCode() == 401 : update.statusCode();
