@@ -15,7 +15,7 @@ public final class BackendHttpApplication {
                 BackendAuthentification.creerDepuisConfiguration();
         BackendServices services = new BackendServices(authentification);
         ServeurHttpBackend serveur = new ServeurHttpBackend(
-                authentification, services.signalements(), services.notifications(),
+                authentification, services.signalements(), services.notifications(), services.piecesJointes(),
                 ServeurHttpBackend.adresseLocale(port));
         Runtime.getRuntime().addShutdownHook(new Thread(serveur::close, "civitrack-http-shutdown"));
         serveur.demarrer();
