@@ -45,11 +45,22 @@ public class DiskStockagePriveTest {
                 assert java.util.Arrays.equals(Files.readAllBytes(finalFile), content);
             }
 
+            String finalKey = promoted.fichiers().get(0).cleFinale();
             storage.finaliser(attempt);
             assert !Files.exists(root.resolve("manifests").resolve(attempt + ".properties"));
             try (var files = Files.list(finalDirectory)) {
                 assert files.count() == 1;
             }
+            storage.supprimerFichierFinal(finalKey);
+            assert !Files.exists(finalDirectory);
+
+            boolean traversalRejected = false;
+            try {
+                storage.supprimerFichierFinal("../tmp/foreign-file");
+            } catch (java.io.IOException expected) {
+                traversalRejected = true;
+            }
+            assert traversalRejected;
 
             UUID uncertainAttempt = UUID.randomUUID();
             storage.preparer(UUID.randomUUID(), uncertainAttempt, "test-session",
