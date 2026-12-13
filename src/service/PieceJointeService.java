@@ -177,10 +177,14 @@ public final class PieceJointeService {
      */
     public void modifierDescription(long pieceJointeId, String description) throws SQLException {
         if (pieceJointeId <= 0) throw new IllegalArgumentException("Identifiant de pièce jointe invalide.");
-        utilisateurConnecte();
+        Utilisateur acteur = utilisateurConnecte();
         String valeur = normaliserDescription(description);
         if (valeur == null) throw new IllegalArgumentException("La description ne peut pas être vide.");
-        new JdbcPieceJointeDAO().updateDescription(pieceJointeId, valeur);
+        JdbcPieceJointeDAO dao = new JdbcPieceJointeDAO();
+        PieceJointe piece = dao.findById(pieceJointeId)
+                .orElseThrow(() -> new IllegalArgumentException("Pièce jointe introuvable."));
+        verifierAuteur(piece, acteur);
+        dao.updateDescription(pieceJointeId, valeur);
     }
 
     /**
@@ -189,12 +193,24 @@ public final class PieceJointeService {
      */
     public boolean supprimer(long pieceJointeId) throws SQLException, IOException {
         if (pieceJointeId <= 0) throw new IllegalArgumentException("Identifiant de pièce jointe invalide.");
-        utilisateurConnecte();
-        Optional<String> chemin = transactionManager.executeInTransaction(connection ->
-                new JdbcPieceJointeDAO(connection).deleteAndGetStoragePath(pieceJointeId));
+        Utilisateur acteur = utilisateurConnecte();
+        Optional<String> chemin = transactionManager.executeInTransaction(connection -> {
+            PieceJointeDAO dao = new JdbcPieceJointeDAO(connection);
+            PieceJointe piece = dao.findById(pieceJointeId)
+                    .orElseThrow(() -> new IllegalArgumentException("Pièce jointe introuvable."));
+            verifierAuteur(piece, acteur);
+            return dao.deleteAndGetStoragePath(pieceJointeId);
+        });
         if (chemin.isEmpty()) return false;
         stockage.supprimerFichierFinal(chemin.get());
         return true;
+    }
+
+    private static void verifierAuteur(PieceJointe piece, Utilisateur acteur) {
+        if (piece.getAuteur() == null || piece.getAuteur().getId() != acteur.getId()) {
+            throw new SecurityException(
+                    "Seul l'auteur d'une pièce jointe peut modifier sa description ou la supprimer.");
+        }
     }
 
     private Utilisateur utilisateurConnecte() {
