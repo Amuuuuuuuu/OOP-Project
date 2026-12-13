@@ -9,7 +9,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -98,7 +97,7 @@ public class JdbcReponseQuestionnaireDAO extends JdbcDaoSupport implements Repon
                 statement.setLong(1, reponse.getSignalement().getId());
                 statement.setString(2, reponse.getCodeQuestion());
                 statement.setString(3, reponse.getValeurReponse());
-                statement.setTimestamp(4, Timestamp.valueOf(reponse.getDateReponse()));
+                statement.setObject(4, reponse.getDateReponse());
                 if (statement.executeUpdate() != 1) {
                     throw new SQLException("L'insertion de la réponse au questionnaire a échoué.");
                 }
@@ -155,7 +154,7 @@ public class JdbcReponseQuestionnaireDAO extends JdbcDaoSupport implements Repon
         response.setIdReponse(rs.getLong("id_reponse"));
         response.setCodeQuestion(rs.getString("code_question"));
         response.setValeurReponse(rs.getString("valeur_reponse"));
-        response.setDateReponse(rs.getTimestamp("date_reponse").toLocalDateTime());
+        response.setDateReponse(rs.getObject("date_reponse", java.time.LocalDateTime.class));
 
         Signalement signalement = new Signalement();
         signalement.setId(rs.getLong("id_signalement"));
