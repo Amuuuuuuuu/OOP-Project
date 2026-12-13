@@ -44,6 +44,9 @@ public interface StockagePrive {
     /** Ouvre en lecture un fichier final après validation stricte de sa clé privée. */
     InputStream ouvrirFichierFinal(String cleFinale) throws IOException;
 
+    /** Intervalle recommandé entre deux renouvellements du heartbeat. */
+    java.time.Duration intervalleHeartbeat();
+
     /** Renouvelle heartbeat et lease d'une tentative encore détenue. */
     ManifesteFichier renouvelerLease(UUID idTentative) throws IOException;
 
