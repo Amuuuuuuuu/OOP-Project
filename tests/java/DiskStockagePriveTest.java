@@ -46,7 +46,6 @@ public class DiskStockagePriveTest {
                 assert concurrentCheck.get();
                 concurrent.join();
             }
-            assert storage.essayerVerrouillerTentative(attempt).isPresent();
             try (VerrouTentative ignored = storage.essayerVerrouillerTentative(attempt).orElseThrow()) {
                 assert ignored.idTentative().equals(attempt);
             }
