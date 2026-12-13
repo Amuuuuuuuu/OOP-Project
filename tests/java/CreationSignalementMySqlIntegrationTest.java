@@ -67,6 +67,10 @@ public final class CreationSignalementMySqlIntegrationTest {
         String citizenEmail = "creation-it-" + UUID.randomUUID() + "@example.test";
         String citizenPassword = "integration-password";
         String citizenPasswordHash = new HacheurMotDePassePbkdf2().hacher(citizenPassword.toCharArray());
+        String secondCitizenEmail = "creation-it-other-" + UUID.randomUUID() + "@example.test";
+        String secondCitizenPassword = "other-integration-password";
+        String secondCitizenPasswordHash = new HacheurMotDePassePbkdf2().hacher(secondCitizenPassword.toCharArray());
+        long secondCitizenId;
         try (Connection connection = connections.getConnection()) {
             try (PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO utilisateur(nom, prenom, email, mot_de_passe) VALUES(?,?,?,?)",
@@ -84,6 +88,24 @@ public final class CreationSignalementMySqlIntegrationTest {
             try (PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO citoyen(id_utilisateur, rayon_notification) VALUES(?, 5.00)")) {
                 statement.setLong(1, citizenId);
+                statement.executeUpdate();
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO utilisateur(nom, prenom, email, mot_de_passe) VALUES(?,?,?,?)",
+                    java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                statement.setString(1, "Integration");
+                statement.setString(2, "Other Citizen");
+                statement.setString(3, secondCitizenEmail);
+                statement.setString(4, secondCitizenPasswordHash);
+                statement.executeUpdate();
+                try (ResultSet keys = statement.getGeneratedKeys()) {
+                    if (!keys.next()) throw new AssertionError("Second citizen user ID missing.");
+                    secondCitizenId = keys.getLong(1);
+                }
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO citoyen(id_utilisateur, rayon_notification) VALUES(?, 5.00)")) {
+                statement.setLong(1, secondCitizenId);
                 statement.executeUpdate();
             }
             try (PreparedStatement statement = connection.prepareStatement(
@@ -289,6 +311,61 @@ public final class CreationSignalementMySqlIntegrationTest {
                     throw new AssertionError("HTTP upload failed: " + httpUpload.statusCode() + " " + httpUpload.body());
                 }
                 long httpAttachmentId = mapper.readTree(httpUpload.body()).get("id").asLong();
+
+                String secondHttpToken = httpAuth.serviceAuthentification()
+                        .connecter(secondCitizenEmail, secondCitizenPassword.toCharArray())
+                        .orElseThrow(() -> new AssertionError("Second database-backed login failed."))
+                        .getJeton();
+                String attachmentPath = base + "/api/pieces-jointes/" + httpAttachmentId;
+                String downloadPath = attachmentPath + "/download";
+
+                HttpResponse<String> foreignList = http.send(
+                        HttpRequest.newBuilder(URI.create(signalementPath))
+                                .header("Authorization", "Bearer " + secondHttpToken).GET().build(),
+                        HttpResponse.BodyHandlers.ofString());
+                if (foreignList.statusCode() != 403) {
+                    throw new AssertionError("Foreign citizen listing must return 403, got " + foreignList.statusCode());
+                }
+
+                HttpResponse<byte[]> foreignDownload = http.send(
+                        HttpRequest.newBuilder(URI.create(downloadPath))
+                                .header("Authorization", "Bearer " + secondHttpToken).GET().build(),
+                        HttpResponse.BodyHandlers.ofByteArray());
+                if (foreignDownload.statusCode() != 403) {
+                    throw new AssertionError("Foreign citizen download must return 403, got " + foreignDownload.statusCode());
+                }
+
+                HttpResponse<Void> foreignUpdate = http.send(
+                        HttpRequest.newBuilder(URI.create(attachmentPath))
+                                .header("Authorization", "Bearer " + secondHttpToken)
+                                .header("Content-Type", "application/json")
+                                .method("PATCH", HttpRequest.BodyPublishers.ofString(
+                                        "{\\"description\\":\\"Intrusion\\"}")).build(),
+                        HttpResponse.BodyHandlers.discarding());
+                if (foreignUpdate.statusCode() != 403) {
+                    throw new AssertionError("Foreign citizen update must return 403, got " + foreignUpdate.statusCode());
+                }
+
+                HttpResponse<Void> foreignDelete = http.send(
+                        HttpRequest.newBuilder(URI.create(attachmentPath))
+                                .header("Authorization", "Bearer " + secondHttpToken).DELETE().build(),
+                        HttpResponse.BodyHandlers.discarding());
+                if (foreignDelete.statusCode() != 403) {
+                    throw new AssertionError("Foreign citizen deletion must return 403, got " + foreignDelete.statusCode());
+                }
+
+                HttpResponse<String> foreignUpload = http.send(
+                        HttpRequest.newBuilder(URI.create(signalementPath))
+                                .header("Authorization", "Bearer " + secondHttpToken)
+                                .header("Content-Type", "application/octet-stream")
+                                .header("X-File-Name", "intrusion.pdf")
+                                .header("X-File-Type", "DOCUMENT")
+                                .header("X-Attachment-Category", "AVANT_INTERVENTION")
+                                .POST(HttpRequest.BodyPublishers.ofByteArray(pdf)).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                if (foreignUpload.statusCode() != 403) {
+                    throw new AssertionError("Foreign citizen upload must return 403, got " + foreignUpload.statusCode());
+                }
 
                 HttpResponse<String> httpList = http.send(
                         HttpRequest.newBuilder(URI.create(signalementPath))
