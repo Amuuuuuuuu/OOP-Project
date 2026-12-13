@@ -312,6 +312,53 @@ public final class PieceJointeService {
     }
 
     /**
+     * Télécharge une pièce jointe après vérification de l'accès au signalement
+     * ou à l'intervention exacte à laquelle elle est rattachée.
+     */
+    public FichierTelecharge telecharger(long pieceJointeId) throws SQLException, IOException {
+        if (pieceJointeId <= 0) {
+            throw new IllegalArgumentException("Identifiant de pièce jointe invalide.");
+        }
+        Utilisateur acteur = utilisateurConnecte();
+        PieceJointe piece = new JdbcPieceJointeDAO().findById(pieceJointeId)
+                .orElseThrow(() -> new IllegalArgumentException("Pièce jointe introuvable."));
+        if (piece.getSignalement() == null || piece.getSignalement().getId() <= 0) {
+            throw new SQLException("La pièce jointe ne possède pas de signalement valide.");
+        }
+        Signalement signalement = new JdbcSignalementDAO().findById(piece.getSignalement().getId())
+                .orElseThrow(() -> new SQLException("Signalement parent introuvable."));
+
+        Intervention intervention = null;
+        List<Intervention> interventionsDuSignalement = List.of();
+        if (piece.getIntervention() != null) {
+            intervention = new JdbcInterventionDAO().findById(piece.getIntervention().getId())
+                    .orElseThrow(() -> new SQLException("Intervention liée introuvable."));
+            if (intervention.getAffectation() == null
+                    || intervention.getAffectation().getSignalement() == null
+                    || intervention.getAffectation().getSignalement().getId() != signalement.getId()) {
+                throw new SQLException("La pièce jointe référence une intervention d'un autre signalement.");
+            }
+        } else if (acteur instanceof Agent) {
+            interventionsDuSignalement = new JdbcInterventionDAO()
+                    .findBySignalementId(signalement.getId());
+        }
+
+        if (!AutorisationPieceJointe.peutTelecharger(
+                acteur, signalement, intervention, interventionsDuSignalement)) {
+            throw new SecurityException("Téléchargement de cette pièce jointe non autorisé.");
+        }
+        if (piece.getCheminFichier() == null || piece.getCheminFichier().isBlank()
+                || piece.getNomFichier() == null || piece.getNomFichier().isBlank()
+                || piece.getTypeFichier() == null) {
+            throw new SQLException("Les métadonnées de la pièce jointe sont incomplètes.");
+        }
+
+        return new FichierTelecharge(
+                piece.getNomFichier(), piece.getTypeFichier(),
+                stockage.ouvrirFichierFinal(piece.getCheminFichier()));
+    }
+
+    /**
      * Met à jour la description uniquement. Le contenu binaire et sa clé restent immuables.
      */
     public void modifierDescription(long pieceJointeId, String description) throws SQLException {
