@@ -555,16 +555,20 @@ public final class DiskStockagePrive implements StockagePrive {
             p.setProperty(prefix + "sha256", f.empreinteSha256());
         }
         Path target = cheminManifeste(m.idTentative());
-        Path staging = manifestsRoot.resolve(m.idTentative() + ".writing");
-        try (OutputStream out = Files.newOutputStream(staging, StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-            p.store(out, "CiviTrack private file manifest");
-        }
+        Path staging = Files.createTempFile(manifestsRoot, m.idTentative() + ".", ".writing");
         try {
-            Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (AtomicMoveNotSupportedException e) {
+            try (OutputStream out = Files.newOutputStream(
+                    staging, StandardOpenOption.TRUNCATE_EXISTING,
+                    StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
+                p.store(out, "CiviTrack private file manifest");
+            }
+            try {
+                Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                throw new IOException("Le système de fichiers ne supporte pas la sauvegarde atomique du manifeste.", e);
+            }
+        } finally {
             Files.deleteIfExists(staging);
-            throw new IOException("Le système de fichiers ne supporte pas la sauvegarde atomique du manifeste.", e);
         }
     }
 
