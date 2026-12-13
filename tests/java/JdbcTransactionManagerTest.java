@@ -71,15 +71,15 @@ public class JdbcTransactionManagerTest {
                     return null;
                 });
         JdbcTransactionManager secondManager = new JdbcTransactionManager(() -> secondConnection);
-        boolean callbackSkipped = false;
+        AtomicBoolean callbackSkipped = new AtomicBoolean(false);
         try {
             secondManager.executeInTransaction(
                     ignored -> { throw new SQLException("Operation failed before commit"); },
-                    (activeConnection, failure) -> callbackSkipped = true);
+                    (activeConnection, failure) -> callbackSkipped.set(true));
         } catch (SQLException expected) {
             // Expected rollback.
         }
-        assert !callbackSkipped;
+        assert !callbackSkipped.get();
         assert rollbackEvents.equals(List.of("rollback", "close")) : rollbackEvents;
 
         System.out.println("JdbcTransactionManagerTest: OK");
