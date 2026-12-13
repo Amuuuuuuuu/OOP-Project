@@ -151,13 +151,14 @@ public final class CreationSignalementService {
                 return persisterNouvelle(
                         demande, acteur, signalement, versionQuestionnaire,
                         fichiersValides, idTentative, heartbeat);
-            } catch (SQLException | IOException | RuntimeException e) {
-                if (heartbeat != null) {
-                    heartbeat.close();
-                    heartbeat = null;
-                }
-                if (manifestePrepare && !estEtatCommitIncertain(idTentative)) {
-                    nettoyerTentative(idTentative, e);
+            } catch (SQLException e) {
+                if (estViolationUnique(e)) {
+                    Optional<Signalement> concurrent = lireParOperation(demande.idOperation());
+                    if (concurrent.isPresent()) {
+                        verifierProprietaireRejeu(concurrent.get(), acteur, demande.codeSuivi());
+                        completerPromotionRejeu(concurrent.get());
+                        return resultat(concurrent.get(), true);
+                    }
                 }
                 throw e;
             }
@@ -291,7 +292,10 @@ public final class CreationSignalementService {
 
                 boolean rollbackConfirme = rollback(connection, commitFailure);
                 boolean nettoyageAutorise = rollbackConfirme;
-                if (!rollbackConfirme) invaliderConnexion(connection, commitFailure);
+                if (!rollbackConfirme) {
+                    invaliderConnexion(connection, commitFailure);
+                    verrouMysqlDetenu = false;
+                }
                 if (verrouMysqlDetenu && rollbackConfirme) {
                     if (!libererVerrouMysql(connection, idTentative)) {
                         invaliderConnexion(connection, commitFailure);
@@ -580,6 +584,15 @@ public final class CreationSignalementService {
         } catch (IOException e) {
             return true; // Manifeste illisible : aucune suppression compensatoire.
         }
+    }
+
+    private static boolean estViolationUnique(SQLException exception) {
+        for (SQLException courant = exception; courant != null; courant = courant.getNextException()) {
+            if ("23000".equals(courant.getSQLState()) && courant.getErrorCode() == 1062) return true;
+            if (courant instanceof SQLIntegrityConstraintViolationException
+                    && "23000".equals(courant.getSQLState())) return true;
+        }
+        return false;
     }
 
     private boolean acquerirVerrouMysql(Connection connection, UUID idTentative) throws SQLException {
