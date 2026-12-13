@@ -492,7 +492,8 @@ CREATE TABLE intervention (
     ),
     CONSTRAINT chk_intervention_annulation_date CHECK (
         date_annulation IS NULL
-        OR date_annulation >= COALESCE(date_debut, date_programmation)
+        OR date_debut IS NULL
+        OR date_annulation >= date_debut
     ),
     CONSTRAINT chk_intervention_annulation_motif CHECK (
         date_annulation IS NULL

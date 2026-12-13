@@ -134,11 +134,31 @@ public class Signalement implements Validable {
     public void setZone(ZoneGeographique zone) { this.zone = zone; }
     public Signalement getSignalementOriginal() { return signalementOriginal; }
 
+    /**
+     * Réservé à l'hydratation par la couche de persistance.
+     * Pour une opération métier, utiliser marquerCommeDoublon().
+     */
     public void setSignalementOriginal(Signalement original) {
         if (original == this) throw new IllegalArgumentException("Un signalement ne peut pas être son propre doublon.");
         if (original != null && original.getSignalementOriginal() != null)
             throw new IllegalArgumentException("Un doublon ne peut pas être l'original d'un autre doublon.");
         this.signalementOriginal = original;
+    }
+
+    /**
+     * Associe l'original et change le statut en une seule opération métier.
+     */
+    public void marquerCommeDoublon(Signalement original) {
+        if (original == null)
+            throw new IllegalArgumentException("Le signalement original est obligatoire.");
+        if (original == this)
+            throw new IllegalArgumentException("Un signalement ne peut pas être son propre doublon.");
+        if (original.getSignalementOriginal() != null)
+            throw new IllegalArgumentException("Un doublon ne peut pas être l'original d'un autre doublon.");
+        if (!transitionAutorisee(statut, StatutSignalement.DOUBLON))
+            throw new IllegalStateException("Ce signalement ne peut pas devenir un doublon depuis son statut actuel.");
+        this.signalementOriginal = original;
+        changerStatut(StatutSignalement.DOUBLON);
     }
 
     public ArrayList<ReponseQuestionnaire> getReponsesQuestionnaire() { return reponsesQuestionnaire; }
@@ -171,6 +191,8 @@ public class Signalement implements Validable {
      */
     public void changerStatut(StatutSignalement nouveauStatut) {
         if (nouveauStatut == null) throw new IllegalArgumentException("Le nouveau statut est obligatoire.");
+        if (nouveauStatut == StatutSignalement.DOUBLON && signalementOriginal == null)
+            throw new IllegalStateException("Un signalement doit référencer son original avant de devenir un doublon.");
         if (statut == nouveauStatut) return;
         if (!transitionAutorisee(statut, nouveauStatut))
             throw new IllegalStateException("Transition de statut interdite : " + statut + " -> " + nouveauStatut);

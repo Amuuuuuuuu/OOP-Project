@@ -66,7 +66,16 @@ INSERT INTO intervention
  (id_intervention,id_affectation,id_signalement,date_programmation,duree_estimee,nom_equipe,statut)
 VALUES
  (900301,900201,900101,'2026-12-22 09:00:00',45,'Second fixture team','PLANIFIEE');
+
+-- Cancellation before the planned start time is a valid lifecycle operation.
+INSERT INTO intervention
+ (id_intervention,id_affectation,id_signalement,date_programmation,date_annulation,
+  motif_annulation,duree_estimee,nom_equipe,statut)
+VALUES
+ (900302,900201,900101,'2026-12-24 09:00:00','2026-12-13 08:00:00',
+  'Annulation avant la date planifiée',30,'Second fixture team','ANNULEE');
 SQL
+pass "planned Intervention can be cancelled before its scheduled date"
 
 
 # A duplicate active assignment for the same Signalement must be rejected.
