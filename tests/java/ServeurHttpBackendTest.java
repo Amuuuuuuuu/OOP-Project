@@ -211,8 +211,8 @@ public final class ServeurHttpBackendTest {
                                 .header("Authorization", "Bearer invalid-token")
                                 .header("Content-Type", "application/json")
                                 .POST(HttpRequest.BodyPublishers.ofString(
-                                        "{\\"idOperation\\":\\"" + UUID.randomUUID()
-                                                + "\\",\\"creeAnonymement\\":true}"))
+                                        "{\"idOperation\":\"" + UUID.randomUUID()
+                                                + "\",\"creeAnonymement\":true}"))
                                 .build(), HttpResponse.BodyHandlers.ofString());
                 assert invalidToken.statusCode() == 401;
 
