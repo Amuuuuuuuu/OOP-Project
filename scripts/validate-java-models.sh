@@ -3,8 +3,11 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="$ROOT_DIR/build/java-models"
-SOURCE_DIR="$ROOT_DIR/src/model"
-TEST_FILE="$ROOT_DIR/tests/java/ModelValidationTest.java"
+MODEL_SOURCE_DIR="$ROOT_DIR/src/model"
+DAO_INTERFACE_DIR="$ROOT_DIR/src/dao/interfaces"
+SERVICE_SOURCE_DIR="$ROOT_DIR/src/service"
+MODEL_TEST_FILE="$ROOT_DIR/tests/java/ModelValidationTest.java"
+SERVICE_TEST_FILE="$ROOT_DIR/tests/java/NotificationServicePolymorphismTest.java"
 
 command -v javac >/dev/null 2>&1 || { echo "ERROR: javac is required."; exit 1; }
 command -v java >/dev/null 2>&1 || { echo "ERROR: java is required."; exit 1; }
@@ -12,11 +15,12 @@ command -v java >/dev/null 2>&1 || { echo "ERROR: java is required."; exit 1; }
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 
-mapfile -t SOURCES < <(find "$SOURCE_DIR" -type f -name '*.java' | sort)
+mapfile -t SOURCES < <(find "$MODEL_SOURCE_DIR" "$DAO_INTERFACE_DIR" "$SERVICE_SOURCE_DIR" -type f -name '*.java' | sort)
 if [[ ${#SOURCES[@]} -eq 0 ]]; then
   echo "ERROR: no Java model sources found."
   exit 1
 fi
 
-javac -encoding UTF-8 -d "$BUILD_DIR" "${SOURCES[@]}" "$TEST_FILE"
+javac -encoding UTF-8 -d "$BUILD_DIR" "${SOURCES[@]}" "$MODEL_TEST_FILE" "$SERVICE_TEST_FILE"
 java -ea -cp "$BUILD_DIR" ModelValidationTest
+java -ea -cp "$BUILD_DIR" NotificationServicePolymorphismTest
