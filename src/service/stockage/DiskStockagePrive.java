@@ -640,32 +640,43 @@ public final class DiskStockagePrive implements StockagePrive {
         if (Files.isSymbolicLink(path)) throw new IOException("Suppression d'un lien symbolique refusée.");
         Files.deleteIfExists(path);
     }
-    private void supprimerArborescencePrivee(Path dossier, Path parentAutorise) throws IOException {
-        Path normalise = dossier.toAbsolutePath().normalize();
-        Path parent = parentAutorise.toAbsolutePath().normalize();
-        if (!normalise.startsWith(parent) || normalise.equals(parent)) {
-            throw new IOException("Suppression hors du répertoire de tentative interdite.");
+    /** Supprime exclusivement les clés listées dans le manifeste, puis les dossiers s'ils sont vides. */
+    private void supprimerFichiersManifestes(ManifesteFichier manifeste) throws IOException {
+        for (EntreeManifesteFichier entree : manifeste.fichiers()) {
+            supprimerSiPresent(resoudreCle(entree.cleTemporaire()));
+            supprimerSiPresent(resoudreCle(entree.cleFinale()));
         }
-        if (!Files.exists(normalise, LinkOption.NOFOLLOW_LINKS)) return;
-        if (Files.isSymbolicLink(normalise)) {
-            throw new IOException("Suppression d'un lien symbolique refusée.");
+        supprimerDossierVide(dossierTentative(temporaryRoot, manifeste.idTentative()));
+        supprimerDossierVide(dossierTentative(finalRoot, manifeste.idTentative()));
+        Files.deleteIfExists(cheminManifeste(manifeste.idTentative()));
+    }
+
+    /** Refuse de finaliser si un fichier non déclaré subsiste dans le dossier. */
+    private void verifierContenuDeclare(Path dossier, java.util.Set<Path> cheminsAttendus) throws IOException {
+        if (!Files.exists(dossier, LinkOption.NOFOLLOW_LINKS)) return;
+        if (Files.isSymbolicLink(dossier) || !Files.isDirectory(dossier, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Dossier de tentative non sûr.");
         }
-        if (Files.isDirectory(normalise, LinkOption.NOFOLLOW_LINKS)) {
-            try (var enfants = Files.list(normalise)) {
-                for (Path enfant : enfants.toList()) {
-                    supprimerArborescencePrivee(enfant, normalise);
+        try (var enfants = Files.list(dossier)) {
+            for (Path enfant : enfants.toList()) {
+                if (!cheminsAttendus.contains(enfant.toAbsolutePath().normalize())) {
+                    throw new IOException("Fichier non déclaré dans le manifeste ; conservation de la tentative.");
                 }
             }
         }
-        Files.deleteIfExists(normalise);
     }
 
     private void supprimerDossierVide(Path path) throws IOException {
-        if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(path)) {
-            try (var entries = Files.list(path)) {
-                if (entries.findAny().isEmpty()) Files.deleteIfExists(path);
+        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return;
+        if (Files.isSymbolicLink(path) || !Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Dossier de tentative non sûr.");
+        }
+        try (var entries = Files.list(path)) {
+            if (entries.findAny().isPresent()) {
+                throw new IOException("Le dossier contient des fichiers non déclarés ; manifeste conservé.");
             }
         }
+        Files.deleteIfExists(path);
     }
     private static String encoder(String s) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(s.getBytes(StandardCharsets.UTF_8));
