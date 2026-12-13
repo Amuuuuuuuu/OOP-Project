@@ -254,6 +254,18 @@ public final class ServeurHttpBackendTest {
                             .POST(HttpRequest.BodyPublishers.ofString(payload)).build(),
                     HttpResponse.BodyHandlers.ofString());
             assert invalidSession.statusCode() == 401 : invalidSession.statusCode();
+
+            String citizenToken = backend.serviceAuthentification()
+                    .connecter("http@example.test", "correct-password".toCharArray())
+                    .orElseThrow().getJeton();
+            HttpResponse<String> authenticated = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/signalements/creation"))
+                            .header("Content-Type", "application/json")
+                            .header("Authorization", "Bearer " + citizenToken)
+                            .POST(HttpRequest.BodyPublishers.ofString(payload)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assert authenticated.statusCode() == 503 : authenticated.statusCode() + " " + authenticated.body();
+            assert authenticated.body().contains("temporairement indisponible");
         } finally {
             try (var paths = Files.walk(creationStorageRoot)) {
                 for (var path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) {
