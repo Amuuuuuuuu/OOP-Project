@@ -197,6 +197,23 @@ public class DiskStockagePriveTest {
             assert ambiguityPreserved;
             assert Files.exists(root.resolve("manifests").resolve(ambiguousAttempt + ".properties"));
 
+            UUID externallyReferencedAttempt = UUID.randomUUID();
+            restartedStorage.preparer(UUID.randomUUID(), externallyReferencedAttempt, "recovery-test",
+                    List.of(new FichierEntrant("shared.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream(content))));
+            ManifesteFichier externallyReferenced = restartedStorage.promouvoir(externallyReferencedAttempt);
+            String externallyReferencedKey = externallyReferenced.fichiers().get(0).cleFinale();
+            boolean foreignReferencePreserved = false;
+            try {
+                restartedStorage.reconcilierApresLecturePrimaire(
+                        externallyReferencedAttempt, List.of(), List.of(externallyReferencedKey));
+            } catch (java.io.IOException expected) {
+                foreignReferencePreserved = true;
+            }
+            assert foreignReferencePreserved;
+            assert Files.exists(root.resolve(externallyReferencedKey));
+            assert Files.exists(root.resolve("manifests").resolve(externallyReferencedAttempt + ".properties"));
+
             UUID abandonedAttempt = UUID.randomUUID();
             restartedStorage.preparer(UUID.randomUUID(), abandonedAttempt, "test-session",
                     List.of(new FichierEntrant("preuve-abandon.txt", TypeFichier.DOCUMENT,
