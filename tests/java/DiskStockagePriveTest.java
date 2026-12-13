@@ -17,11 +17,35 @@ public class DiskStockagePriveTest {
     public static void main(String[] args) throws Exception {
         Path root = Files.createTempDirectory("civitrack-storage-test-");
         try {
+            Path externalRoot = Files.createTempDirectory("civitrack-storage-external-");
+            Path rootLink = root.resolve("root-link");
+            Files.createSymbolicLink(rootLink, externalRoot);
+            boolean symlinkRootRejected = false;
+            try {
+                new DiskStockagePrive(rootLink, Duration.ofMinutes(2), 1024 * 1024, 5);
+            } catch (java.io.IOException expected) {
+                symlinkRootRejected = true;
+            }
+            assert symlinkRootRejected;
+
             DiskStockagePrive storage = new DiskStockagePrive(
                     root, Duration.ofMinutes(2), 1024 * 1024, 5);
 
             UUID operation = UUID.randomUUID();
             UUID attempt = UUID.randomUUID();
+
+            UUID stagingSymlinkAttempt = UUID.randomUUID();
+            Path externalManifestTarget = root.resolve("external-manifest-target.txt");
+            Files.writeString(externalManifestTarget, "must not be overwritten");
+            Path legacyStagingLink = root.resolve("manifests")
+                    .resolve(stagingSymlinkAttempt + ".writing");
+            Files.createSymbolicLink(legacyStagingLink, externalManifestTarget);
+            storage.preparer(UUID.randomUUID(), stagingSymlinkAttempt, "symlink-test",
+                    List.of(new FichierEntrant("safe.txt", TypeFichier.DOCUMENT,
+                            new ByteArrayInputStream("safe".getBytes(StandardCharsets.UTF_8)))));
+            assert Files.readString(externalManifestTarget).equals("must not be overwritten");
+            storage.abandonner(stagingSymlinkAttempt);
+            Files.delete(legacyStagingLink);
             byte[] content = "CiviTrack private attachment".getBytes(StandardCharsets.UTF_8);
 
             ManifesteFichier prepared = storage.preparer(
