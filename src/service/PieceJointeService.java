@@ -12,6 +12,9 @@ import model.intervention.Intervention;
 import model.signalement.PieceJointe;
 import model.signalement.Signalement;
 import model.utilisateur.Utilisateur;
+import model.utilisateur.Administrateur;
+import model.utilisateur.Citoyen;
+import model.utilisateur.Agent;
 import service.stockage.EntreeManifesteFichier;
 import service.stockage.FichierEntrant;
 import service.stockage.ManifesteFichier;
@@ -163,17 +166,47 @@ public final class PieceJointeService {
         }
     }
 
-    /** Consulte les métadonnées d'un signalement sans exposer les chemins absolus du disque. */
+    /**
+     * Consulte les métadonnées d'un signalement après contrôle de propriété
+     * citoyen ou de responsabilité d'intervention pour un agent.
+     */
     public List<PieceJointe> consulterParSignalement(long signalementId) throws SQLException {
         if (signalementId <= 0) throw new IllegalArgumentException("Identifiant de signalement invalide.");
-        utilisateurConnecte();
+        Utilisateur acteur = utilisateurConnecte();
+
+        Signalement signalement = new JdbcSignalementDAO().findById(signalementId)
+                .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable."));
+        List<Intervention> interventions = acteur instanceof Agent
+                ? new JdbcInterventionDAO().findBySignalementId(signalementId)
+                : List.of();
+
+        if (!AutorisationPieceJointe.peutConsulterSignalement(acteur, signalement, interventions)) {
+            throw new SecurityException("Accès aux pièces jointes de ce signalement non autorisé.");
+        }
         return new JdbcPieceJointeDAO().findBySignalementId(signalementId);
     }
 
-    /** Consulte les métadonnées des fichiers d'une intervention. */
+    /**
+     * Consulte les métadonnées d'une intervention. Un agent doit en être
+     * le responsable; un citoyen doit être lié au signalement parent.
+     */
     public List<PieceJointe> consulterParIntervention(long interventionId) throws SQLException {
         if (interventionId <= 0) throw new IllegalArgumentException("Identifiant d'intervention invalide.");
-        utilisateurConnecte();
+        Utilisateur acteur = utilisateurConnecte();
+
+        Intervention intervention = new JdbcInterventionDAO().findById(interventionId)
+                .orElseThrow(() -> new IllegalArgumentException("Intervention introuvable."));
+        if (intervention.getAffectation() == null
+                || intervention.getAffectation().getSignalement() == null) {
+            throw new SQLException("L'intervention ne possède pas de signalement parent hydraté.");
+        }
+        long signalementId = intervention.getAffectation().getSignalement().getId();
+        Signalement signalement = new JdbcSignalementDAO().findById(signalementId)
+                .orElseThrow(() -> new SQLException("Signalement parent introuvable."));
+
+        if (!AutorisationPieceJointe.peutConsulterIntervention(acteur, signalement, intervention)) {
+            throw new SecurityException("Accès aux pièces jointes de cette intervention non autorisé.");
+        }
         return new JdbcPieceJointeDAO().findByInterventionId(interventionId);
     }
 
