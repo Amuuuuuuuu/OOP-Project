@@ -67,10 +67,10 @@ public final class PieceJointeService {
         if (signalementId <= 0) throw new IllegalArgumentException("Identifiant de signalement invalide.");
         Objects.requireNonNull(categorie, "La catégorie de pièce jointe est obligatoire.");
         Objects.requireNonNull(fichier, "Le fichier entrant est obligatoire.");
-        final FichierEntrant fichierValide = ValidateurFichierPieceJointe.valider(fichier);
         String descriptionNormalisee = normaliserDescription(description);
 
         Utilisateur auteur = utilisateurConnecte();
+        final FichierEntrant fichierValide = ValidateurFichierPieceJointe.valider(fichier);
         boolean apresIntervention = categorie == CategoriePieceJointe.APRES_INTERVENTION;
         if (apresIntervention != (interventionId != null)) {
             throw new IllegalArgumentException(
