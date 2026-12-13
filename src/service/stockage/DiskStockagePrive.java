@@ -89,10 +89,12 @@ public final class DiskStockagePrive implements StockagePrive {
                                      String proprietaire, List<FichierEntrant> fichiers) throws IOException {
         if (idOperation == null || idTentative == null || proprietaire == null || proprietaire.isBlank()
                 || fichiers == null || fichiers.isEmpty() || fichiers.size() > nombreMaximalFichiers
-                || fichiers.stream().anyMatch(java.util.Objects::isNull)) {
+                || fichiers.stream().anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException("Paramètres de préparation invalides.");
         }
+
         ReentrantLock lock = verrou(idTentative);
+        ManifesteFichier initial;
         lock.lock();
         try {
             Path manifestPath = cheminManifeste(idTentative);
@@ -100,46 +102,69 @@ public final class DiskStockagePrive implements StockagePrive {
                 throw new IOException("Une tentative portant cet identifiant existe déjà.");
             }
             Instant now = clock.instant();
-            ManifesteFichier manifeste = new ManifesteFichier(idOperation, idTentative, proprietaire,
+            initial = new ManifesteFichier(idOperation, idTentative, proprietaire,
                     EtatManifesteFichier.PREPARATION_EN_COURS, now, now, now.plus(dureeLease), List.of());
-            enregistrer(manifeste); // Le manifeste existe avant la première copie.
+            enregistrer(initial); // Le manifeste existe avant les dossiers et la première copie.
+        } finally {
+            lock.unlock();
+        }
 
+        try (SurveillanceLeaseStockage heartbeat =
+                     SurveillanceLeaseStockage.demarrer(this, idTentative, intervalleHeartbeat())) {
             Path tentativeTmp = dossierTentative(temporaryRoot, idTentative);
             Path tentativeFinal = dossierTentative(finalRoot, idTentative);
             Files.createDirectory(tentativeTmp);
             Files.createDirectory(tentativeFinal);
-            List<EntreeManifesteFichier> entrees = new ArrayList<>();
+
             int index = 0;
             for (FichierEntrant entrant : fichiers) {
+                heartbeat.verifierSante();
                 index++;
                 String identifiantFichier = index + "-" + UUID.randomUUID() + ".bin";
                 Path destination = tentativeTmp.resolve(identifiantFichier);
                 Copie copie;
                 try (InputStream input = entrant.contenu()) {
                     copie = copierEtCalculer(input, destination);
-                } catch (IOException | RuntimeException e) {
-                    throw e;
                 }
-                entrees.add(new EntreeManifesteFichier(
+
+                EntreeManifesteFichier entree = new EntreeManifesteFichier(
                         entrant.nomOriginal(), entrant.type(),
                         "tmp/" + idTentative + "/" + identifiantFichier,
                         "final/" + idTentative + "/" + identifiantFichier,
-                        copie.taille(), copie.sha256()));
-                manifeste = new ManifesteFichier(idOperation, idTentative, proprietaire,
-                        EtatManifesteFichier.PREPARATION_EN_COURS, now, clock.instant(),
-                        clock.instant().plus(dureeLease), entrees);
-                enregistrer(manifeste);
+                        copie.taille(), copie.sha256());
+
+                lock.lock();
+                try {
+                    ManifesteFichier courant = lire(idTentative);
+                    List<EntreeManifesteFichier> entrees = new ArrayList<>(courant.fichiers());
+                    entrees.add(entree);
+                    Instant now = clock.instant();
+                    enregistrer(new ManifesteFichier(
+                            courant.idOperation(), courant.idTentative(), courant.proprietaire(),
+                            EtatManifesteFichier.PREPARATION_EN_COURS,
+                            courant.creeLe(), now, now.plus(dureeLease), entrees));
+                } finally {
+                    lock.unlock();
+                }
             }
-            manifeste = new ManifesteFichier(idOperation, idTentative, proprietaire,
-                    EtatManifesteFichier.PREPARE, now, clock.instant(),
-                    clock.instant().plus(dureeLease), entrees);
-            enregistrer(manifeste);
-            return manifeste;
+
+            heartbeat.verifierSante();
+            lock.lock();
+            try {
+                ManifesteFichier courant = lire(idTentative);
+                Instant now = clock.instant();
+                ManifesteFichier prepare = new ManifesteFichier(
+                        courant.idOperation(), courant.idTentative(), courant.proprietaire(),
+                        EtatManifesteFichier.PREPARE, courant.creeLe(),
+                        now, now.plus(dureeLease), courant.fichiers());
+                enregistrer(prepare);
+                return prepare;
+            } finally {
+                lock.unlock();
+            }
         } catch (IOException | RuntimeException e) {
-            // Le manifeste est conservé pour permettre une réconciliation explicite.
+            // Le manifeste reste présent pour que la réconciliation traite tout arrêt partiel.
             throw e;
-        } finally {
-            lock.unlock();
         }
     }
 
