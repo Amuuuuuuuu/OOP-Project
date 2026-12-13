@@ -1,35 +1,55 @@
 import model.utilisateur.Citoyen;
 import model.utilisateur.Agent;
 import model.utilisateur.Administrateur;
+import service.ContexteAuthentification;
 import service.SignalementService;
 
-/** Vérifie que les décisions sur un signalement sont réservées à l'Administrateur. */
+import java.util.Optional;
+
+/** Vérifie que les décisions utilisent l'identité de la session côté serveur. */
 public final class SignalementServiceAuthorizationTest {
     private static int assertions;
 
     public static void main(String[] args) throws Exception {
-        SignalementService service = new SignalementService();
-
         Citoyen citizen = new Citoyen();
         citizen.setId(10);
-        expect(SecurityException.class, () -> service.valider(1, citizen, "Décision"),
+        SignalementService citizenService = serviceFor(citizen);
+        expect(SecurityException.class, () -> citizenService.valider(1, "Décision"),
                 "a citizen cannot validate a signalement");
 
         Agent agent = new Agent();
         agent.setId(11);
-        expect(SecurityException.class, () -> service.rejeter(1, agent, "Décision"),
+        SignalementService agentService = serviceFor(agent);
+        expect(SecurityException.class, () -> agentService.rejeter(1, "Décision"),
                 "an agent cannot reject a signalement");
 
         Administrateur disabledAdmin = new Administrateur();
         disabledAdmin.setId(12);
         disabledAdmin.desactiverCompte();
-        expect(SecurityException.class, () -> service.valider(1, disabledAdmin, null),
+        SignalementService disabledAdminService = serviceFor(disabledAdmin);
+        expect(SecurityException.class, () -> disabledAdminService.valider(1, null),
                 "a disabled administrator cannot decide");
 
-        expect(IllegalArgumentException.class, () -> service.valider(0, new Citoyen(), null),
-                "invalid signalement identifier is rejected");
+        SignalementService anonymousService = new SignalementService(
+                Optional::<model.utilisateur.Utilisateur>empty);
+        expect(SecurityException.class, () -> anonymousService.valider(1, null),
+                "an unauthenticated session cannot decide");
 
-        System.out.println("Signalement service authorization tests passed: " + assertions + " assertions.");
+        expect(IllegalArgumentException.class,
+                () -> anonymousService.valider(0, null),
+                "invalid signalement identifier is rejected before session lookup");
+
+        expect(NullPointerException.class,
+                () -> new SignalementService(null),
+                "authentication context is mandatory");
+
+        System.out.println("Signalement service authentication tests passed: "
+                + assertions + " assertions.");
+    }
+
+    private static SignalementService serviceFor(model.utilisateur.Utilisateur utilisateur) {
+        ContexteAuthentification contexte = () -> Optional.of(utilisateur);
+        return new SignalementService(contexte);
     }
 
     private static void expect(Class<? extends Throwable> expected,
