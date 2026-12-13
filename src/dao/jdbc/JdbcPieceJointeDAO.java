@@ -112,9 +112,12 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
         }
         return withConnection(connection -> {
             String placeholders = String.join(",", java.util.Collections.nCopies(chemins.size(), "?"));
-            String sql = "SELECT DISTINCT chemin_fichier FROM piece_jointe WHERE chemin_fichier IN ("
-                    + placeholders + ")";
-            if (signalementIdExclu != null) sql += " AND id_signalement <> ?";
+            String sql = "SELECT chemin_fichier FROM piece_jointe WHERE chemin_fichier IN ("
+                    + placeholders + ") GROUP BY chemin_fichier HAVING COUNT(*) > "
+                    + (signalementIdExclu == null ? "0" : "1");
+            if (signalementIdExclu != null) {
+                sql += " OR SUM(CASE WHEN id_signalement <> ? THEN 1 ELSE 0 END) > 0";
+            }
             List<String> references = new ArrayList<>();
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 int index = 1;
