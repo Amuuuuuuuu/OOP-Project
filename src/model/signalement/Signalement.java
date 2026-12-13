@@ -161,22 +161,22 @@ public class Signalement implements Validable {
         changerStatut(StatutSignalement.DOUBLON);
     }
 
-    public ArrayList<ReponseQuestionnaire> getReponsesQuestionnaire() { return reponsesQuestionnaire; }
-    public void setReponsesQuestionnaire(ArrayList<ReponseQuestionnaire> value) { this.reponsesQuestionnaire = value; }
-    public ArrayList<HistoriqueStatut> getHistoriques() { return historiques; }
-    public void setHistoriques(ArrayList<HistoriqueStatut> value) { this.historiques = value; }
-    public ArrayList<Commentaire> getCommentaires() { return commentaires; }
-    public void setCommentaires(ArrayList<Commentaire> value) { this.commentaires = value; }
-    public ArrayList<Confirmation> getConfirmations() { return confirmations; }
-    public void setConfirmations(ArrayList<Confirmation> value) { this.confirmations = value; }
-    public ArrayList<Contestation> getContestations() { return contestations; }
-    public void setContestations(ArrayList<Contestation> value) { this.contestations = value; }
-    public ArrayList<PieceJointe> getPiecesJointes() { return piecesJointes; }
-    public void setPiecesJointes(ArrayList<PieceJointe> value) { this.piecesJointes = value; }
-    public ArrayList<Affectation> getAffectations() { return affectations; }
-    public void setAffectations(ArrayList<Affectation> value) { this.affectations = value; }
-    public ArrayList<Notification> getNotifications() { return notifications; }
-    public void setNotifications(ArrayList<Notification> value) { this.notifications = value; }
+    public ArrayList<ReponseQuestionnaire> getReponsesQuestionnaire() { return new ArrayList<>(reponsesQuestionnaire); }
+    public void setReponsesQuestionnaire(ArrayList<ReponseQuestionnaire> value) { this.reponsesQuestionnaire = value == null ? new ArrayList<>() : new ArrayList<>(value); }
+    public ArrayList<HistoriqueStatut> getHistoriques() { return new ArrayList<>(historiques); }
+    public void setHistoriques(ArrayList<HistoriqueStatut> value) { this.historiques = value == null ? new ArrayList<>() : new ArrayList<>(value); }
+    public ArrayList<Commentaire> getCommentaires() { return new ArrayList<>(commentaires); }
+    public void setCommentaires(ArrayList<Commentaire> value) { this.commentaires = value == null ? new ArrayList<>() : new ArrayList<>(value); }
+    public ArrayList<Confirmation> getConfirmations() { return new ArrayList<>(confirmations); }
+    public void setConfirmations(ArrayList<Confirmation> value) { this.confirmations = value == null ? new ArrayList<>() : new ArrayList<>(value); }
+    public ArrayList<Contestation> getContestations() { return new ArrayList<>(contestations); }
+    public void setContestations(ArrayList<Contestation> value) { this.contestations = value == null ? new ArrayList<>() : new ArrayList<>(value); }
+    public ArrayList<PieceJointe> getPiecesJointes() { return new ArrayList<>(piecesJointes); }
+    public void setPiecesJointes(ArrayList<PieceJointe> value) { this.piecesJointes = value == null ? new ArrayList<>() : new ArrayList<>(value); }
+    public ArrayList<Affectation> getAffectations() { return new ArrayList<>(affectations); }
+    public void setAffectations(ArrayList<Affectation> value) { this.affectations = value == null ? new ArrayList<>() : new ArrayList<>(value); }
+    public ArrayList<Notification> getNotifications() { return new ArrayList<>(notifications); }
+    public void setNotifications(ArrayList<Notification> value) { this.notifications = value == null ? new ArrayList<>() : new ArrayList<>(value); }
 
     public void modifierDescription(String description) {
         if (description == null || description.trim().isEmpty())
