@@ -103,8 +103,12 @@ public final class PieceJointeService {
                     }
                 }
 
-                stockage.verifierLease(tentativeId);
-                stockage.promouvoir(tentativeId);
+                try {
+                    stockage.verifierLease(tentativeId);
+                    stockage.promouvoir(tentativeId);
+                } catch (IOException storageFailure) {
+                    throw new SQLException("Impossible de promouvoir les fichiers privés.", storageFailure);
+                }
                 EntreeManifesteFichier entree = manifeste.fichiers().get(0);
 
                 PieceJointe piece = new PieceJointe();
@@ -135,6 +139,8 @@ public final class PieceJointeService {
             } catch (IOException finalisationFailure) {
                 // Le COMMIT est connu comme réussi : la réconciliation conserve les fichiers finaux.
                 try {
+                    stockage.marquerCommitIncertain(tentativeId);
+                    commitIncertain.set(true);
                     stockage.reconcilierCommitIncertain(tentativeId, true);
                 } catch (IOException reconciliationFailure) {
                     finalisationFailure.addSuppressed(reconciliationFailure);
