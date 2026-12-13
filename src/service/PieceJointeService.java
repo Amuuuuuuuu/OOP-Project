@@ -107,6 +107,8 @@ public final class PieceJointeService {
         Optional<service.stockage.VerrouTentative> verrouOptionnel =
                 stockage.essayerVerrouillerTentative(tentativeId);
         if (verrouOptionnel.isEmpty()) {
+            try { fichierValide.contenu().close(); }
+            catch (IOException ignored) { }
             throw new IOException("Impossible de réserver la tentative de stockage.");
         }
 
@@ -117,6 +119,8 @@ public final class PieceJointeService {
                         operationId, tentativeId, "utilisateur:" + auteur.getId(), List.of(fichierValide));
             } catch (IOException | RuntimeException preparationFailure) {
                 // La préparation peut avoir persisté le manifeste avant une erreur de copie.
+                try { fichierValide.contenu().close(); }
+                catch (IOException closeFailure) { preparationFailure.addSuppressed(closeFailure); }
                 try { stockage.abandonner(tentativeId); }
                 catch (IOException cleanupFailure) { preparationFailure.addSuppressed(cleanupFailure); }
                 throw preparationFailure;
@@ -323,6 +327,38 @@ public final class PieceJointeService {
         if (chemin.isEmpty()) return false;
         stockage.supprimerFichierFinal(chemin.get());
         return true;
+    }
+
+    private static boolean acquerirVerrouMysql(Connection connection, UUID tentativeId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT GET_LOCK(?, 0)")) {
+            statement.setString(1, "civitrack:tent:" + tentativeId);
+            try (ResultSet rs = statement.executeQuery()) {
+                return rs.next() && rs.getInt(1) == 1 && !rs.wasNull();
+            }
+        } catch (SQLException e) {
+            try { connection.abort(Runnable::run); }
+            catch (SQLException abortFailure) { e.addSuppressed(abortFailure); }
+            throw e;
+        }
+    }
+
+    private static boolean libererVerrouMysql(Connection connection, UUID tentativeId) {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT RELEASE_LOCK(?)")) {
+            statement.setString(1, "civitrack:tent:" + tentativeId);
+            try (ResultSet rs = statement.executeQuery()) {
+                return rs.next() && rs.getInt(1) == 1 && !rs.wasNull();
+            }
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
+    private static void invaliderConnexion(Connection connection, Throwable cause) {
+        try {
+            connection.abort(Runnable::run);
+        } catch (SQLException abortFailure) {
+            if (cause != null) cause.addSuppressed(abortFailure);
+        }
     }
 
     private static void verifierAuteur(PieceJointe piece, Utilisateur acteur) {
