@@ -166,12 +166,14 @@ public final class PieceJointeService {
     /** Consulte les métadonnées d'un signalement sans exposer les chemins absolus du disque. */
     public List<PieceJointe> consulterParSignalement(long signalementId) throws SQLException {
         if (signalementId <= 0) throw new IllegalArgumentException("Identifiant de signalement invalide.");
+        utilisateurConnecte();
         return new JdbcPieceJointeDAO().findBySignalementId(signalementId);
     }
 
     /** Consulte les métadonnées des fichiers d'une intervention. */
     public List<PieceJointe> consulterParIntervention(long interventionId) throws SQLException {
         if (interventionId <= 0) throw new IllegalArgumentException("Identifiant d'intervention invalide.");
+        utilisateurConnecte();
         return new JdbcPieceJointeDAO().findByInterventionId(interventionId);
     }
 
