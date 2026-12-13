@@ -49,13 +49,16 @@ public class JdbcTransactionManagerTest {
                     (activeConnection, failure) -> {
                         if (closed.get()) throw new AssertionError("Connection closed before failure handler.");
                         events.add("mark-uncertain");
+                    },
+                    (activeConnection, commitConfirmed, rollbackConfirmed) -> {
+                        events.add("completion:" + commitConfirmed + ":" + rollbackConfirmed);
                     });
         } catch (SQLException expected) {
             commitFailed = true;
         }
 
         assert commitFailed;
-        assert events.equals(List.of("commit", "mark-uncertain", "rollback", "close")) : events;
+        assert events.equals(List.of("commit", "mark-uncertain", "rollback", "completion:false:true", "close")) : events;
         assert closed.get();
 
         List<String> rollbackEvents = new ArrayList<>();
@@ -75,12 +78,35 @@ public class JdbcTransactionManagerTest {
         try {
             secondManager.executeInTransaction(
                     ignored -> { throw new SQLException("Operation failed before commit"); },
-                    (activeConnection, failure) -> callbackSkipped.set(true));
+                    (activeConnection, failure) -> callbackSkipped.set(true),
+                    (activeConnection, commitConfirmed, rollbackConfirmed) ->
+                            rollbackEvents.add("completion:" + commitConfirmed + ":" + rollbackConfirmed));
         } catch (SQLException expected) {
             // Expected rollback.
         }
         assert !callbackSkipped.get();
-        assert rollbackEvents.equals(List.of("rollback", "close")) : rollbackEvents;
+        assert rollbackEvents.equals(List.of("rollback", "completion:false:true", "close")) : rollbackEvents;
+
+        List<String> successEvents = new ArrayList<>();
+        Connection successConnection = (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[]{Connection.class},
+                (proxy, method, arguments) -> {
+                    if (method.getName().equals("setAutoCommit")) return null;
+                    if (method.getName().equals("commit")) { successEvents.add("commit"); return null; }
+                    if (method.getName().equals("rollback")) { successEvents.add("rollback"); return null; }
+                    if (method.getName().equals("close")) { successEvents.add("close"); return null; }
+                    if (method.getReturnType().equals(boolean.class)) return false;
+                    return null;
+                });
+        JdbcTransactionManager successManager = new JdbcTransactionManager(() -> successConnection);
+        String success = successManager.executeInTransaction(
+                ignored -> "committed",
+                (activeConnection, failure) -> { throw new AssertionError("Failure handler must not run."); },
+                (activeConnection, commitConfirmed, rollbackConfirmed) ->
+                        successEvents.add("completion:" + commitConfirmed + ":" + rollbackConfirmed));
+        assert success.equals("committed");
+        assert successEvents.equals(List.of("commit", "completion:true:false", "close")) : successEvents;
 
         System.out.println("JdbcTransactionManagerTest: OK");
     }

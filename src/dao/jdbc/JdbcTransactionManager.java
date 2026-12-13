@@ -27,52 +27,78 @@ public final class JdbcTransactionManager {
     }
 
     public <T> T executeInTransaction(SqlTransaction<T> operation) throws SQLException {
-        return executeInTransaction(operation, (connection, failure) -> { });
+        return executeInTransaction(operation, (connection, failure) -> { }, (connection, committed, rolledBack) -> { });
     }
 
     /**
-     * Le handler est appelé si COMMIT lève une SQLException, avant la tentative
-     * de ROLLBACK et avant la fermeture de la Connection. Il permet de préserver
-     * un manifeste externe en état incertain. Il ne doit jamais supposer que
-     * ROLLBACK prouve que COMMIT n'a pas été appliqué.
+     * Le handler d'échec COMMIT s'exécute avant ROLLBACK. Le handler de
+     * completion s'exécute après COMMIT/ROLLBACK et avant close(), sur la même
+     * connexion, afin de libérer les verrous consultatifs de session.
      */
     public <T> T executeInTransaction(
             SqlTransaction<T> operation,
             SqlCommitFailureHandler commitFailureHandler) throws SQLException {
+        return executeInTransaction(
+                operation, commitFailureHandler, (connection, committed, rolledBack) -> { });
+    }
+
+    public <T> T executeInTransaction(
+            SqlTransaction<T> operation,
+            SqlCommitFailureHandler commitFailureHandler,
+            SqlTransactionCompletionHandler completionHandler) throws SQLException {
         Objects.requireNonNull(operation, "L'opération transactionnelle est obligatoire.");
         Objects.requireNonNull(commitFailureHandler, "Le handler d'échec COMMIT est obligatoire.");
+        Objects.requireNonNull(completionHandler, "Le handler de completion est obligatoire.");
 
         try (Connection connection = connectionProvider.getConnection()) {
             connection.setAutoCommit(false);
-
-            final T result;
+            boolean completionCalled = false;
             try {
-                result = operation.execute(connection);
-            } catch (SQLException | RuntimeException | Error exception) {
-                rollback(connection, exception);
-                throw exception;
-            }
-
-            try {
-                connection.commit();
-                return result;
-            } catch (SQLException commitException) {
+                final T result;
                 try {
-                    commitFailureHandler.onCommitFailure(connection, commitException);
-                } catch (SQLException | RuntimeException | Error handlerException) {
-                    commitException.addSuppressed(handlerException);
+                    result = operation.execute(connection);
+                } catch (SQLException | RuntimeException | Error exception) {
+                    boolean rollbackConfirmed = rollback(connection, exception);
+                    completionCalled = true;
+                    completionHandler.afterCompletion(connection, false, rollbackConfirmed);
+                    throw exception;
                 }
-                rollback(connection, commitException);
-                throw commitException;
+
+                try {
+                    connection.commit();
+                } catch (SQLException commitException) {
+                    try {
+                        commitFailureHandler.onCommitFailure(connection, commitException);
+                    } catch (SQLException | RuntimeException | Error handlerException) {
+                        commitException.addSuppressed(handlerException);
+                    }
+                    boolean rollbackConfirmed = rollback(connection, commitException);
+                    completionCalled = true;
+                    completionHandler.afterCompletion(connection, false, rollbackConfirmed);
+                    throw commitException;
+                }
+
+                completionCalled = true;
+                completionHandler.afterCompletion(connection, true, false);
+                return result;
+            } catch (SQLException | RuntimeException | Error exception) {
+                if (!completionCalled) {
+                    boolean rollbackConfirmed = rollback(connection, exception);
+                    completionCalled = true;
+                    completionHandler.afterCompletion(connection, false, rollbackConfirmed);
+                }
+                throw exception;
             }
         }
     }
 
-    private void rollback(Connection connection, Throwable originalException) {
+    private boolean rollback(Connection connection, Throwable originalException) {
         try {
             connection.rollback();
+            return true;
         } catch (SQLException rollbackException) {
             originalException.addSuppressed(rollbackException);
+            return false;
         }
     }
 }

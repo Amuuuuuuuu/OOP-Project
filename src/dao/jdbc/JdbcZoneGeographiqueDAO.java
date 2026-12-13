@@ -97,6 +97,36 @@ public class JdbcZoneGeographiqueDAO extends JdbcDaoSupport implements ZoneGeogr
     }
 
     @Override
+    public boolean contientPoint(long zoneId, BigDecimal latitude, BigDecimal longitude) throws SQLException {
+        if (zoneId <= 0) throw new IllegalArgumentException("Identifiant de zone invalide.");
+        validateCoordinates(latitude, longitude);
+        return withConnection(connection -> {
+            String sql = """
+                SELECT 1
+                  FROM zone_geographique
+                 WHERE id_zone = ?
+                   AND limites_geographiques IS NOT NULL
+                   AND ST_Contains(
+                       limites_geographiques,
+                       ST_GeomFromText(
+                           CONCAT('POINT(', ?, ' ', ?, ')'),
+                           4326,
+                           'axis-order=long-lat'
+                       )
+                   )
+                """;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setLong(1, zoneId);
+                statement.setBigDecimal(2, longitude);
+                statement.setBigDecimal(3, latitude);
+                try (ResultSet rs = statement.executeQuery()) {
+                    return rs.next();
+                }
+            }
+        });
+    }
+
+    @Override
     public long insert(ZoneGeographique zone) throws SQLException {
         validateZone(zone);
         return withConnection(connection -> {

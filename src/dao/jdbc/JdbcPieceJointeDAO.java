@@ -78,6 +78,60 @@ public class JdbcPieceJointeDAO extends JdbcDaoSupport implements PieceJointeDAO
     }
 
     @Override
+    public List<String> findStoragePathsBySignalementId(long signalementId) throws SQLException {
+        if (signalementId <= 0) {
+            throw new IllegalArgumentException("Identifiant de signalement invalide.");
+        }
+        return withConnection(connection -> {
+            List<String> paths = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "SELECT chemin_fichier FROM piece_jointe WHERE id_signalement = ? "
+                            + "ORDER BY id_piece_jointe")) {
+                statement.setLong(1, signalementId);
+                try (ResultSet rs = statement.executeQuery()) {
+                    while (rs.next()) {
+                        String path = rs.getString(1);
+                        if (path == null || path.isBlank()) {
+                            throw new SQLException("Chemin de pièce jointe vide en base.");
+                        }
+                        paths.add(path);
+                    }
+                }
+            }
+            return List.copyOf(paths);
+        });
+    }
+
+    @Override
+    public List<String> findStoragePathsReferencedOutsideSignalement(
+            Long signalementIdExclu, List<String> chemins) throws SQLException {
+        if (chemins == null) throw new IllegalArgumentException("La liste de chemins est obligatoire.");
+        if (chemins.isEmpty()) return List.of();
+        if (chemins.stream().anyMatch(path -> path == null || path.isBlank())) {
+            throw new IllegalArgumentException("Un chemin de stockage est vide.");
+        }
+        return withConnection(connection -> {
+            String placeholders = String.join(",", java.util.Collections.nCopies(chemins.size(), "?"));
+            String sql = "SELECT chemin_fichier FROM piece_jointe WHERE chemin_fichier IN ("
+                    + placeholders + ") GROUP BY chemin_fichier HAVING COUNT(*) > "
+                    + (signalementIdExclu == null ? "0" : "1");
+            if (signalementIdExclu != null) {
+                sql += " OR SUM(CASE WHEN id_signalement <> ? THEN 1 ELSE 0 END) > 0";
+            }
+            List<String> references = new ArrayList<>();
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                int index = 1;
+                for (String chemin : chemins) statement.setString(index++, chemin);
+                if (signalementIdExclu != null) statement.setLong(index, signalementIdExclu);
+                try (ResultSet rs = statement.executeQuery()) {
+                    while (rs.next()) references.add(rs.getString(1));
+                }
+            }
+            return List.copyOf(references);
+        });
+    }
+
+    @Override
     public List<PieceJointe> findByInterventionId(long id) throws SQLException {
         return findMany("WHERE id_intervention = ? ORDER BY date_ajout, id_piece_jointe", id);
     }

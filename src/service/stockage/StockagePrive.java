@@ -24,14 +24,38 @@ public interface StockagePrive {
             String proprietaire,
             List<FichierEntrant> fichiers) throws IOException;
 
+    /** Tente d'obtenir le verrou exclusif local de la tentative jusqu'à close(). */
+    java.util.Optional<VerrouTentative> essayerVerrouillerTentative(UUID idTentative) throws IOException;
+
+    /** Identifiants des manifestes persistés, sans charger ni modifier leur contenu. */
+    List<UUID> listerTentatives() throws IOException;
+
+    /** Relit un manifeste existant sous le verrou local de sa tentative. */
+    ManifesteFichier lireManifeste(UUID idTentative) throws IOException;
+
+    /**
+     * Réconcilie une tentative après lecture primaire des métadonnées SQL.
+     * Une correspondance exacte promeut les fichiers manquants et finalise.
+     * Une absence totale de référence autorise le nettoyage de cette tentative.
+     * Toute correspondance partielle ou ambiguë doit être conservée.
+     */
+    void reconcilierApresLecturePrimaire(UUID idTentative, List<String> cheminsEnBase,
+                                          List<String> cheminsReferencesExternes) throws IOException;
+
     /** Ouvre en lecture un fichier final après validation stricte de sa clé privée. */
     InputStream ouvrirFichierFinal(String cleFinale) throws IOException;
+
+    /** Intervalle recommandé entre deux renouvellements du heartbeat. */
+    java.time.Duration intervalleHeartbeat();
 
     /** Renouvelle heartbeat et lease d'une tentative encore détenue. */
     ManifesteFichier renouvelerLease(UUID idTentative) throws IOException;
 
-    /** Relit le manifeste et confirme que la lease et le verrou d'exécution sont détenus. */
+    /** Relit le manifeste et confirme que la lease est active. */
     ManifesteFichier verifierLease(UUID idTentative) throws IOException;
+
+    /** Vérifie que la lease est active et que ce processus détient le verrou exclusif de tentative. */
+    ManifesteFichier verifierLeaseEtVerrou(UUID idTentative) throws IOException;
 
     /** Déplace les fichiers temporaires vers leurs clés finales, de façon atomique et idempotente. */
     ManifesteFichier promouvoir(UUID idTentative) throws IOException;

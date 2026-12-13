@@ -30,6 +30,9 @@ public interface ZoneGeographiqueDAO {
             BigDecimal longitude
     ) throws SQLException;
 
+    /** Vérifie qu'un point appartient strictement à la géométrie d'une zone (ST_Contains). */
+    boolean contientPoint(long zoneId, BigDecimal latitude, BigDecimal longitude) throws SQLException;
+
     long insert(ZoneGeographique zone) throws SQLException;
 
     void update(ZoneGeographique zone) throws SQLException;
