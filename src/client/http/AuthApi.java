@@ -28,6 +28,24 @@ public final class AuthApi {
         }
     }
 
+    public CompletableFuture<CurrentUser> currentUser(String token) {
+        return apiClient.getAsync("/api/auth/me", token).thenApply(response -> {
+            if (response.statusCode() != 200) {
+                throw new ApiException(response.statusCode(),
+                        extractMessage(response.body(), "Impossible de charger le profil utilisateur."));
+            }
+            try {
+                CurrentUser user = mapper.readValue(response.body(), CurrentUser.class);
+                if (user.id() <= 0 || user.role() == null || user.role().isBlank()) {
+                    throw new IllegalStateException("Profil utilisateur incomplet.");
+                }
+                return user;
+            } catch (Exception error) {
+                throw new IllegalStateException("Réponse du profil Backend invalide.", error);
+            }
+        });
+    }
+
     public CompletableFuture<Void> logout(String token) {
         return apiClient.postJsonAsync("/api/auth/logout", "{}", token)
                 .thenApply(response -> {
@@ -67,6 +85,7 @@ public final class AuthApi {
     private record LoginRequest(String email, char[] motDePasse) { }
     private record ApiError(String message) { }
     public record SessionResponse(String jeton, String creeLe, String expireLe) { }
+    public record CurrentUser(long id, String nom, String prenom, String email, String role, String fonction) { }
 
     public static final class ApiException extends RuntimeException {
         private final int statusCode;
