@@ -55,6 +55,18 @@ public class JdbcSignalementDAO extends JdbcDaoSupport implements SignalementDAO
     public Optional<Signalement> findById(long id)throws SQLException {
         return one("WHERE id_signalement=?",id);
     }
+
+    @Override
+    public Optional<Signalement> findByIdForUpdate(long id) throws SQLException {
+        return withConnection(c -> {
+            try (PreparedStatement p = c.prepareStatement(SELECT + " WHERE id_signalement=? FOR UPDATE")) {
+                p.setLong(1, id);
+                try (ResultSet r = p.executeQuery()) {
+                    return r.next() ? Optional.of(map(r)) : Optional.empty();
+                }
+            }
+        });
+    }
     public Optional<Signalement> findByReference(String reference)throws SQLException {
         return withConnection(c->{try(PreparedStatement p=c.prepareStatement(SELECT+" WHERE reference=?")){p.setString(1,reference);try(ResultSet r=p.executeQuery()){return r.next()?Optional.of(map(r)):Optional.empty();}}});
     }
