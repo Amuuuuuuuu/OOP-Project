@@ -29,9 +29,9 @@ public final class CiviTrackApplication extends Application {
         controller.configure(authApi, sessionManager);
 
         stage.setTitle("CiviTrack | Connexion");
-        stage.setMinWidth(520);
-        stage.setMinHeight(620);
-        stage.setScene(new Scene(root, 720, 720));
+        stage.setMinWidth(1000);
+        stage.setMinHeight(700);
+        stage.setScene(new Scene(root, 1280, 860));
         stage.show();
     }
 

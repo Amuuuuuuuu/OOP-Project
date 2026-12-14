@@ -15,17 +15,38 @@ import javafx.scene.control.TextField;
 import java.util.Arrays;
 import java.util.concurrent.CompletionException;
 
+/**
+ * Contrôleur de la page de connexion (login-view.fxml).
+ *
+ * Rôles :
+ *  - vérifier que les champs sont remplis (erreur affichée sous chaque champ) ;
+ *  - appeler le backend (/api/auth/login puis /api/auth/me) ;
+ *  - afficher le résultat dans feedbackLabel ;
+ *  - afficher / masquer le mot de passe avec le bouton œil.
+ */
 public final class LoginController {
+
+    // ---- Éléments déclarés dans login-view.fxml (même nom que fx:id) ----
     @FXML private TextField emailField;
     @FXML private PasswordField passwordField;
+    @FXML private TextField passwordVisibleField;
+    @FXML private Button togglePasswordButton;
     @FXML private Button loginButton;
     @FXML private Label feedbackLabel;
+    @FXML private Label emailError;
+    @FXML private Label passwordError;
 
     private AuthApi authApi;
     private SessionManager sessionManager;
 
+    /** Appelée automatiquement par JavaFX après le chargement du FXML. */
     public void initialize() {
-        feedbackLabel.setText("");
+        // Les deux champs mot de passe partagent le même texte
+        passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
+
+        hideFeedback();
+        hideFieldError(emailError, emailField);
+        hideFieldError(passwordError, passwordField);
     }
 
     public void configure(AuthApi authApi, SessionManager sessionManager) {
@@ -33,10 +54,23 @@ public final class LoginController {
         this.sessionManager = java.util.Objects.requireNonNull(sessionManager);
     }
 
+    // =====================================================================
+    // Actions liées au FXML
+    // =====================================================================
+
+    /** Bouton œil : bascule entre le champ masqué et le champ en clair. */
+    @FXML
+    private void handleTogglePassword() {
+        boolean showClear = !passwordVisibleField.isVisible();
+        passwordVisibleField.setVisible(showClear);
+        passwordField.setVisible(!showClear);
+    }
+
+    /** Bouton "Se connecter" (ou touche Entrée dans un champ). */
     @FXML
     private void handleLogin() {
         if (authApi == null || sessionManager == null) {
-            showError("Configuration du client incomplète.");
+            showFeedback("Configuration du client incomplète.", "feedback-error");
             return;
         }
 
@@ -44,22 +78,53 @@ public final class LoginController {
         char[] password = passwordField.getText() == null
                 ? new char[0] : passwordField.getText().toCharArray();
 
-        if (email.isBlank() || password.length == 0) {
+        // 1. Vérification locale des champs
+        if (!validateFields(email, password)) {
             Arrays.fill(password, '\0');
-            showError("Saisissez votre adresse email et votre mot de passe.");
+            hideFeedback();
             return;
         }
 
+        // 2. Appel du backend (asynchrone : l'interface ne se bloque pas)
         loginButton.setDisable(true);
-        feedbackLabel.setStyle("-fx-text-fill: #526174;");
-        feedbackLabel.setText("Connexion en cours...");
+        showFeedback("Connexion en cours...", "feedback-info");
 
         authApi.login(email, password).thenCompose(session ->
                 authApi.currentUser(session.jeton()).thenApply(user -> new LoginResult(session, user))
         ).whenComplete((result, failure) -> {
             Arrays.fill(password, '\0');
+            // Retour sur le thread JavaFX pour modifier l'interface
             Platform.runLater(() -> completeLogin(result, failure));
         });
+    }
+
+    // =====================================================================
+    // Méthodes internes
+    // =====================================================================
+
+    /** Vérifie l'e-mail et le mot de passe ; renvoie true si tout est correct. */
+    private boolean validateFields(String email, char[] password) {
+        boolean valid = true;
+
+        if (email.isBlank()) {
+            showFieldError(emailError, emailField, "L'adresse e-mail est obligatoire.");
+            valid = false;
+        } else if (!email.contains("@")) {
+            showFieldError(emailError, emailField, "Format d'adresse e-mail invalide.");
+            valid = false;
+        } else {
+            hideFieldError(emailError, emailField);
+        }
+
+        if (password.length == 0) {
+            showFieldError(passwordError, passwordField, "Le mot de passe est obligatoire.");
+            passwordVisibleField.getStyleClass().add("input-invalid");
+            valid = false;
+        } else {
+            hideFieldError(passwordError, passwordField);
+            passwordVisibleField.getStyleClass().remove("input-invalid");
+        }
+        return valid;
     }
 
     private void completeLogin(LoginResult result, Throwable failure) {
@@ -72,7 +137,7 @@ public final class LoginController {
             String message = cause instanceof ApiException
                     ? cause.getMessage()
                     : "Backend inaccessible. Vérifiez qu'il est démarré.";
-            showError(message);
+            showFeedback(message, "feedback-error");
             return;
         }
 
@@ -80,9 +145,8 @@ public final class LoginController {
         CurrentUser user = result.user();
         sessionManager.startSession(session.jeton(), user);
         passwordField.clear();
-        feedbackLabel.setStyle("-fx-text-fill: #287a4b;");
-        feedbackLabel.setText("Connecté : " + user.prenom() + " " + user.nom()
-                + " | " + roleLabel(user.role()));
+        showFeedback("Connecté : " + user.prenom() + " " + user.nom()
+                + " | " + roleLabel(user.role()), "feedback-success");
         loginButton.setText("Connecté");
         loginButton.setDisable(true);
     }
@@ -98,8 +162,34 @@ public final class LoginController {
 
     private record LoginResult(SessionResponse session, CurrentUser user) { }
 
-    private void showError(String message) {
-        feedbackLabel.setStyle("-fx-text-fill: #b42318;");
+    // ---- Message global en haut de la carte ----
+    private void showFeedback(String message, String styleClass) {
         feedbackLabel.setText(message);
+        feedbackLabel.getStyleClass().removeAll("feedback-error", "feedback-info", "feedback-success");
+        feedbackLabel.getStyleClass().add(styleClass);
+        feedbackLabel.setVisible(true);
+        feedbackLabel.setManaged(true);
+    }
+
+    private void hideFeedback() {
+        feedbackLabel.setText("");
+        feedbackLabel.setVisible(false);
+        feedbackLabel.setManaged(false); // ne prend plus de place
+    }
+
+    // ---- Erreurs sous les champs ----
+    private void showFieldError(Label errorLabel, TextField field, String message) {
+        errorLabel.setText(message);
+        errorLabel.setVisible(true);
+        errorLabel.setManaged(true);
+        if (!field.getStyleClass().contains("input-invalid")) {
+            field.getStyleClass().add("input-invalid");
+        }
+    }
+
+    private void hideFieldError(Label errorLabel, TextField field) {
+        errorLabel.setVisible(false);
+        errorLabel.setManaged(false);
+        field.getStyleClass().remove("input-invalid");
     }
 }

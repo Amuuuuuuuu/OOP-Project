@@ -1,49 +1,148 @@
+/* =========================================================
+   Styles du client JavaFX CiviTrack
+   Couleurs :
+     Bleu principal : #2a78c8
+     Bleu foncé     : #13294b
+     Fond de page   : #f1f4f8
+   ========================================================= */
+
 .page-root {
-    -fx-background-color: #f4f6f8;
-    -fx-font-family: "Arial";
+    -fx-background-color: #f1f4f8;
+    -fx-font-family: "Segoe UI", "Lato", "Arial";
+    -fx-font-size: 14px;
 }
-.brand-title {
-    -fx-font-size: 34px;
+.page-scroll, .page-scroll > .viewport {
+    -fx-background-color: #f1f4f8;
+    -fx-background: #f1f4f8;
+}
+
+/* ---------- Barre de navigation ---------- */
+.navbar {
+    -fx-background-color: white;
+    -fx-padding: 8 40 8 40;
+    -fx-border-color: transparent transparent #e3e7ee transparent;
+}
+.logo-box {
+    -fx-pref-width: 38; -fx-pref-height: 38;
+    -fx-min-width: 38;
+    -fx-background-color: white;
+    -fx-border-color: #dde2ea;
+    -fx-border-radius: 4;
+}
+.logo-dot { -fx-fill: #2a78c8; }
+.app-name {
+    -fx-font-size: 18px;
     -fx-font-weight: bold;
-    -fx-text-fill: #183b56;
+    -fx-text-fill: #13294b;
+}
+.nav-link {
+    -fx-text-fill: #3a4656;
+    -fx-font-size: 15px;
+}
+.nav-link:hover { -fx-text-fill: #2a78c8; }
+.icon { -fx-fill: #3a4656; }
+
+.btn-outline, .btn-nav-primary {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 14;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-cursor: hand;
+}
+.btn-outline {
+    -fx-background-color: #eef4fb;
+    -fx-text-fill: #13294b;
+    -fx-border-color: #2a78c8;
+    -fx-border-width: 2;
+}
+.btn-nav-primary {
+    -fx-background-color: #2a78c8;
+    -fx-text-fill: white;
+}
+.btn-nav-primary:hover { -fx-background-color: #1f64ab; }
+
+/* ---------- Carte de connexion ---------- */
+.card {
+    -fx-background-color: white;
+    -fx-border-color: #e3e7ee;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 30 26 30 26;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 10, 0, 0, 2);
+}
+.card-title {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #13294b;
 }
 .subtitle {
     -fx-font-size: 15px;
-    -fx-text-fill: #526174;
+    -fx-text-fill: #3a4656;
 }
+
+/* ---------- Champs ---------- */
 .field-label {
-    -fx-font-size: 13px;
+    -fx-font-size: 15px;
     -fx-font-weight: bold;
-    -fx-text-fill: #263445;
+    -fx-text-fill: #13294b;
 }
-.text-field {
-    -fx-font-size: 14px;
-    -fx-padding: 11px 12px;
-    -fx-background-radius: 7px;
-    -fx-border-radius: 7px;
-    -fx-border-color: #d5dce4;
+.required-star { -fx-text-fill: #d6303b; }
+
+.input {
+    -fx-pref-height: 48;
+    -fx-font-size: 15px;
+    -fx-padding: 0 12;
     -fx-background-color: white;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-border-color: #c9d0da;
+    -fx-prompt-text-fill: #6b7584;
 }
-.primary-button {
-    -fx-background-color: #1f5f8b;
-    -fx-text-fill: white;
-    -fx-font-size: 14px;
-    -fx-font-weight: bold;
-    -fx-padding: 12px;
-    -fx-background-radius: 7px;
+.input:focused {
+    -fx-border-color: #2a78c8;
+    -fx-border-width: 2;
+}
+.input-password { -fx-padding: 0 44 0 12; } /* place pour le bouton œil */
+.input-invalid  { -fx-border-color: #d6303b; }
+.field-error {
+    -fx-text-fill: #d6303b;
+    -fx-font-size: 12px;
+}
+.eye-btn {
+    -fx-background-color: transparent;
     -fx-cursor: hand;
 }
-.primary-button:hover {
-    -fx-background-color: #17496c;
+
+/* ---------- Bouton "Se connecter" ---------- */
+.primary-button {
+    -fx-background-color: #2a78c8;
+    -fx-text-fill: white;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-pref-height: 50;
+    -fx-background-radius: 0;
+    -fx-cursor: hand;
 }
-.primary-button:disabled {
-    -fx-opacity: 0.65;
-}
+.primary-button:hover    { -fx-background-color: #1f64ab; }
+.primary-button:disabled { -fx-opacity: 0.65; }
+
+/* ---------- Liens ---------- */
+.hyperlink { -fx-border-color: transparent; -fx-underline: false; }
+.hyperlink:hover { -fx-underline: true; }
+.link-small  { -fx-text-fill: #2a78c8; -fx-font-size: 13px; }
+.link-strong { -fx-text-fill: #2a78c8; -fx-font-size: 15px; -fx-font-weight: bold; }
+.back-link   { -fx-text-fill: #13294b; -fx-font-size: 15px; -fx-font-weight: bold; }
+
+.footer-text { -fx-text-fill: #3a4656; -fx-font-size: 15px; }
+.small-note  { -fx-text-fill: #3a4656; -fx-font-size: 12px; }
+
+/* ---------- Message global (feedbackLabel) ---------- */
 .feedback {
-    -fx-font-size: 12px;
-    -fx-min-height: 18px;
+    -fx-padding: 12 14;
+    -fx-font-size: 14px;
+    -fx-border-width: 0 0 0 4;
 }
-.footer-text {
-    -fx-font-size: 11px;
-    -fx-text-fill: #7b8794;
-}
+.feedback-error   { -fx-background-color: #fdecee; -fx-text-fill: #a3202a; -fx-border-color: #d6303b; }
+.feedback-info    { -fx-background-color: #e8f0fc; -fx-text-fill: #13294b; -fx-border-color: #2a78c8; }
+.feedback-success { -fx-background-color: #e9f7ef; -fx-text-fill: #1e6b3f; -fx-border-color: #2e9d5b; }
