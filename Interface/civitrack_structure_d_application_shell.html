@@ -290,17 +290,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <p id="menu-user-role" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Aperçu — Espace Citoyen</p>
               </div>
               <a href="#mon-profil" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                <span class="material-symbols-outlined text-lg text-light-outline" aria-hidden="true">person</span>
-                <span data-design-text-token="body-md">Mon profil</span>
+                <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">person</span>
+                <span data-design-text-token="body-md" class="flex-1">Mon profil</span>
               </a>
               <a href="#parametres" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                <span class="material-symbols-outlined text-lg text-light-outline" aria-hidden="true">settings</span>
-                <span data-design-text-token="body-md">Paramètres</span>
+                <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">settings</span>
+                <span data-design-text-token="body-md" class="flex-1">Paramètres</span>
+                <span data-design-text-token="caption" class="text-caption text-light-outline">Aperçu</span>
               </a>
               <div class="pt-xs border-t border-border-subtle">
                 <a href="#deconnexion" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-error hover:bg-light-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                  <span class="material-symbols-outlined text-lg" aria-hidden="true">logout</span>
-                  <span data-design-text-token="body-md">Déconnexion</span>
+                  <span class="material-symbols-outlined text-lg shrink-0" aria-hidden="true">logout</span>
+                  <span data-design-text-token="body-md" class="flex-1">Déconnexion</span>
+                  <span data-design-text-token="caption" class="text-caption text-light-error/80">Aperçu</span>
                 </a>
               </div>
             </div>
@@ -464,6 +466,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var activeNavId = 'dashboard';
       var isCollapsed = false;
       var isMobileDrawerOpen = false;
+      var userDesktopCollapsedOverride = null;
+      var lastBreakpoint = null;
 
       var sidebar = document.getElementById('app-sidebar');
       var sidebarNav = document.getElementById('sidebar-nav');
@@ -504,6 +508,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var stateNotifLabel = document.getElementById('state-notif-label');
       var roleButtons = document.querySelectorAll('[data-role-switch]');
 
+      function getBreakpoint() {
+        var w = window.innerWidth;
+        if (w < 768) return 'mobile';
+        if (w < 1024) return 'tablet';
+        return 'desktop';
+      }
+
       function selectNavItem(itemId) {
         var roleData = ROLES[currentRole];
         var found = roleData.items.find(function (it) { return it.id === itemId; });
@@ -530,7 +541,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           var baseClasses = 'flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change ';
           if (isCollapsed) {
-            baseClasses = 'flex items-center justify-center w-10 h-10 mx-auto rounded-DEFAULT focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change ';
+            baseClasses = 'group relative flex items-center justify-center w-10 h-10 mx-auto rounded-DEFAULT focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change ';
+            link.setAttribute('title', item.label);
           }
 
           if (isActive) {
@@ -551,6 +563,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             labelSpan.className = isActive ? 'text-label-lg' : 'text-body-md';
             labelSpan.textContent = item.label;
             link.appendChild(labelSpan);
+          } else {
+            var tooltipSpan = document.createElement('span');
+            tooltipSpan.setAttribute('role', 'tooltip');
+            tooltipSpan.className = 'hidden group-hover:block group-focus-visible:block pointer-events-none absolute left-full ml-sm px-sm py-xs rounded-sm bg-primary-navy border border-light-on-primary/20 text-light-on-secondary text-caption shadow-md whitespace-nowrap z-50';
+            tooltipSpan.textContent = item.label;
+            link.appendChild(tooltipSpan);
           }
 
           link.addEventListener('click', function (e) {
@@ -640,15 +658,50 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       function closeMobileDrawer(restoreFocus) {
-        if (!isMobileDrawerOpen) return;
+        if (!isMobileDrawerOpen) {
+          document.body.classList.remove('overflow-hidden', 'md:overflow-auto');
+          return;
+        }
         isMobileDrawerOpen = false;
         sidebar.classList.add('-translate-x-full');
         mobileScrim.hidden = true;
         mobileMenuBtn.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('overflow-hidden', 'md:overflow-auto');
-        if (restoreFocus) {
+        if (restoreFocus && getBreakpoint() === 'mobile') {
           mobileMenuBtn.focus();
         }
+      }
+
+      function syncResponsiveLayout(force) {
+        var bp = getBreakpoint();
+        if (!force && bp === lastBreakpoint) return;
+        lastBreakpoint = bp;
+
+        if (bp === 'mobile') {
+          closeMobileDrawer(false);
+          if (isCollapsed) {
+            setCollapsed(false);
+          }
+        } else if (bp === 'tablet') {
+          closeMobileDrawer(false);
+          if (!isCollapsed) {
+            setCollapsed(true);
+          }
+        } else {
+          closeMobileDrawer(false);
+          var targetCollapsed = userDesktopCollapsedOverride === true;
+          if (isCollapsed !== targetCollapsed) {
+            setCollapsed(targetCollapsed);
+          }
+        }
+      }
+
+      function handleManualCollapseToggle() {
+        var nextCollapsed = !isCollapsed;
+        if (getBreakpoint() === 'desktop') {
+          userDesktopCollapsedOverride = nextCollapsed;
+        }
+        setCollapsed(nextCollapsed);
       }
 
       function setProfileOpen(open, focusFirst) {
@@ -666,13 +719,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         stateNotifLabel.textContent = open ? 'Notifications : Ouvert' : 'Notifications : Fermé';
       }
 
-      collapseBtn.addEventListener('click', function () {
-        setCollapsed(!isCollapsed);
-      });
-
-      stateSidebarBtn.addEventListener('click', function () {
-        setCollapsed(!isCollapsed);
-      });
+      collapseBtn.addEventListener('click', handleManualCollapseToggle);
+      stateSidebarBtn.addEventListener('click', handleManualCollapseToggle);
 
       mobileMenuBtn.addEventListener('click', openMobileDrawer);
       mobileCloseBtn.addEventListener('click', function () { closeMobileDrawer(true); });
@@ -775,10 +823,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
       });
 
+      var resizeRaf = null;
+      window.addEventListener('resize', function () {
+        if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+        resizeRaf = window.requestAnimationFrame(function () {
+          resizeRaf = null;
+          syncResponsiveLayout(false);
+        });
+      });
+
       applyRole('citizen');
-      if (window.innerWidth >= 768 && window.innerWidth < 1024) {
-        setCollapsed(true);
-      }
+      syncResponsiveLayout(true);
     })();
   </script>
 
