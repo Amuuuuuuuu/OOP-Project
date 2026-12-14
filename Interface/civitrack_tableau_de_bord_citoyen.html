@@ -185,23 +185,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- Citizen Navigation Items -->
         <nav id="sidebar-nav" aria-label="Menu citoyen" class="space-y-xs">
-          <a href="#tableau-de-bord" aria-label="Tableau de bord" aria-current="page" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT bg-nav-active text-light-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/citizen/dashboard" data-route="/citizen/dashboard" aria-label="Tableau de bord" aria-current="page" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT bg-nav-active text-light-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">dashboard</span>
             <span data-sidebar-label data-design-text-token="label-lg" class="text-label-lg">Tableau de bord</span>
           </a>
-          <a href="#mes-signalements" aria-label="Mes signalements" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/citizen/reports" data-route="/citizen/reports" data-prototype-destination="Mes signalements" aria-label="Mes signalements" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">assignment</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Mes signalements</span>
           </a>
-          <a href="#carte-publique" aria-label="Carte publique" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/citizen/map" data-route="/citizen/map" data-prototype-destination="Carte publique" aria-label="Carte publique" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">map</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Carte publique</span>
           </a>
-          <a href="#notifications" aria-label="Notifications" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/citizen/notifications" data-route="/citizen/notifications" data-prototype-destination="Centre de notifications" aria-label="Notifications" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">notifications</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Notifications</span>
           </a>
-          <a href="#mon-profil" aria-label="Mon profil" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/citizen/profile" data-route="/citizen/profile" data-prototype-destination="Mon profil" aria-label="Mon profil" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">person</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Mon profil</span>
           </a>
@@ -260,7 +260,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Aperçu — exemple</span>
               </header>
               <div class="divide-y divide-border-subtle">
-                <a href="#rapport-ct-2026-0419" class="block p-md bg-light-primary-container/40 hover:bg-light-primary-container/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                <a href="#/citizen/reports/CT-2026-0419" data-route="/citizen/reports/CT-2026-0419" data-prototype-destination="Détail du signalement #CT-2026-0419" class="block p-md bg-light-primary-container/40 hover:bg-light-primary-container/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                   <div class="flex items-start gap-sm">
                     <span class="w-2.5 h-2.5 rounded-full bg-primary-blue mt-1.5 shrink-0" aria-label="Non lue"></span>
                     <div class="space-y-xs min-w-0">
@@ -269,7 +269,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     </div>
                   </div>
                 </a>
-                <a href="#rapport-ct-2026-0398" class="block p-md bg-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                <a href="#/citizen/reports/CT-2026-0398" data-route="/citizen/reports/CT-2026-0398" data-prototype-destination="Détail du signalement #CT-2026-0398" class="block p-md bg-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                   <div class="flex items-start gap-sm">
                     <span class="w-2.5 h-2.5 rounded-full bg-border-default mt-1.5 shrink-0" aria-label="Lue"></span>
                     <div class="space-y-xs min-w-0">
@@ -280,7 +280,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </a>
               </div>
               <footer class="px-lg py-sm border-t border-border-subtle bg-light-surface-variant text-center">
-                <a href="#notifications" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-sm rounded-DEFAULT text-label-md text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <a href="#/citizen/notifications" data-route="/citizen/notifications" data-prototype-destination="Centre de notifications" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-sm rounded-DEFAULT text-label-md text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span data-design-text-token="label-md">Voir toutes les notifications</span>
                   <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span>
                 </a>
@@ -305,17 +305,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Claire Laurent</p>
                 <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Aperçu — Espace Citoyen</p>
               </div>
-              <a href="#mon-profil" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <a href="#/citizen/profile" data-route="/citizen/profile" data-prototype-destination="Mon profil" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">person</span>
                 <span data-design-text-token="body-md" class="flex-1">Mon profil</span>
               </a>
-              <a href="#parametres" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <a href="#/citizen/settings" data-route="/citizen/settings" data-prototype-destination="Paramètres" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">settings</span>
                 <span data-design-text-token="body-md" class="flex-1">Paramètres</span>
                 <span data-design-text-token="caption" class="text-caption text-light-outline">Aperçu</span>
               </a>
               <div class="pt-xs border-t border-border-subtle">
-                <a href="#deconnexion" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-error hover:bg-light-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <a href="#/logout" data-route="/logout" data-prototype-destination="Déconnexion" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-error hover:bg-light-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span class="material-symbols-outlined text-lg shrink-0" aria-hidden="true">logout</span>
                   <span data-design-text-token="body-md" class="flex-1">Déconnexion</span>
                   <span data-design-text-token="caption" class="text-caption text-light-error/80">Aperçu</span>
@@ -331,6 +331,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <main class="flex-1 p-lg sm:p-2xl">
         <div class="max-w-7xl mx-auto space-y-2xl">
 
+          <!-- Prototype Navigation Notice (Hidden by default; shown when an unimplemented prototype route is selected) -->
+          <div id="prototype-nav-notice" hidden role="status" aria-live="polite" class="p-md sm:px-lg rounded-DEFAULT bg-light-primary-container border border-primary-blue/30 text-primary-navy flex items-center justify-between gap-md">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="material-symbols-outlined text-lg text-primary-blue shrink-0" aria-hidden="true">info</span>
+              <p id="prototype-nav-notice-text" data-design-text-token="body-md" class="text-body-md text-primary-navy"></p>
+            </div>
+            <button id="prototype-nav-notice-close" type="button" aria-label="Fermer l&#39;avis de navigation prototype" class="w-9 h-9 rounded-DEFAULT text-primary-navy hover:bg-surface/70 flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
+            </button>
+          </div>
+
           <!-- ===============================================================
                A. WELCOME SECTION
           ================================================================ -->
@@ -344,7 +355,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </p>
             </div>
 
-            <a href="#nouveau-signalement" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change shrink-0">
+            <a href="#/citizen/reports/new" data-route="/citizen/reports/new" data-prototype-destination="Assistant de création de signalement" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change shrink-0">
               <span class="material-symbols-outlined text-xl" aria-hidden="true">add</span>
               <span data-design-text-token="label-lg" class="text-label-lg">Nouveau signalement</span>
             </a>
@@ -442,7 +453,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   </div>
                 </div>
 
-                <a href="#mes-signalements" class="min-h-[40px] inline-flex items-center gap-xs px-sm rounded-DEFAULT text-label-md text-primary-hover hover:bg-light-primary-container/60 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change self-start sm:self-auto">
+                <a href="#/citizen/reports" data-route="/citizen/reports" data-prototype-destination="Mes signalements" class="min-h-[40px] inline-flex items-center gap-xs px-sm rounded-DEFAULT text-label-md text-primary-hover hover:bg-light-primary-container/60 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change self-start sm:self-auto">
                   <span data-design-text-token="label-md">Voir tous mes signalements</span>
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_forward</span>
                 </a>
@@ -467,12 +478,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
               <!-- STATE 1: DEFAULT (Demonstration Report List) -->
               <div id="reports-state-default" class="divide-y divide-border-subtle">
-                <!-- Report 1 -->
+                <!-- Report 1 (EN_COURS) -->
                 <article class="py-lg first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-md">
                   <div class="space-y-xs min-w-0">
                     <div class="flex flex-wrap items-center gap-sm">
                       <span data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums">#CT-2026-0419</span>
-                      <span data-component-id="badge-status-in-progress" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-in-progress-bg text-status-in-progress border border-status-in-progress-border">
+                      <span data-component-id="badge-status-in-progress" data-component-type="badge" data-component-variant="status" data-report-status="EN_COURS" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-in-progress-bg text-status-in-progress border border-status-in-progress-border">
                         <span class="material-symbols-outlined text-sm" aria-hidden="true">schedule</span>
                         <span data-design-text-token="label-md" class="text-label-md">En cours</span>
                       </span>
@@ -482,20 +493,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                       Soumis le 12 déc. 2026 • Secteur Centre
                     </p>
                   </div>
-                  <a href="#detail-ct-2026-0419" class="min-h-[40px] inline-flex items-center justify-center gap-xs px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant active:bg-light-primary-container text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change shrink-0 self-start sm:self-center">
+                  <a href="#/citizen/reports/CT-2026-0419" data-route="/citizen/reports/CT-2026-0419" data-prototype-destination="Détail du signalement #CT-2026-0419" class="min-h-[40px] inline-flex items-center justify-center gap-xs px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant active:bg-light-primary-container text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change shrink-0 self-start sm:self-center">
                     <span data-design-text-token="label-md">Voir le détail</span>
                     <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
                   </a>
                 </article>
 
-                <!-- Report 2 -->
+                <!-- Report 2 (EN_ATTENTE_VALIDATION) -->
                 <article class="py-lg first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-md">
                   <div class="space-y-xs min-w-0">
                     <div class="flex flex-wrap items-center gap-sm">
                       <span data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums">#CT-2026-0412</span>
-                      <span data-component-id="badge-status-new" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-new-bg text-status-new border border-status-new-border">
-                        <span class="material-symbols-outlined text-sm" aria-hidden="true">fiber_new</span>
-                        <span data-design-text-token="label-md" class="text-label-md">Nouveau</span>
+                      <span data-component-id="badge-status-new" data-component-type="badge" data-component-variant="status" data-report-status="EN_ATTENTE_VALIDATION" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-new-bg text-status-new border border-status-new-border">
+                        <span class="material-symbols-outlined text-sm" aria-hidden="true">hourglass_empty</span>
+                        <span data-design-text-token="label-md" class="text-label-md">En attente de validation</span>
                       </span>
                     </div>
                     <h4 data-design-text-token="card-title" class="text-card-title text-primary-navy">Éclairage public défectueux — Rue Pasteur</h4>
@@ -503,18 +514,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                       Soumis le 09 déc. 2026 • Quartier Nord
                     </p>
                   </div>
-                  <a href="#detail-ct-2026-0412" class="min-h-[40px] inline-flex items-center justify-center gap-xs px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant active:bg-light-primary-container text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change shrink-0 self-start sm:self-center">
+                  <a href="#/citizen/reports/CT-2026-0412" data-route="/citizen/reports/CT-2026-0412" data-prototype-destination="Détail du signalement #CT-2026-0412" class="min-h-[40px] inline-flex items-center justify-center gap-xs px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant active:bg-light-primary-container text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change shrink-0 self-start sm:self-center">
                     <span data-design-text-token="label-md">Voir le détail</span>
                     <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
                   </a>
                 </article>
 
-                <!-- Report 3 -->
+                <!-- Report 3 (RESOLU) -->
                 <article class="py-lg first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-md">
                   <div class="space-y-xs min-w-0">
                     <div class="flex flex-wrap items-center gap-sm">
                       <span data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums">#CT-2026-0398</span>
-                      <span data-component-id="badge-status-resolved" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-resolved-bg text-status-resolved border border-status-resolved-border">
+                      <span data-component-id="badge-status-resolved" data-component-type="badge" data-component-variant="success" data-report-status="RESOLU" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-resolved-bg text-status-resolved border border-status-resolved-border">
                         <span class="material-symbols-outlined text-sm" aria-hidden="true">check_circle</span>
                         <span data-design-text-token="label-md" class="text-label-md">Résolu</span>
                       </span>
@@ -524,7 +535,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                       Soumis le 03 déc. 2026 • Zone Sud
                     </p>
                   </div>
-                  <a href="#detail-ct-2026-0398" class="min-h-[40px] inline-flex items-center justify-center gap-xs px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant active:bg-light-primary-container text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change shrink-0 self-start sm:self-center">
+                  <a href="#/citizen/reports/CT-2026-0398" data-route="/citizen/reports/CT-2026-0398" data-prototype-destination="Détail du signalement #CT-2026-0398" class="min-h-[40px] inline-flex items-center justify-center gap-xs px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant active:bg-light-primary-container text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change shrink-0 self-start sm:self-center">
                     <span data-design-text-token="label-md">Voir le détail</span>
                     <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
                   </a>
@@ -532,7 +543,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </div>
 
               <!-- STATE 2: LOADING -->
-              <div id="reports-state-loading" hidden role="progressbar" aria-label="Chargement de vos signalements" data-component-id="loading-circular" data-component-type="loading" data-component-variant="circular" class="py-xl space-y-lg">
+              <div id="reports-state-loading" hidden role="progressbar" aria-live="polite" aria-busy="true" aria-label="Chargement de vos signalements" data-component-id="loading-circular" data-component-type="loading" data-component-variant="circular" class="py-xl space-y-lg">
                 <div class="flex items-center gap-sm text-primary-blue">
                   <span class="material-symbols-outlined text-xl animate-spin" aria-hidden="true">progress_activity</span>
                   <span data-design-text-token="label-lg" class="text-label-lg">Chargement de vos signalements…</span>
@@ -559,7 +570,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">Vous n&#39;avez pas encore soumis de signalement.</p>
                 </div>
                 <div>
-                  <a href="#nouveau-signalement" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change">
+                  <a href="#/citizen/reports/new" data-route="/citizen/reports/new" data-prototype-destination="Assistant de création de signalement" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change">
                     <span class="material-symbols-outlined text-lg" aria-hidden="true">add</span>
                     <span data-design-text-token="label-lg" class="text-label-lg">Créer un signalement</span>
                   </a>
@@ -611,7 +622,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </header>
 
                 <nav aria-label="Actions rapides citoyen" class="space-y-sm">
-                  <a href="#nouveau-signalement" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                  <a href="#/citizen/reports/new" data-route="/citizen/reports/new" data-prototype-destination="Assistant de création de signalement" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                     <span class="flex items-center gap-md min-w-0">
                       <span class="w-9 h-9 rounded-DEFAULT bg-primary-blue text-light-on-primary flex items-center justify-center shrink-0">
                         <span class="material-symbols-outlined text-lg" aria-hidden="true">add</span>
@@ -621,7 +632,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">chevron_right</span>
                   </a>
 
-                  <a href="#mes-signalements" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                  <a href="#/citizen/reports" data-route="/citizen/reports" data-prototype-destination="Mes signalements" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                     <span class="flex items-center gap-md min-w-0">
                       <span class="w-9 h-9 rounded-DEFAULT bg-light-primary-container text-primary-navy flex items-center justify-center shrink-0">
                         <span class="material-symbols-outlined text-lg" aria-hidden="true">assignment</span>
@@ -631,7 +642,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">chevron_right</span>
                   </a>
 
-                  <a href="#carte-publique" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                  <a href="#/citizen/map" data-route="/citizen/map" data-prototype-destination="Carte publique" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                     <span class="flex items-center gap-md min-w-0">
                       <span class="w-9 h-9 rounded-DEFAULT bg-teal-soft text-teal-dark flex items-center justify-center shrink-0">
                         <span class="material-symbols-outlined text-lg" aria-hidden="true">map</span>
@@ -842,6 +853,25 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       }
 
+      var prototypeNavNotice = document.getElementById('prototype-nav-notice');
+      var prototypeNavNoticeText = document.getElementById('prototype-nav-notice-text');
+      var prototypeNavNoticeClose = document.getElementById('prototype-nav-notice-close');
+      var prototypeLinks = document.querySelectorAll('[data-prototype-destination]');
+      var notifLinks = notifDropdown.querySelectorAll('a[href]');
+      var retryTimeoutId = null;
+
+      function showPrototypeRouteNotice(destination, route) {
+        if (!prototypeNavNotice || !prototypeNavNoticeText) return;
+        prototypeNavNoticeText.textContent = 'Navigation prototype : « ' + destination + ' » (' + route + ') — écran de destination non encore implémenté.';
+        prototypeNavNotice.hidden = false;
+      }
+
+      if (prototypeNavNoticeClose) {
+        prototypeNavNoticeClose.addEventListener('click', function () {
+          prototypeNavNotice.hidden = true;
+        });
+      }
+
       collapseBtn.addEventListener('click', function () {
         var nextCollapsed = !isCollapsed;
         if (getBreakpoint() === 'desktop') {
@@ -855,9 +885,25 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       mobileScrim.addEventListener('click', function () { closeMobileDrawer(true); });
 
       navLinks.forEach(function (link) {
-        link.addEventListener('click', function (e) {
-          e.preventDefault();
+        link.addEventListener('click', function () {
           closeMobileDrawer(true);
+          if (!link.hasAttribute('data-prototype-destination') && prototypeNavNotice) {
+            prototypeNavNotice.hidden = true;
+          }
+        });
+      });
+
+      prototypeLinks.forEach(function (link) {
+        link.addEventListener('click', function () {
+          var destination = link.getAttribute('data-prototype-destination');
+          var route = link.getAttribute('data-route') || link.getAttribute('href');
+          showPrototypeRouteNotice(destination, route);
+        });
+      });
+
+      notifLinks.forEach(function (link) {
+        link.addEventListener('click', function () {
+          setNotifOpen(false);
         });
       });
 
@@ -878,8 +924,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       });
 
       profileMenuItems.forEach(function (item, idx) {
-        item.addEventListener('click', function (e) {
-          e.preventDefault();
+        item.addEventListener('click', function () {
           setProfileOpen(false, false);
         });
         item.addEventListener('keydown', function (e) {
@@ -907,12 +952,32 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       reportStateButtons.forEach(function (btn) {
         btn.addEventListener('click', function () {
+          if (retryTimeoutId !== null) {
+            window.clearTimeout(retryTimeoutId);
+            retryTimeoutId = null;
+            reportsRetryBtn.disabled = false;
+          }
           setReportsState(btn.getAttribute('data-reports-state'));
         });
       });
 
+      /* UI Simulation Only: Simulates a loading state before returning to the demonstration report list.
+         No real API request, service call, or backend data fetch is performed. */
       reportsRetryBtn.addEventListener('click', function () {
-        setReportsState('default');
+        if (retryTimeoutId !== null) {
+          window.clearTimeout(retryTimeoutId);
+        }
+        reportsRetryBtn.disabled = true;
+        setReportsState('loading');
+
+        var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var simulatedDelayMs = prefersReducedMotion ? 300 : 900;
+
+        retryTimeoutId = window.setTimeout(function () {
+          retryTimeoutId = null;
+          reportsRetryBtn.disabled = false;
+          setReportsState('default');
+        }, simulatedDelayMs);
       });
 
       document.addEventListener('click', function (e) {
