@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.Group?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.SVGPath?>
+
+<BorderPane styleClass="root-pane"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.example.PrimaryController">
+
+    <top>
+        <HBox alignment="CENTER" styleClass="app-header">
+            <HBox alignment="CENTER_LEFT" maxWidth="1280" HBox.hgrow="ALWAYS" spacing="24">
+                <padding>
+                    <Insets left="24" right="24"/>
+                </padding>
+
+                <HBox alignment="CENTER_LEFT" spacing="12" onMouseClicked="#handleNavMap" style="-fx-cursor: hand;">
+                    <StackPane styleClass="logo-box">
+                        <SVGPath content="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"
+                                 fill="#2878C8" scaleX="0.85" scaleY="0.85"/>
+                    </StackPane>
+                    <Label text="CiviTrack" styleClass="brand-title"/>
+                </HBox>
+
+                <HBox alignment="CENTER_LEFT" spacing="16">
+                    <Button text="Carte publique" onAction="#handleNavMap" styleClass="nav-link-active"/>
+                    <Button text="Signaler un problème" onAction="#handleNavReport" styleClass="nav-link"/>
+                    <Button text="🔍  Suivre un signalement" onAction="#handleNavTrack" styleClass="nav-link"/>
+                </HBox>
+
+                <Region HBox.hgrow="ALWAYS"/>
+
+                <HBox alignment="CENTER_RIGHT" spacing="12">
+                    <Button text="Se connecter" onAction="#handleNavLogin" styleClass="btn-outline"/>
+                    <Button text="⊕  Créer un signalement" onAction="#handleNavReport" styleClass="btn-primary"/>
+                </HBox>
+            </HBox>
+        </HBox>
+    </top>
+
+    <center>
+        <ScrollPane fitToWidth="true" styleClass="main-scroll">
+            <VBox alignment="TOP_CENTER">
+                <VBox maxWidth="1280" spacing="16">
+                    <padding>
+                        <Insets top="20" right="24" bottom="24" left="24"/>
+                    </padding>
+
+                    <HBox fx:id="toastContainer" visible="false" managed="false"
+                          alignment="CENTER_LEFT" spacing="12" styleClass="toast-banner">
+                        <Label text="ℹ" style="-fx-text-fill: #2878C8; -fx-font-size: 16px; -fx-font-weight: bold;"/>
+                        <Label fx:id="toastMessage" text="" styleClass="toast-text" wrapText="true" HBox.hgrow="ALWAYS"/>
+                        <Button text="✕" onAction="#handleCloseToast" styleClass="btn-icon-ghost"/>
+                    </HBox>
+
+                    <HBox alignment="BOTTOM_LEFT" spacing="16">
+                        <VBox spacing="4" HBox.hgrow="ALWAYS">
+                            <HBox alignment="CENTER_LEFT" spacing="10">
+                                <Label text="Carte des signalements" styleClass="page-title"/>
+                                <Label text="Données de démonstration" styleClass="demo-pill"/>
+                            </HBox>
+                            <Label text="Consultez les signalements municipaux validés sur le territoire et suivez leur avancement."
+                                   styleClass="page-subtitle" wrapText="true"/>
+                        </VBox>
+
+                        <HBox alignment="CENTER" spacing="6" styleClass="state-switcher-box">
+                            <Label text="État carte :" styleClass="caption-muted">
+                                <padding>
+                                    <Insets right="4"/>
+                                </padding>
+                            </Label>
+                            <Button fx:id="btnStateNormal" text="Normal" onAction="#handleStateNormal" styleClass="state-btn-active"/>
+                            <Button fx:id="btnStateLoading" text="Chargement" onAction="#handleStateLoading" styleClass="state-btn"/>
+                            <Button fx:id="btnStateError" text="Indisponible" onAction="#handleStateError" styleClass="state-btn"/>
+                        </HBox>
+                    </HBox>
+
+                    <VBox spacing="12" styleClass="filters-card">
+                        <HBox alignment="BOTTOM_LEFT" spacing="12">
+
+                            <VBox spacing="4" HBox.hgrow="ALWAYS" minWidth="240">
+                                <Label text="Rechercher" styleClass="field-label"/>
+                                <HBox alignment="CENTER_LEFT" spacing="6" styleClass="search-box-wrapper">
+                                    <Label text="🔍" style="-fx-text-fill: #64748B; -fx-font-size: 13px;"/>
+                                    <TextField fx:id="searchInput"
+                                               promptText="Rechercher une adresse, un quartier ou un signalement..."
+                                               styleClass="search-input" HBox.hgrow="ALWAYS"/>
+                                    <Button fx:id="clearSearchBtn" text="✕" visible="false" managed="false"
+                                            onAction="#handleClearSearch" styleClass="btn-icon-ghost"/>
+                                </HBox>
+                            </VBox>
+
+                            <VBox spacing="4" prefWidth="175">
+                                <Label text="Catégorie" styleClass="field-label"/>
+                                <ComboBox fx:id="filterCategory" maxWidth="Infinity" styleClass="filter-combo"/>
+                            </VBox>
+
+                            <VBox spacing="4" prefWidth="175">
+                                <Label text="Statut" styleClass="field-label"/>
+                                <ComboBox fx:id="filterStatus" maxWidth="Infinity" styleClass="filter-combo"/>
+                            </VBox>
+
+                            <VBox spacing="4" prefWidth="160">
+                                <Label text="Date" styleClass="field-label"/>
+                                <ComboBox fx:id="filterDate" maxWidth="Infinity" styleClass="filter-combo"/>
+                            </VBox>
+
+                            <VBox spacing="4" prefWidth="165">
+                                <Label text="Zone géographique" styleClass="field-label"/>
+                                <ComboBox fx:id="filterZone" maxWidth="Infinity" styleClass="filter-combo"/>
+                            </VBox>
+
+                            <HBox alignment="CENTER_RIGHT" spacing="8">
+                                <Button text="Appliquer" onAction="#handleApplyFilters" styleClass="btn-primary"/>
+                                <Button text="⊘  Réinitialiser" onAction="#handleResetFilters" styleClass="btn-outline"/>
+                            </HBox>
+                        </HBox>
+
+                        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="filters-footer">
+                            <Label fx:id="resultCountLabel" text="8 signalements affichés" styleClass="result-count-label"/>
+                            <FlowPane fx:id="activeFilterChips" hgap="6" vgap="6" HBox.hgrow="ALWAYS"/>
+                        </HBox>
+                    </VBox>
+
+                    <StackPane fx:id="mapClipContainer" prefHeight="580" minHeight="540" styleClass="map-wrapper">
+
+                        <StackPane fx:id="mapViewport" styleClass="map-viewport">
+                            <Group fx:id="mapZoomGroup">
+                                <Pane fx:id="mapCanvasPane" prefWidth="1200" prefHeight="720"/>
+                            </Group>
+                        </StackPane>
+
+                        <VBox spacing="6" maxWidth="-Infinity" maxHeight="-Infinity" StackPane.alignment="TOP_RIGHT">
+                            <StackPane.margin>
+                                <Insets top="16" right="16"/>
+                            </StackPane.margin>
+                            <VBox styleClass="zoom-group">
+                                <Button text="+" onAction="#handleZoomIn" styleClass="zoom-btn-top"/>
+                                <Label fx:id="zoomLevelLabel" text="100%" styleClass="zoom-level-label"/>
+                                <Button text="−" onAction="#handleZoomOut" styleClass="zoom-btn-bottom"/>
+                            </VBox>
+                            <Button text="◎" onAction="#handleLocate" styleClass="locate-btn"/>
+                        </VBox>
+
+                        <VBox spacing="6" maxWidth="240" maxHeight="-Infinity" styleClass="legend-card"
+                              StackPane.alignment="BOTTOM_LEFT">
+                            <StackPane.margin>
+                                <Insets bottom="16" left="16"/>
+                            </StackPane.margin>
+                            <Label text="Légende des statuts" styleClass="legend-title"/>
+                            <VBox spacing="5">
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <Circle radius="5" fill="#2878C8"/>
+                                    <Label text="Validé" styleClass="legend-text"/>
+                                </HBox>
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <Circle radius="5" fill="#142D4E"/>
+                                    <Label text="Affecté" styleClass="legend-text"/>
+                                </HBox>
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <Circle radius="5" fill="#FEF3C7" stroke="#B45309" strokeWidth="1.5"/>
+                                    <Label text="Intervention programmée" styleClass="legend-text"/>
+                                </HBox>
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <Circle radius="5" fill="#B45309"/>
+                                    <Label text="Intervention en cours" styleClass="legend-text"/>
+                                </HBox>
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <Circle radius="5" fill="#20A69A"/>
+                                    <Label text="Résolu" styleClass="legend-text"/>
+                                </HBox>
+                            </VBox>
+                        </VBox>
+
+                        <VBox fx:id="desktopPreviewCard" visible="false" managed="false"
+                              spacing="10" maxWidth="320" prefWidth="320" maxHeight="-Infinity"
+                              styleClass="preview-card" StackPane.alignment="TOP_LEFT">
+                            <StackPane.margin>
+                                <Insets top="16" left="16"/>
+                            </StackPane.margin>
+                        </VBox>
+
+                        <StackPane fx:id="mapEmptyOverlay" visible="false" managed="false" styleClass="overlay-backdrop">
+                            <VBox alignment="CENTER" spacing="12" maxWidth="420" maxHeight="-Infinity" styleClass="overlay-card">
+                                <Label text="📍" style="-fx-font-size: 28px; -fx-text-fill: #64748B;"/>
+                                <Label text="Aucun signalement ne correspond à votre recherche."
+                                       styleClass="card-title" wrapText="true" textAlignment="CENTER"/>
+                                <Label text="Modifiez vos filtres ou réinitialisez-les pour afficher les signalements publics disponibles."
+                                       styleClass="body-md" wrapText="true" textAlignment="CENTER"/>
+                                <Button text="⊘  Réinitialiser les filtres" onAction="#handleResetFilters" styleClass="btn-primary"/>
+                            </VBox>
+                        </StackPane>
+
+                        <StackPane fx:id="mapLoadingOverlay" visible="false" managed="false" styleClass="overlay-backdrop">
+                            <VBox alignment="CENTER_LEFT" spacing="10" maxWidth="360" maxHeight="-Infinity" styleClass="overlay-card">
+                                <HBox alignment="CENTER_LEFT" spacing="10">
+                                    <ProgressIndicator prefWidth="22" prefHeight="22"/>
+                                    <Label text="Chargement de la carte…" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2878C8;"/>
+                                </HBox>
+                                <Label text="Récupération des signalements publics validés." styleClass="caption-muted"/>
+                                <Region prefHeight="10" maxWidth="240" styleClass="skeleton-bar"/>
+                                <Region prefHeight="10" maxWidth="160" styleClass="skeleton-bar"/>
+                            </VBox>
+                        </StackPane>
+
+                        <StackPane fx:id="mapErrorOverlay" visible="false" managed="false" styleClass="overlay-backdrop">
+                            <VBox alignment="CENTER" spacing="12" maxWidth="430" maxHeight="-Infinity" styleClass="overlay-card-error">
+                                <Label text="☁" style="-fx-font-size: 32px; -fx-text-fill: #B91C1C;"/>
+                                <Label text="La carte est temporairement indisponible."
+                                       styleClass="card-title" wrapText="true" textAlignment="CENTER"/>
+                                <Label text="Le service cartographique ne répond pas pour le moment. Aucune donnée en temps réel n'est affichée."
+                                       styleClass="body-md" wrapText="true" textAlignment="CENTER"/>
+                                <Button text="↻  Réessayer" onAction="#handleStateNormal" styleClass="btn-primary"/>
+                            </VBox>
+                        </StackPane>
+
+                    </StackPane>
+
+                </VBox>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+</BorderPane>
