@@ -1,12 +1,9 @@
 package view.monProfil.java;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
-
 import javafx.scene.layout.BorderPane;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
-
 /**
  * Interface JavaFX "Mon profil" intégrée depuis le fichier HTML.
  *
