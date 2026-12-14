@@ -1210,13 +1210,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       }
 
+      var UNKNOWN_STATUS_META = {
+        label: 'Statut indisponible',
+        icon: 'help_outline',
+        classes: 'bg-light-surface-variant text-light-on-surface-variant border border-border-default',
+        componentId: 'badge-status-unavailable'
+      };
+
       function createStatusBadgeEl(statusKey) {
-        var meta = STATUS_META[statusKey] || STATUS_META.EN_ATTENTE_VALIDATION;
+        var meta = Object.prototype.hasOwnProperty.call(STATUS_META, statusKey)
+          ? STATUS_META[statusKey]
+          : UNKNOWN_STATUS_META;
         var span = document.createElement('span');
         span.setAttribute('data-component-id', meta.componentId);
         span.setAttribute('data-component-type', 'badge');
         span.setAttribute('data-component-variant', 'status');
-        span.setAttribute('data-report-status', statusKey);
+        span.setAttribute('data-report-status', statusKey || 'UNKNOWN');
         span.setAttribute('role', 'status');
         span.className = 'inline-flex items-center gap-xs px-md py-xs rounded-full whitespace-nowrap ' + meta.classes;
 
