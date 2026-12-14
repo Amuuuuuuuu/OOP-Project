@@ -199,7 +199,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- ===================================================================
          MAIN COLUMN: TOPBAR + CONTENT AREA
     ==================================================================== -->
-    <div class="flex-1 min-w-0 flex flex-col min-h-dvh">
+    <div id="app-main-column" class="flex-1 min-w-0 flex flex-col min-h-dvh">
 
       <!-- TOPBAR (64px) -->
       <header data-component-id="topbar-default" data-component-type="topbar" data-component-variant="default" class="h-16 bg-surface border-b border-border-subtle px-lg sm:px-2xl flex items-center justify-between gap-md sticky top-0 z-20">
@@ -471,6 +471,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       var sidebar = document.getElementById('app-sidebar');
       var sidebarNav = document.getElementById('sidebar-nav');
+      var mainColumn = document.getElementById('app-main-column');
       var collapseBtn = document.getElementById('sidebar-collapse-btn');
       var collapseIcon = document.getElementById('sidebar-collapse-icon');
       var mobileMenuBtn = document.getElementById('mobile-menu-btn');
@@ -513,6 +514,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (w < 768) return 'mobile';
         if (w < 1024) return 'tablet';
         return 'desktop';
+      }
+
+      function getDrawerFocusableElements() {
+        var candidates = sidebar.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        var list = [];
+        for (var i = 0; i < candidates.length; i++) {
+          var el = candidates[i];
+          if (!el.hidden && el.offsetParent !== null && el.getClientRects().length > 0) {
+            list.push(el);
+          }
+        }
+        return list;
       }
 
       function selectNavItem(itemId) {
@@ -574,7 +587,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           link.addEventListener('click', function (e) {
             e.preventDefault();
             selectNavItem(item.id);
-            closeMobileDrawer(false);
+            closeMobileDrawer(true);
           });
 
           sidebarNav.appendChild(link);
@@ -650,15 +663,30 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (isCollapsed) {
           setCollapsed(false);
         }
+        setProfileOpen(false, false);
+        setNotifOpen(false);
+        sidebar.setAttribute('role', 'dialog');
+        sidebar.setAttribute('aria-modal', 'true');
+        sidebar.setAttribute('aria-label', 'Navigation principale');
         sidebar.classList.remove('-translate-x-full');
         mobileScrim.hidden = false;
         mobileMenuBtn.setAttribute('aria-expanded', 'true');
+        mainColumn.setAttribute('inert', '');
+        mainColumn.setAttribute('aria-hidden', 'true');
         document.body.classList.add('overflow-hidden', 'md:overflow-auto');
-        mobileCloseBtn.focus();
+        var focusables = getDrawerFocusableElements();
+        if (focusables.length > 0) {
+          focusables[0].focus();
+        }
       }
 
       function closeMobileDrawer(restoreFocus) {
         if (!isMobileDrawerOpen) {
+          sidebar.removeAttribute('role');
+          sidebar.removeAttribute('aria-modal');
+          sidebar.setAttribute('aria-label', 'Navigation principale CiviTrack');
+          mainColumn.removeAttribute('inert');
+          mainColumn.removeAttribute('aria-hidden');
           document.body.classList.remove('overflow-hidden', 'md:overflow-auto');
           return;
         }
@@ -666,6 +694,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         sidebar.classList.add('-translate-x-full');
         mobileScrim.hidden = true;
         mobileMenuBtn.setAttribute('aria-expanded', 'false');
+        sidebar.removeAttribute('role');
+        sidebar.removeAttribute('aria-modal');
+        sidebar.setAttribute('aria-label', 'Navigation principale CiviTrack');
+        mainColumn.removeAttribute('inert');
+        mainColumn.removeAttribute('aria-hidden');
         document.body.classList.remove('overflow-hidden', 'md:overflow-auto');
         if (restoreFocus && getBreakpoint() === 'mobile') {
           mobileMenuBtn.focus();
@@ -808,6 +841,28 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       });
 
       document.addEventListener('keydown', function (e) {
+        if (isMobileDrawerOpen && e.key === 'Tab') {
+          var focusables = getDrawerFocusableElements();
+          if (focusables.length === 0) {
+            e.preventDefault();
+            return;
+          }
+          var first = focusables[0];
+          var last = focusables[focusables.length - 1];
+          if (e.shiftKey) {
+            if (document.activeElement === first || !sidebar.contains(document.activeElement)) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else {
+            if (document.activeElement === last || !sidebar.contains(document.activeElement)) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+          return;
+        }
+
         if (e.key === 'Escape') {
           if (!profileDropdown.hidden) {
             setProfileOpen(false, false);
