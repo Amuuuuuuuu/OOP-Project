@@ -55,7 +55,7 @@
                 <Region HBox.hgrow="ALWAYS"/>
 
                 <Button text="Connexion" styleClass="btn-outline"/>
-                <Button text="Inscription" styleClass="btn-nav-primary"/>
+                <Button text="Inscription" onAction="#handleGoToRegister" styleClass="btn-nav-primary"/>
             </HBox>
         </top>
 
@@ -155,7 +155,8 @@
                         <VBox alignment="CENTER" spacing="6">
                             <HBox alignment="CENTER" spacing="4">
                                 <Label text="Vous n'avez pas encore de compte ?" styleClass="footer-text"/>
-                                <Hyperlink text="Créer un compte" styleClass="link-strong"/>
+                                <Hyperlink text="Créer un compte" onAction="#handleGoToRegister"
+                                           styleClass="link-strong"/>
                             </HBox>
                             <Label text="L'inscription en ligne est réservée aux comptes Citoyens."
                                    styleClass="small-note"/>

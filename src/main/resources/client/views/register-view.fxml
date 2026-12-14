@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.SVGPath?>
+
+<!--
+    Page d'inscription citoyen CiviTrack (maquette civitrack_inscription.html).
+    Structure :
+      - top    : barre de navigation (la même que sur la page de connexion)
+      - center : carte blanche avec le formulaire d'inscription
+    Les fx:id sont reliés aux attributs @FXML de RegisterController.
+-->
+<BorderPane xmlns="http://javafx.com/javafx/27"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="client.controller.RegisterController"
+            stylesheets="@../styles/client.css"
+            styleClass="page-root">
+
+    <!-- ===================== 1. BARRE DE NAVIGATION ===================== -->
+    <top>
+        <HBox styleClass="navbar" alignment="CENTER_LEFT" spacing="22">
+            <StackPane styleClass="logo-box">
+                <Circle radius="7" styleClass="logo-dot"/>
+            </StackPane>
+            <Label text="CiviTrack" styleClass="app-name"/>
+
+            <!-- Liens (pages pas encore créées en JavaFX) -->
+            <Hyperlink text="Carte publique" styleClass="nav-link"/>
+            <Hyperlink text="Créer un signalement" styleClass="nav-link"/>
+            <Hyperlink text="Suivre mon signalement" styleClass="nav-link">
+                <graphic>
+                    <SVGPath styleClass="icon" scaleX="0.7" scaleY="0.7"
+                             content="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/>
+                </graphic>
+            </Hyperlink>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <!-- Ici, c'est "Inscription" qui est le bouton actif -->
+            <Button text="Connexion" onAction="#handleGoToLogin" styleClass="btn-plain"/>
+            <Button text="Inscription" styleClass="btn-outline"/>
+        </HBox>
+    </top>
+
+    <!-- ===================== 2. CONTENU CENTRAL ===================== -->
+    <center>
+        <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="page-scroll">
+            <VBox alignment="CENTER">
+                <padding>
+                    <Insets top="40" right="20" bottom="40" left="20"/>
+                </padding>
+
+                <!-- ===== Carte d'inscription ===== -->
+                <VBox styleClass="card" spacing="18" maxWidth="504">
+
+                    <!-- Titre -->
+                    <VBox alignment="CENTER" spacing="8">
+                        <Label text="Créer un compte citoyen" styleClass="card-title"/>
+                        <Label text="Rejoignez CiviTrack pour suivre vos signalements et accéder à votre espace citoyen."
+                               wrapText="true" styleClass="subtitle, text-center"/>
+                    </VBox>
+
+                    <!-- Message global (affiché après "Créer mon compte") -->
+                    <Label fx:id="feedbackLabel" wrapText="true" maxWidth="Infinity"
+                           styleClass="feedback, feedback-info"/>
+
+                    <!-- Nom complet -->
+                    <VBox spacing="8">
+                        <HBox>
+                            <Label text="Nom complet" styleClass="field-label"/>
+                            <Label text=" *" styleClass="required-star"/>
+                        </HBox>
+                        <TextField fx:id="fullNameField"
+                                   promptText="Amira Ben Salem"
+                                   maxWidth="Infinity"
+                                   onAction="#handleRegister"
+                                   styleClass="input"/>
+                        <Label fx:id="fullNameError" styleClass="field-error"/>
+                    </VBox>
+
+                    <!-- Adresse e-mail -->
+                    <VBox spacing="8">
+                        <HBox>
+                            <Label text="Adresse e-mail" styleClass="field-label"/>
+                            <Label text=" *" styleClass="required-star"/>
+                        </HBox>
+                        <TextField fx:id="emailField"
+                                   promptText="exemple@domaine.tn"
+                                   maxWidth="Infinity"
+                                   onAction="#handleRegister"
+                                   styleClass="input"/>
+                        <Label fx:id="emailError" styleClass="field-error"/>
+                    </VBox>
+
+                    <!-- Mot de passe (masqué / en clair + bouton œil) -->
+                    <VBox spacing="8">
+                        <HBox>
+                            <Label text="Mot de passe" styleClass="field-label"/>
+                            <Label text=" *" styleClass="required-star"/>
+                        </HBox>
+                        <StackPane alignment="CENTER_RIGHT">
+                            <PasswordField fx:id="passwordField"
+                                           promptText="Saisissez un mot de passe"
+                                           maxWidth="Infinity"
+                                           onAction="#handleRegister"
+                                           styleClass="input, input-password"/>
+                            <TextField fx:id="passwordVisibleField"
+                                       promptText="Saisissez un mot de passe"
+                                       maxWidth="Infinity"
+                                       onAction="#handleRegister"
+                                       visible="false"
+                                       styleClass="input, input-password"/>
+                            <Button onAction="#handleTogglePassword" styleClass="eye-btn">
+                                <StackPane.margin>
+                                    <Insets right="8"/>
+                                </StackPane.margin>
+                                <graphic>
+                                    <SVGPath styleClass="icon" scaleX="0.8" scaleY="0.8"
+                                             content="M12 5C7 5 2.7 8.1 1 12.5 2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+                                </graphic>
+                            </Button>
+                        </StackPane>
+                        <Label fx:id="passwordError" styleClass="field-error"/>
+                    </VBox>
+
+                    <!-- Téléphone (facultatif : pas d'étoile) -->
+                    <VBox spacing="8">
+                        <Label text="Téléphone" styleClass="field-label"/>
+                        <TextField fx:id="phoneField"
+                                   promptText="+216 20 000 000"
+                                   maxWidth="Infinity"
+                                   onAction="#handleRegister"
+                                   styleClass="input"/>
+                        <Label fx:id="phoneError" styleClass="field-error"/>
+                    </VBox>
+
+                    <!-- Conditions d'utilisation -->
+                    <VBox spacing="8">
+                        <CheckBox fx:id="termsCheckBox"
+                                  text="J'accepte les conditions générales d'utilisation et la politique de confidentialité. *"
+                                  wrapText="true" maxWidth="Infinity"
+                                  styleClass="terms-checkbox"/>
+                        <Label fx:id="termsError" wrapText="true" styleClass="field-error"/>
+                    </VBox>
+
+                    <!-- Bouton principal -->
+                    <Button fx:id="registerButton"
+                            text="Créer mon compte"
+                            onAction="#handleRegister"
+                            maxWidth="Infinity"
+                            styleClass="primary-button"/>
+
+                    <Separator/>
+
+                    <!-- Bas de carte -->
+                    <VBox alignment="CENTER" spacing="6">
+                        <HBox alignment="CENTER" spacing="4">
+                            <Label text="Déjà inscrit ?" styleClass="footer-text"/>
+                            <Hyperlink text="Se connecter" onAction="#handleGoToLogin"
+                                       styleClass="link-strong"/>
+                        </HBox>
+                        <Label text="L'inscription en ligne est réservée aux comptes Citoyens."
+                               styleClass="small-note"/>
+                        <Hyperlink text="←  Retour à la carte publique" styleClass="back-link">
+                            <VBox.margin>
+                                <Insets top="14"/>
+                            </VBox.margin>
+                        </Hyperlink>
+                    </VBox>
+                </VBox>
+            </VBox>
+        </ScrollPane>
+    </center>
+</BorderPane>

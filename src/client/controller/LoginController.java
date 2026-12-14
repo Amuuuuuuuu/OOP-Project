@@ -1,5 +1,6 @@
 package client.controller;
 
+import client.ViewNavigator;
 import client.http.AuthApi;
 import client.http.AuthApi.ApiException;
 import client.http.AuthApi.SessionResponse;
@@ -68,6 +69,7 @@ public final class LoginController {
 
     private AuthApi authApi;
     private SessionManager sessionManager;
+    private ViewNavigator navigator;
 
     /** Appelée automatiquement par JavaFX après le chargement du FXML. */
     public void initialize() {
@@ -98,6 +100,18 @@ public final class LoginController {
     public void configure(AuthApi authApi, SessionManager sessionManager) {
         this.authApi = java.util.Objects.requireNonNull(authApi);
         this.sessionManager = java.util.Objects.requireNonNull(sessionManager);
+    }
+
+    public void setNavigator(ViewNavigator navigator) {
+        this.navigator = navigator;
+    }
+
+    /** Bouton "Inscription" (en haut) et lien "Créer un compte" (en bas). */
+    @FXML
+    private void handleGoToRegister() {
+        if (navigator != null) {
+            navigator.showRegister();
+        }
     }
 
     // =====================================================================

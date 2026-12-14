@@ -204,3 +204,46 @@
     -fx-cursor: hand;
 }
 .btn-text:hover { -fx-background-color: #e8f0fc; }
+
+/* ---------- Page d'inscription ---------- */
+.text-center { -fx-text-alignment: center; }
+
+/* Case "J'accepte les conditions..." */
+.terms-checkbox {
+    -fx-font-size: 14px;
+    -fx-text-fill: #263445;
+    -fx-cursor: hand;
+}
+.terms-checkbox > .box {
+    -fx-background-color: white;
+    -fx-border-color: #c9d0da;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+.terms-checkbox:selected > .box {
+    -fx-background-color: #2a78c8;
+    -fx-border-color: #2a78c8;
+}
+.terms-checkbox:selected > .box > .mark {
+    -fx-background-color: white;
+}
+/* Case en erreur : bordure rouge */
+.terms-checkbox.checkbox-invalid > .box {
+    -fx-border-color: #d6303b;
+    -fx-border-width: 2;
+}
+
+/* Bouton de la barre du haut, version blanche (ex. "Connexion" sur la page d'inscription) */
+.btn-plain {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 14;
+    -fx-background-color: white;
+    -fx-text-fill: #13294b;
+    -fx-border-color: #c9d0da;
+    -fx-border-width: 1;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-cursor: hand;
+}
+.btn-plain:hover { -fx-background-color: #eef1f5; }
