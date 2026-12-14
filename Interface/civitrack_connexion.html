@@ -636,6 +636,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         loginEmail.focus();
       });
 
+      var drawerTriggerEl = null;
+
       // Forgot Password Recovery Dialog (focus-trapped)
       function getRecoveryFocusables() {
         return Array.prototype.slice.call(
@@ -646,12 +648,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       function setRecoveryLoading(loading) {
         isRecoverySubmitting = loading;
         recoverySubmitBtn.disabled = loading;
+        recoveryCloseBtn.disabled = loading;
+        recoveryCancelBtn.disabled = loading;
         recoverySubmitSpinner.hidden = !loading;
         recoverySubmitLabel.textContent = loading ? 'Vérification en cours…' : 'Envoyer la demande';
         recoveryLoadingStatus.textContent = loading ? 'Vérification en cours…' : '';
       }
 
       function openRecoveryModal(triggerEl) {
+        if (!mobileNavBackdrop.hidden || !recoveryBackdrop.hidden) return;
         recoveryTriggerEl = triggerEl || document.activeElement;
         recoveryApiGap.hidden = true;
         recoveryErrorBanner.hidden = true;
@@ -669,7 +674,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       function closeRecoveryModal() {
-        if (recoveryBackdrop.hidden) return;
+        if (isRecoverySubmitting || recoveryBackdrop.hidden) return;
         recoveryBackdrop.hidden = true;
         recoveryDialog.hidden = true;
         recoveryDialog.removeAttribute('open');
@@ -758,10 +763,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         appRoot.inert = false;
         appRoot.removeAttribute('aria-hidden');
         mobileNavBtn.setAttribute('aria-expanded', 'false');
-        if (restoreFocus) mobileNavBtn.focus();
+        var target = drawerTriggerEl && document.contains(drawerTriggerEl) ? drawerTriggerEl : mobileNavBtn;
+        drawerTriggerEl = null;
+        if (restoreFocus && target) target.focus();
       }
 
       mobileNavBtn.addEventListener('click', function () {
+        if (!recoveryBackdrop.hidden || !mobileNavBackdrop.hidden) return;
+        drawerTriggerEl = document.activeElement || mobileNavBtn;
         appRoot.inert = true;
         appRoot.setAttribute('aria-hidden', 'true');
         mobileNavBackdrop.hidden = false;
