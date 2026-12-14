@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.Rectangle?>
+<?import javafx.scene.shape.SVGPath?>
+
+<BorderPane xmlns="http://javafx.com/javafx/17"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.example.PrimaryController"
+            prefWidth="1180.0" prefHeight="860.0">
+
+    <!-- BARRE DE NAVIGATION -->
+    <top>
+        <HBox styleClass="navbar" alignment="CENTER_LEFT" spacing="28">
+            <HBox alignment="CENTER_LEFT" spacing="12" onMouseClicked="#onNavigateMap" style="-fx-cursor: hand;">
+                <StackPane styleClass="brand-logo-box">
+                    <SVGPath content="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
+                             fill="transparent" stroke="#2878C8" strokeWidth="1.8" scaleX="0.75" scaleY="0.75"/>
+                </StackPane>
+                <Label text="CiviTrack" styleClass="brand-title"/>
+            </HBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="20">
+                <Button text="Carte publique" styleClass="nav-link" onAction="#onNavigateMap"/>
+                <Button text="Créer un signalement" styleClass="nav-link" onAction="#onNavigateNewReport"/>
+                <Button text="Suivi anonyme" styleClass="nav-link-active" graphicTextGap="8">
+                    <graphic>
+                        <SVGPath content="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.35-4.35"
+                                 fill="transparent" stroke="#2878C8" strokeWidth="2" scaleX="0.7" scaleY="0.7"/>
+                    </graphic>
+                </Button>
+            </HBox>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <HBox alignment="CENTER_RIGHT" spacing="10">
+                <Button text="Connexion" styleClass="btn-secondary" onAction="#onNavigateLogin"/>
+                <Button text="Inscription" styleClass="btn-primary" onAction="#onNavigateRegister"/>
+            </HBox>
+        </HBox>
+    </top>
+
+    <!-- CONTENU PRINCIPAL -->
+    <center>
+        <ScrollPane fitToWidth="true" styleClass="main-scroll">
+            <VBox alignment="TOP_CENTER" spacing="24">
+                <padding>
+                    <Insets top="36" right="24" bottom="48" left="24"/>
+                </padding>
+
+                <!-- Notification Toast -->
+                <HBox fx:id="toastContainer" visible="false" managed="${toastContainer.visible}"
+                      maxWidth="768" alignment="CENTER_LEFT" spacing="12" styleClass="info-banner-primary">
+                    <SVGPath content="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01"
+                             fill="transparent" stroke="#2878C8" strokeWidth="2" scaleX="0.75" scaleY="0.75"/>
+                    <Label fx:id="toastMessageLabel" wrapText="true" HBox.hgrow="ALWAYS"
+                           style="-fx-text-fill: #142D4E; -fx-font-size: 14px;"/>
+                    <Button text="✕" styleClass="btn-icon" onAction="#onCloseToast"/>
+                </HBox>
+
+                <!-- Titre et boutons d'aperçu prototype -->
+                <VBox alignment="CENTER" spacing="8" maxWidth="672">
+                    <Label text="Suivre mon signalement" styleClass="page-title"/>
+                    <Label text="Retrouvez l'évolution de votre signalement grâce à votre référence et votre code de suivi."
+                           wrapText="true" textAlignment="CENTER" styleClass="page-subtitle"/>
+
+                    <HBox alignment="CENTER" spacing="8">
+                        <padding><Insets top="10"/></padding>
+                        <Label text="Aperçu prototype :" styleClass="caption-text"/>
+                        <Button fx:id="demoInitialBtn" text="Formulaire initial" styleClass="btn-demo-active"
+                                onAction="#onDemoInitial"/>
+                        <Button fx:id="demoSuccessBtn" text="Données de démonstration" styleClass="btn-demo"
+                                onAction="#onDemoSuccess"/>
+                        <Button fx:id="demoAuthErrBtn" text="Échec vérification" styleClass="btn-demo"
+                                onAction="#onDemoAuthError"/>
+                        <Button fx:id="demoNetErrBtn" text="Erreur réseau" styleClass="btn-demo"
+                                onAction="#onDemoNetworkError"/>
+                    </HBox>
+                </VBox>
+
+                <!-- CARTE FORMULAIRE -->
+                <VBox maxWidth="560" spacing="20" styleClass="card">
+
+                    <!-- Référence -->
+                    <VBox spacing="6">
+                        <HBox spacing="4">
+                            <Label text="Référence du signalement" styleClass="label-lg"/>
+                            <Label text="*" style="-fx-text-fill: #B91C1C; -fx-font-weight: bold;"/>
+                        </HBox>
+                        <TextField fx:id="trackRefField" promptText="Ex. : CT-2026-00125"
+                                   styleClass="input-field, mono-text"/>
+                        <Label text="Format attendu : CT-AAAA-NNNNN (indiqué lors de l'envoi de votre signalement)."
+                               wrapText="true" styleClass="caption-text"/>
+                        <Label fx:id="errTrackRefLabel" visible="false" managed="${errTrackRefLabel.visible}"
+                               wrapText="true" styleClass="error-text"/>
+                    </VBox>
+
+                    <!-- Code secret -->
+                    <VBox spacing="6">
+                        <HBox spacing="4">
+                            <Label text="Code secret de suivi" styleClass="label-lg"/>
+                            <Label text="*" style="-fx-text-fill: #B91C1C; -fx-font-weight: bold;"/>
+                        </HBox>
+                        <StackPane alignment="CENTER_RIGHT">
+                            <PasswordField fx:id="trackCodePasswordField" promptText="Saisissez votre code secret"
+                                           styleClass="input-field, mono-text"/>
+                            <TextField fx:id="trackCodeTextField" promptText="Saisissez votre code secret"
+                                       visible="false" managed="${trackCodeTextField.visible}"
+                                       styleClass="input-field, mono-text"/>
+                            <Button fx:id="toggleCodeBtn" styleClass="btn-icon" onAction="#onToggleCodeVisibility">
+                                <graphic>
+                                    <SVGPath content="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
+                                             fill="transparent" stroke="#475569" strokeWidth="1.8" scaleX="0.75" scaleY="0.75"/>
+                                </graphic>
+                                <StackPane.margin><Insets right="4"/></StackPane.margin>
+                            </Button>
+                        </StackPane>
+                        <Label text="Le code est masqué par défaut et n'est jamais enregistré dans votre navigateur."
+                               wrapText="true" styleClass="caption-text"/>
+                        <Label fx:id="errTrackCodeLabel" visible="false" managed="${errTrackCodeLabel.visible}"
+                               wrapText="true" styleClass="error-text"/>
+                    </VBox>
+
+                    <!-- Bouton Consulter -->
+                    <Button fx:id="trackSubmitBtn" text="Consulter mon signalement" maxWidth="Infinity"
+                            graphicTextGap="10" styleClass="btn-primary" onAction="#onSubmitTracking">
+                        <graphic>
+                            <SVGPath content="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.35-4.35"
+                                     fill="transparent" stroke="#FFFFFF" strokeWidth="2.2" scaleX="0.75" scaleY="0.75"/>
+                        </graphic>
+                    </Button>
+
+                    <!-- Chargement -->
+                    <HBox fx:id="loadingBanner" visible="false" managed="${loadingBanner.visible}"
+                          alignment="CENTER" spacing="10" styleClass="info-box">
+                        <ProgressIndicator prefWidth="20" prefHeight="20"/>
+                        <Label text="Vérification en cours…" style="-fx-font-weight: bold; -fx-text-fill: #142D4E;"/>
+                    </HBox>
+
+                    <!-- Erreur vérification -->
+                    <VBox fx:id="errorGenericBanner" visible="false" managed="${errorGenericBanner.visible}"
+                          spacing="8" styleClass="error-banner-generic">
+                        <HBox spacing="8" alignment="TOP_LEFT">
+                            <Label text="⚠" style="-fx-text-fill: #B91C1C; -fx-font-size: 16px;"/>
+                            <Label text="Les informations saisies sont incorrectes ou le signalement est inaccessible. Vérifiez votre référence et votre code secret."
+                                   wrapText="true" style="-fx-text-fill: #7F1D1D; -fx-font-size: 14px;" HBox.hgrow="ALWAYS"/>
+                        </HBox>
+                        <HBox alignment="CENTER_RIGHT">
+                            <Button text="Réessayer" styleClass="btn-secondary" onAction="#onRetryTracking"/>
+                        </HBox>
+                    </VBox>
+
+                    <!-- Erreur réseau -->
+                    <VBox fx:id="errorNetworkBanner" visible="false" managed="${errorNetworkBanner.visible}"
+                          spacing="8" styleClass="error-banner-network">
+                        <HBox spacing="8" alignment="TOP_LEFT">
+                            <Label text="☁" style="-fx-text-fill: #B45309; -fx-font-size: 16px;"/>
+                            <VBox spacing="2" HBox.hgrow="ALWAYS">
+                                <Label text="Service temporairement indisponible" styleClass="label-lg"/>
+                                <Label text="La vérification n'a pas pu aboutir pour le moment. Veuillez réessayer ultérieurement."
+                                       wrapText="true" style="-fx-text-fill: #475569; -fx-font-size: 14px;"/>
+                            </VBox>
+                        </HBox>
+                        <HBox alignment="CENTER_RIGHT">
+                            <Button text="Réessayer" styleClass="btn-secondary" onAction="#onRetryTracking"/>
+                        </HBox>
+                    </VBox>
+
+                    <!-- Note de confidentialité -->
+                    <HBox spacing="10" alignment="TOP_LEFT"
+                          style="-fx-border-color: #E2E8F0 transparent transparent transparent; -fx-padding: 14 0 0 0;">
+                        <SVGPath content="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4"
+                                 fill="transparent" stroke="#20A69A" strokeWidth="1.8" scaleX="0.75" scaleY="0.75"/>
+                        <Label text="Vos informations de suivi restent confidentielles. Le code secret est nécessaire pour accéder aux détails de votre signalement."
+                               wrapText="true" styleClass="caption-text" HBox.hgrow="ALWAYS"/>
+                    </HBox>
+                </VBox>
+
+                <!-- Note technique API -->
+                <HBox maxWidth="560" spacing="10" alignment="TOP_LEFT" styleClass="info-banner-primary">
+                    <SVGPath content="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01"
+                             fill="transparent" stroke="#2878C8" strokeWidth="1.8" scaleX="0.8" scaleY="0.8"/>
+                    <Label text="Prototype UI : l'endpoint POST /api/public/signalements/tracking (corps : reference, codeSuivi) ainsi que la limitation de débit (rate limiting) relèvent du backend et ne sont pas encore exposés dans la base actuelle."
+                           wrapText="true" style="-fx-text-fill: #142D4E; -fx-font-size: 12px;" HBox.hgrow="ALWAYS"/>
+                </HBox>
+
+                <!-- SECTION RÉSULTAT (MASQUÉE PAR DÉFAUT) -->
+                <VBox fx:id="resultSection" visible="false" managed="${resultSection.visible}"
+                      maxWidth="768" spacing="16">
+
+                    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="info-banner-primary">
+                        <SVGPath content="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01"
+                                 fill="transparent" stroke="#2878C8" strokeWidth="1.8" scaleX="0.8" scaleY="0.8"/>
+                        <Label text="Données de démonstration — Aperçu de l'écran de résultat après vérification réussie."
+                               wrapText="true" HBox.hgrow="ALWAYS"
+                               style="-fx-text-fill: #142D4E; -fx-font-size: 12px; -fx-font-weight: bold;"/>
+                        <Button text="Masquer l'aperçu" styleClass="btn-secondary" onAction="#onDemoInitial"/>
+                    </HBox>
+
+                    <VBox spacing="20" styleClass="card">
+                        <VBox spacing="10"
+                              style="-fx-border-color: transparent transparent #E2E8F0 transparent; -fx-padding: 0 0 16 0;">
+                            <HBox alignment="CENTER_LEFT">
+                                <Label fx:id="resultRefLabel" text="CT-2026-00125" styleClass="ref-badge, mono-text"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label text="En cours" styleClass="status-badge-progress"/>
+                            </HBox>
+                            <Label text="Affaissement de chaussée et fuite d'eau rue de la Liberté"
+                                   wrapText="true" styleClass="section-heading"/>
+                            <Label text="Créé le 12 déc. 2026 à 09:42" styleClass="caption-text, mono-text"/>
+                        </VBox>
+
+                        <HBox spacing="12" alignment="TOP_LEFT" styleClass="status-box-progress">
+                            <VBox spacing="4" HBox.hgrow="ALWAYS">
+                                <Label text="Statut actuel : En cours de traitement" styleClass="card-title"/>
+                                <Label text="Votre signalement a été validé et pris en charge. Une équipe technique municipale a été mandatée pour intervenir sur site."
+                                       wrapText="true" style="-fx-font-size: 14px;"/>
+                            </VBox>
+                        </HBox>
+
+                        <VBox spacing="12">
+                            <Label text="Historique public de suivi" styleClass="card-title"/>
+                            <VBox spacing="16" styleClass="timeline-container">
+                                <VBox spacing="4">
+                                    <HBox alignment="CENTER_LEFT" spacing="8">
+                                        <Circle radius="5" fill="#4338CA"/>
+                                        <Label text="Nouveau" style="-fx-text-fill: #4338CA; -fx-font-weight: bold; -fx-font-size: 12px;"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label text="12 déc. 2026 • 09:42" styleClass="caption-text, mono-text"/>
+                                    </HBox>
+                                    <Label text="Signalement déposé via le portail public et transmis pour vérification initiale."
+                                           wrapText="true" style="-fx-text-fill: #475569; -fx-font-size: 14px;"/>
+                                </VBox>
+
+                                <VBox spacing="4">
+                                    <HBox alignment="CENTER_LEFT" spacing="8">
+                                        <Circle radius="5" fill="#B45309"/>
+                                        <Label text="En cours" style="-fx-text-fill: #B45309; -fx-font-weight: bold; -fx-font-size: 12px;"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label text="13 déc. 2026 • 14:15" styleClass="caption-text, mono-text"/>
+                                    </HBox>
+                                    <Label text="Intervention planifiée par les services techniques de voirie. Sécurisation provisoire du périmètre programmée."
+                                           wrapText="true" style="-fx-text-fill: #475569; -fx-font-size: 14px;"/>
+                                </VBox>
+                            </VBox>
+                        </VBox>
+
+                        <VBox spacing="12"
+                              style="-fx-border-color: #E2E8F0 transparent transparent transparent; -fx-padding: 16 0 0 0;">
+                            <Label text="Description du signalement" styleClass="card-title"/>
+                            <Label text="Écoulement d'eau continu au niveau de la chaussée ayant provoqué un affaissement sur environ un mètre carré, gênant le passage des véhicules et des piétons."
+                                   wrapText="true" style="-fx-font-size: 14px;"/>
+
+                            <GridPane hgap="12" vgap="12">
+                                <columnConstraints>
+                                    <ColumnConstraints percentWidth="50"/>
+                                    <ColumnConstraints percentWidth="50"/>
+                                </columnConstraints>
+                                <VBox spacing="4" styleClass="info-box" GridPane.columnIndex="0">
+                                    <Label text="Catégorie" styleClass="caption-text"/>
+                                    <Label text="Dégradation de chaussée" styleClass="label-lg"/>
+                                </VBox>
+                                <VBox spacing="4" styleClass="info-box" GridPane.columnIndex="1">
+                                    <Label text="Localisation publique" styleClass="caption-text"/>
+                                    <Label text="Rue de la Liberté, Tunis — Secteur Centre" wrapText="true" styleClass="label-lg"/>
+                                </VBox>
+                            </GridPane>
+                        </VBox>
+
+                        <VBox spacing="12"
+                              style="-fx-border-color: #E2E8F0 transparent transparent transparent; -fx-padding: 16 0 0 0;">
+                            <Label text="Photos publiques" styleClass="card-title"/>
+                            <VBox maxWidth="340" styleClass="info-box" spacing="8">
+                                <StackPane>
+                                    <Rectangle width="316" height="150" arcWidth="8" arcHeight="8" fill="#E2E8F0"/>
+                                    <Label text="Aperçu photo terrain" style="-fx-text-fill: #475569; -fx-font-weight: bold;"/>
+                                </StackPane>
+                                <Label text="Vue d'ensemble — Pièce jointe publique (données de démonstration)"
+                                       wrapText="true" styleClass="caption-text"/>
+                            </VBox>
+                        </VBox>
+
+                        <HBox alignment="CENTER_LEFT" spacing="12"
+                              style="-fx-border-color: #E2E8F0 transparent transparent transparent; -fx-padding: 16 0 0 0;">
+                            <Button text="Voir les détails publics" styleClass="btn-primary" onAction="#onViewPublicDetails"/>
+                            <Button text="Lier à mon compte" styleClass="btn-secondary" onAction="#onLinkAccount"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Button text="Retour à la carte" styleClass="nav-link" onAction="#onNavigateMap"/>
+                        </HBox>
+                    </VBox>
+                </VBox>
+
+            </VBox>
+        </ScrollPane>
+    </center>
+</BorderPane>
