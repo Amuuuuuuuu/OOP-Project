@@ -3,38 +3,63 @@ package view.mesSignalements.java;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import javafx.scene.web.WebView;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.web.WebEngine;
+import javafx.scene.web.WebView;
 
 /**
- * Vue JavaFX affichant l'interface HTML « Mes signalements ».
- *
- * Cette classe est une vue intégrable dans une Scene existante.
- * Elle ne crée pas de nouvelle Application.
+ * Vue JavaFX qui affiche le HTML original dans un WebView.
+ * Le fichier HTML n'est pas modifié.
  */
 public class mesSignalements extends BorderPane {
 
+    private final WebView webView;
+    private final WebEngine webEngine;
+
     public mesSignalements() {
-        WebView webView = new WebView();
+        webView = new WebView();
+        webEngine = webView.getEngine();
 
-        // Autorise l'exécution du JavaScript présent dans le fichier HTML.
-        webView.getEngine().setJavaScriptEnabled(true);
-
-        // Le dossier src/view/... est conservé tel quel dans ton projet.
-        Path htmlPath = Path.of(
-            System.getProperty("user.dir"),
-            "src", "view", "mesSignalements", "resources",
-            "mesSignalements.html"
-        );
-
-        if (!Files.isRegularFile(htmlPath)) {
-            throw new IllegalStateException(
-                "Fichier HTML introuvable : " + htmlPath.toAbsolutePath()
-            );
-        }
-
-        webView.getEngine().load(htmlPath.toUri().toString());
+        // Active le JavaScript utilisé par l'interface HTML.
+        webEngine.setJavaScriptEnabled(true);
 
         setCenter(webView);
+        setPrefSize(1200, 800);
+
+        loadHtml();
+    }
+
+    private void loadHtml() {
+        Path htmlPath = Path.of(
+            "src", "view", "mesSignalements", "resources", "mesSignalements.html"
+        );
+
+        // Cas 1 : lancement depuis la racine du projet.
+        if (Files.isRegularFile(htmlPath)) {
+            webEngine.load(htmlPath.toAbsolutePath().toUri().toString());
+            return;
+        }
+
+        // Cas 2 : HTML copié dans les ressources du classpath par Maven.
+        var resource = getClass().getResource(
+            "/view/mesSignalements/resources/mesSignalements.html"
+        );
+
+        if (resource != null) {
+            webEngine.load(resource.toExternalForm());
+            return;
+        }
+
+        throw new IllegalStateException(
+            "Fichier HTML introuvable : " + htmlPath.toAbsolutePath()
+        );
+    }
+
+    public WebView getWebView() {
+        return webView;
+    }
+
+    public WebEngine getWebEngine() {
+        return webEngine;
     }
 }

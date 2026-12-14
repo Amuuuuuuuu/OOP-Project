@@ -1,15 +1,15 @@
 package view.monProfil.java;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
+
 import javafx.scene.layout.BorderPane;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
+
 /**
- * Interface JavaFX "Mon profil" intégrée depuis le fichier HTML.
- *
- * À intégrer dans l'application JavaFX existante :
- *     MonProfil page = new MonProfil();
- *     scene.setRoot(page); // ou container.setCenter(page);
+ * Vue JavaFX qui affiche le HTML original dans un WebView.
+ * Le fichier HTML n'est pas modifié.
  */
 public class monProfil extends BorderPane {
 
@@ -20,6 +20,9 @@ public class monProfil extends BorderPane {
         webView = new WebView();
         webEngine = webView.getEngine();
 
+        // Active le JavaScript utilisé par l'interface HTML.
+        webEngine.setJavaScriptEnabled(true);
+
         setCenter(webView);
         setPrefSize(1200, 800);
 
@@ -27,25 +30,28 @@ public class monProfil extends BorderPane {
     }
 
     private void loadHtml() {
-        // Chemin correspondant exactement à l'arborescence demandée.
         Path htmlPath = Path.of(
             "src", "view", "monProfil", "resources", "monProfil.html"
         );
 
-        if (Files.exists(htmlPath)) {
+        // Cas 1 : lancement depuis la racine du projet.
+        if (Files.isRegularFile(htmlPath)) {
             webEngine.load(htmlPath.toAbsolutePath().toUri().toString());
             return;
         }
 
-        // Solution de secours si le HTML est placé dans le classpath.
-        var resource = getClass().getResource("/view/monProfil/resources/monProfil.html");
+        // Cas 2 : HTML copié dans les ressources du classpath par Maven.
+        var resource = getClass().getResource(
+            "/view/monProfil/resources/monProfil.html"
+        );
+
         if (resource != null) {
             webEngine.load(resource.toExternalForm());
             return;
         }
 
         throw new IllegalStateException(
-            "Fichier introuvable : " + htmlPath.toAbsolutePath()
+            "Fichier HTML introuvable : " + htmlPath.toAbsolutePath()
         );
     }
 

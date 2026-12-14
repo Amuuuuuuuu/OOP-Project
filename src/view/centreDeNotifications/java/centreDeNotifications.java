@@ -8,8 +8,8 @@ import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
 
 /**
- * Composant JavaFX pour le centre de notifications CiviTrack.
- * Le fichier HTML original est affiché dans un WebView.
+ * Vue JavaFX qui affiche le HTML original dans un WebView.
+ * Le fichier HTML n'est pas modifié.
  */
 public class centreDeNotifications extends BorderPane {
 
@@ -20,6 +20,9 @@ public class centreDeNotifications extends BorderPane {
         webView = new WebView();
         webEngine = webView.getEngine();
 
+        // Active le JavaScript utilisé par l'interface HTML.
+        webEngine.setJavaScriptEnabled(true);
+
         setCenter(webView);
         setPrefSize(1200, 800);
 
@@ -28,15 +31,16 @@ public class centreDeNotifications extends BorderPane {
 
     private void loadHtml() {
         Path htmlPath = Path.of(
-            "src", "view", "centreDeNotifications", "resources",
-            "centreDeNotifications.html"
+            "src", "view", "centreDeNotifications", "resources", "centreDeNotifications.html"
         );
 
-        if (Files.exists(htmlPath)) {
+        // Cas 1 : lancement depuis la racine du projet.
+        if (Files.isRegularFile(htmlPath)) {
             webEngine.load(htmlPath.toAbsolutePath().toUri().toString());
             return;
         }
 
+        // Cas 2 : HTML copié dans les ressources du classpath par Maven.
         var resource = getClass().getResource(
             "/view/centreDeNotifications/resources/centreDeNotifications.html"
         );
