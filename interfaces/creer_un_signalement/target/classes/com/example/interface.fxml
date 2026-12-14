@@ -1,0 +1,396 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+<?import javafx.scene.text.Text?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.example.PrimaryController">
+
+    <!-- BARRE DE NAVIGATION SUPÉRIEURE -->
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="16" styleClass="top-header">
+            <StackPane prefHeight="36" prefWidth="36"
+                       style="-fx-background-color: #FFFFFF; -fx-border-color: #E2E8F0; -fx-border-radius: 8; -fx-background-radius: 8;">
+                <Rectangle fill="#2878C8" height="18" width="18" arcWidth="4" arcHeight="4"/>
+            </StackPane>
+            <Label styleClass="brand-title" text="CiviTrack"/>
+
+            <Button onAction="#handleNavMap" styleClass="nav-link" text="Carte publique"/>
+            <Button styleClass="nav-link, nav-link-active" text="Signaler un problème"/>
+            <Button onAction="#handleNavTrack" styleClass="nav-link" text="Suivre un signalement"/>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Button onAction="#handleNavLogin" styleClass="btn-secondary" text="Se connecter"/>
+            <Button onAction="#handleRestartWizard" styleClass="btn-primary" text="+ Créer un signalement"/>
+        </HBox>
+    </top>
+
+    <!-- ESPACE DE TRAVAIL PRINCIPAL -->
+    <center>
+        <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-background: #F4F7FA;">
+            <StackPane alignment="TOP_CENTER">
+                <VBox maxWidth="896" spacing="20">
+                    <padding>
+                        <Insets bottom="48" left="24" right="24" top="24"/>
+                    </padding>
+
+                    <!-- Toast de notification prototype -->
+                    <HBox fx:id="toastBanner" alignment="CENTER_LEFT" managed="false" spacing="12"
+                          styleClass="banner-info" visible="false">
+                        <Label style="-fx-text-fill: #2878C8; -fx-font-size: 16px; -fx-font-weight: bold;" text="ℹ"/>
+                        <Label fx:id="toastMessage" style="-fx-text-fill: #142D4E; -fx-font-size: 14px;"
+                               wrapText="true" HBox.hgrow="ALWAYS"/>
+                        <Button onAction="#handleCloseToast"
+                                style="-fx-background-color: transparent; -fx-text-fill: #142D4E; -fx-cursor: hand;"
+                                text="✕"/>
+                    </HBox>
+
+                    <!-- En-tête de page + Sélecteur de mode -->
+                    <HBox alignment="BOTTOM_LEFT" spacing="16">
+                        <VBox spacing="4" HBox.hgrow="ALWAYS">
+                            <HBox alignment="CENTER_LEFT" spacing="12">
+                                <Label styleClass="page-title" text="Créer un signalement"/>
+                                <Label fx:id="stepCounterBadge" styleClass="step-badge" text="Étape 1 sur 6"/>
+                            </HBox>
+                            <Label styleClass="body-muted"
+                                   text="Signalez un problème sur l'espace public en suivant les étapes ci-dessous."/>
+                        </VBox>
+
+                        <HBox alignment="CENTER_LEFT" spacing="8"
+                              style="-fx-background-color: #FFFFFF; -fx-border-color: #E2E8F0; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 6 12 6 12;">
+                            <Label styleClass="caption-text" text="Mode :"/>
+                            <ToggleButton fx:id="anonModeBtn" onAction="#handleSelectAnonMode"
+                                          selected="true" styleClass="toggle-pill" text="Visiteur anonyme"/>
+                            <ToggleButton fx:id="citizenModeBtn" onAction="#handleSelectCitizenMode"
+                                          styleClass="toggle-pill" text="Citoyen connecté"/>
+                        </HBox>
+                    </HBox>
+
+                    <!-- Barre de progression en 6 étapes -->
+                    <GridPane fx:id="stepperGrid" hgap="8" styleClass="card-surface" vgap="8">
+                        <padding>
+                            <Insets bottom="16" left="16" right="16" top="16"/>
+                        </padding>
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="16.66"/>
+                            <ColumnConstraints percentWidth="16.66"/>
+                            <ColumnConstraints percentWidth="16.66"/>
+                            <ColumnConstraints percentWidth="16.66"/>
+                            <ColumnConstraints percentWidth="16.66"/>
+                            <ColumnConstraints percentWidth="16.66"/>
+                        </columnConstraints>
+                    </GridPane>
+
+                    <!-- Carte principale de l'assistant -->
+                    <VBox spacing="24" styleClass="card-surface">
+                        <padding>
+                            <Insets bottom="28" left="28" right="28" top="28"/>
+                        </padding>
+
+                        <StackPane alignment="TOP_LEFT">
+                            <!-- ================= ÉTAPE 1 : DESCRIPTION ================= -->
+                            <VBox fx:id="step1Panel" spacing="20">
+                                <VBox spacing="4" styleClass="section-divider">
+                                    <Label styleClass="section-heading" text="Décrivez le problème"/>
+                                    <Label styleClass="body-muted"
+                                           text="Donnez-nous les informations nécessaires pour comprendre le problème signalé."/>
+                                </VBox>
+
+                                <VBox spacing="6">
+                                    <HBox>
+                                        <Label styleClass="field-label" text="Titre *"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label fx:id="titreCounter" styleClass="caption-text, mono-text" text="0 / 120"/>
+                                    </HBox>
+                                    <TextField fx:id="titreField"
+                                               promptText="Ex. : Nid-de-poule profond avenue de la République"/>
+                                    <Label fx:id="errTitre" managed="false" styleClass="error-text" visible="false"/>
+                                </VBox>
+
+                                <VBox spacing="6">
+                                    <HBox>
+                                        <Label styleClass="field-label" text="Description *"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label fx:id="descCounter" styleClass="caption-text, mono-text" text="0 / 1000"/>
+                                    </HBox>
+                                    <TextArea fx:id="descField" prefRowCount="4"
+                                              promptText="Précisez l'ampleur du problème, les risques éventuels pour les usagers..."
+                                              wrapText="true"/>
+                                    <Label fx:id="errDesc" managed="false" styleClass="error-text" visible="false"/>
+                                </VBox>
+
+                                <VBox spacing="6">
+                                    <Label styleClass="field-label" text="Catégorie du problème *"/>
+                                    <ComboBox fx:id="categoryCombo" maxWidth="1.7976931348623157E308"
+                                              promptText="Sélectionnez une catégorie"/>
+                                    <Label styleClass="caption-text"
+                                           text="La catégorie sélectionnée détermine le questionnaire affiché à l'étape 3."/>
+                                    <Label fx:id="errCategory" managed="false" styleClass="error-text" visible="false"/>
+                                </VBox>
+                            </VBox>
+
+                            <!-- ================= ÉTAPE 2 : LOCALISATION ================= -->
+                            <VBox fx:id="step2Panel" managed="false" spacing="18" visible="false">
+                                <VBox spacing="4" styleClass="section-divider">
+                                    <Label styleClass="section-heading" text="Où se situe le problème ?"/>
+                                    <Label styleClass="body-muted"
+                                           text="Utilisez votre position GPS ou saisissez directement des coordonnées géographiques valides."/>
+                                </VBox>
+
+                                <HBox spacing="10">
+                                    <TextField fx:id="locSearchInput"
+                                               promptText="Rechercher une adresse ou un repère..."
+                                               HBox.hgrow="ALWAYS"/>
+                                    <Button onAction="#handleSearchLocation" styleClass="btn-secondary" text="Rechercher"/>
+                                    <Button onAction="#handleUseGps" styleClass="btn-soft-primary"
+                                            text="⌖ Utiliser ma position actuelle"/>
+                                </HBox>
+
+                                <HBox fx:id="locStatusBanner" managed="false" styleClass="sub-card" visible="false">
+                                    <Label fx:id="locStatusText" styleClass="body-muted" wrapText="true"/>
+                                </HBox>
+
+                                <!-- Carte vectorielle interactive -->
+                                <Pane fx:id="mapBox" onMouseClicked="#handleMapClick" prefHeight="250"
+                                      styleClass="map-canvas">
+                                    <Rectangle arcHeight="8" arcWidth="8" fill="#DCEFE8" height="75" layoutX="40"
+                                               layoutY="30" stroke="#B6DDD0" width="140"/>
+                                    <Rectangle fill="#FFFFFF" height="75" layoutX="210" layoutY="30" stroke="#E2E8F0"
+                                               width="160"/>
+                                    <Rectangle fill="#FFFFFF" height="75" layoutX="400" layoutY="30" stroke="#E2E8F0"
+                                               width="180"/>
+                                    <Rectangle fill="#FFFFFF" height="85" layoutX="40" layoutY="135" stroke="#E2E8F0"
+                                               width="140"/>
+                                    <Rectangle fill="#FFFFFF" height="85" layoutX="210" layoutY="135" stroke="#E2E8F0"
+                                               width="160"/>
+                                    <Line endX="820" endY="120" startX="0" startY="120" stroke="#FFFFFF" strokeWidth="12"/>
+                                    <Line endX="195" endY="250" startX="195" startY="0" stroke="#FFFFFF" strokeWidth="12"/>
+                                    <Text fill="#142D4E" layoutX="65" layoutY="72"
+                                          style="-fx-font-weight: bold; -fx-font-size: 12px;" text="Espace vert"/>
+                                    <Label layoutX="12" layoutY="12"
+                                           style="-fx-background-color: rgba(255,255,255,0.95); -fx-border-color: #E2E8F0; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 10 4 10; -fx-font-size: 12px; -fx-text-fill: #142D4E;"
+                                           text="ℹ Illustration prototype — Cliquez pour placer un repère"/>
+                                    <VBox fx:id="mapMarker" alignment="CENTER" spacing="2" visible="false">
+                                        <StackPane>
+                                            <Circle fill="#2878C8" radius="14"/>
+                                            <Label style="-fx-text-fill: white;" text="📍"/>
+                                        </StackPane>
+                                        <Circle fill="#142D4E" opacity="0.4" radius="4"/>
+                                    </VBox>
+                                </Pane>
+
+                                <Label styleClass="caption-text"
+                                       text="Saisissez des coordonnées décimales valides (latitude entre -90 et 90, longitude entre -180 et 180)."/>
+
+                                <GridPane hgap="16" vgap="14">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="50"/>
+                                        <ColumnConstraints percentWidth="50"/>
+                                    </columnConstraints>
+
+                                    <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                                        <Label styleClass="field-label" text="Latitude *"/>
+                                        <TextField fx:id="latField" promptText="Ex. : 36.806500" styleClass="mono-text"/>
+                                        <Label fx:id="errLat" managed="false" styleClass="error-text" visible="false"/>
+                                    </VBox>
+
+                                    <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                                        <Label styleClass="field-label" text="Longitude *"/>
+                                        <TextField fx:id="lngField" promptText="Ex. : 10.181500" styleClass="mono-text"/>
+                                        <Label fx:id="errLng" managed="false" styleClass="error-text" visible="false"/>
+                                    </VBox>
+
+                                    <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                                        <Label styleClass="field-label" text="Adresse ou repère (facultatif)"/>
+                                        <TextField fx:id="addressField" promptText="Ex. : Face au 18 avenue Habib Bourguiba"/>
+                                    </VBox>
+
+                                    <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                                        <Label styleClass="field-label" text="Zone géographique (facultative)"/>
+                                        <ComboBox fx:id="zoneCombo" maxWidth="1.7976931348623157E308"
+                                                  promptText="Détection automatique / non précisée"/>
+                                    </VBox>
+                                </GridPane>
+                            </VBox>
+
+                            <!-- ================= ÉTAPE 3 : QUESTIONNAIRE ================= -->
+                            <VBox fx:id="step3Panel" managed="false" spacing="18" visible="false">
+                                <HBox alignment="CENTER_LEFT" spacing="12" styleClass="section-divider">
+                                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                                        <Label styleClass="section-heading" text="Précisez le problème"/>
+                                        <Label fx:id="qCategorySubtitle" styleClass="body-muted"
+                                               text="Questions adaptées à la catégorie sélectionnée."/>
+                                    </VBox>
+                                    <HBox spacing="6">
+                                        <ToggleButton fx:id="qReadyBtn" onAction="#handleQStateReady" selected="true"
+                                                      styleClass="toggle-pill" text="Chargé"/>
+                                        <ToggleButton fx:id="qLoadingBtn" onAction="#handleQStateLoading"
+                                                      styleClass="toggle-pill" text="Chargement"/>
+                                        <ToggleButton fx:id="qErrorBtn" onAction="#handleQStateError"
+                                                      styleClass="toggle-pill" text="Indisponible"/>
+                                    </HBox>
+                                </HBox>
+
+                                <VBox fx:id="qLoadingState" alignment="CENTER_LEFT" managed="false" spacing="12"
+                                      styleClass="sub-card" visible="false">
+                                    <HBox alignment="CENTER_LEFT" spacing="10">
+                                        <ProgressIndicator prefHeight="28" prefWidth="28"/>
+                                        <Label styleClass="field-label" text="Chargement du questionnaire actif…"/>
+                                    </HBox>
+                                </VBox>
+
+                                <VBox fx:id="qErrorState" alignment="CENTER" managed="false" spacing="12"
+                                      styleClass="banner-error" visible="false">
+                                    <Label styleClass="card-title" text="Définition du questionnaire indisponible"/>
+                                    <Label styleClass="body-muted"
+                                           text="Impossible de récupérer les questions configurées pour cette catégorie."/>
+                                    <Button onAction="#handleQStateReady" styleClass="btn-primary" text="Réessayer"/>
+                                </VBox>
+
+                                <VBox fx:id="qQuestionsContainer" spacing="16"/>
+                            </VBox>
+
+                            <!-- ================= ÉTAPE 4 : PHOTOS ================= -->
+                            <VBox fx:id="step4Panel" managed="false" spacing="18" visible="false">
+                                <VBox spacing="4" styleClass="section-divider">
+                                    <Label styleClass="section-heading" text="Ajouter des photos (Facultatif)"/>
+                                    <Label styleClass="body-muted"
+                                           text="Vous pouvez ajouter des photos pour mieux illustrer le problème."/>
+                                </VBox>
+
+                                <HBox styleClass="banner-info">
+                                    <Label style="-fx-text-fill: #142D4E; -fx-font-size: 13px;"
+                                           text="ℹ Aperçu local uniquement : glissez-déposez des images ou ajoutez une photo de démonstration."
+                                           wrapText="true"/>
+                                </HBox>
+
+                                <VBox fx:id="dropzone" alignment="CENTER" onDragDropped="#handleDragDropped"
+                                      onDragOver="#handleDragOver" spacing="12" styleClass="dropzone">
+                                    <Label styleClass="field-label"
+                                           text="Glissez-déposez vos images ici ou sélectionnez des fichiers"/>
+                                    <Label styleClass="caption-text" text="Formats acceptés : JPEG, PNG, WebP, GIF"/>
+                                    <HBox alignment="CENTER" spacing="10">
+                                        <Button onAction="#handleChoosePhotos" styleClass="btn-primary"
+                                                text="Choisir des images"/>
+                                        <Button onAction="#handleAddDemoPhoto" styleClass="btn-secondary"
+                                                text="Ajouter une photo d'exemple"/>
+                                    </HBox>
+                                </VBox>
+
+                                <VBox fx:id="photosPreviewList" spacing="10"/>
+                            </VBox>
+
+                            <!-- ================= ÉTAPE 5 : VÉRIFICATION ================= -->
+                            <VBox fx:id="step5Panel" managed="false" spacing="20" visible="false">
+                                <VBox spacing="4" styleClass="section-divider">
+                                    <Label styleClass="section-heading" text="Vérifiez votre signalement"/>
+                                    <Label styleClass="body-muted"
+                                           text="Vérifiez les informations ci-dessous avant de confirmer l'envoi."/>
+                                </VBox>
+
+                                <VBox fx:id="reviewSummaryContent" spacing="14"/>
+
+                                <HBox alignment="CENTER_LEFT" spacing="12" styleClass="sub-card">
+                                    <Label styleClass="caption-text" text="Simulation d'envoi (prototype) :"
+                                           HBox.hgrow="ALWAYS"/>
+                                    <ToggleButton fx:id="simSuccessBtn" onAction="#handleSimSuccess" selected="true"
+                                                  styleClass="toggle-pill" text="Succès"/>
+                                    <ToggleButton fx:id="simErrorBtn" onAction="#handleSimError"
+                                                  styleClass="toggle-pill" text="Échec (idempotence)"/>
+                                </HBox>
+                            </VBox>
+
+                            <!-- ================= ÉTAPE 6 : CONFIRMATION ================= -->
+                            <VBox fx:id="step6Panel" managed="false" spacing="20" visible="false">
+                                <!-- Chargement -->
+                                <VBox fx:id="submitLoadingView" alignment="CENTER" spacing="14">
+                                    <padding>
+                                        <Insets bottom="32" top="32"/>
+                                    </padding>
+                                    <ProgressIndicator/>
+                                    <Label styleClass="section-heading" text="Simulation d'envoi en cours…"/>
+                                    <Label styleClass="body-muted" text="Traitement de votre signalement..."/>
+                                </VBox>
+
+                                <!-- Succès -->
+                                <VBox fx:id="submitSuccessView" managed="false" spacing="18" visible="false">
+                                    <VBox spacing="6" styleClass="banner-success">
+                                        <Label styleClass="section-heading" text="✓ Signalement enregistré (simulation)"/>
+                                        <Label text="Votre signalement a bien été pris en compte dans le prototype CiviTrack."
+                                               wrapText="true"/>
+                                    </VBox>
+
+                                    <HBox spacing="16">
+                                        <VBox spacing="4" styleClass="sub-card" HBox.hgrow="ALWAYS">
+                                            <Label styleClass="caption-text" text="Référence du signalement"/>
+                                            <Label fx:id="resReference" styleClass="card-title, mono-text" text="—"/>
+                                        </VBox>
+                                        <VBox spacing="4" styleClass="sub-card" HBox.hgrow="ALWAYS">
+                                            <Label styleClass="caption-text" text="Date et heure"/>
+                                            <Label fx:id="resDate" styleClass="field-label, mono-text" text="—"/>
+                                        </VBox>
+                                    </HBox>
+
+                                    <VBox fx:id="resAnonymousBox" spacing="8" styleClass="banner-warning">
+                                        <Label styleClass="card-title" text="🔑 Code de suivi secret (mode anonyme)"/>
+                                        <Label fx:id="resSecretCode" styleClass="page-title, mono-text" text="—"/>
+                                        <Label text="Conservez précieusement ce code pour suivre l'avancement de votre signalement."
+                                               wrapText="true"/>
+                                    </VBox>
+
+                                    <HBox fx:id="resCitizenActions" managed="false" spacing="12" visible="false">
+                                        <Button onAction="#handleNavCitizenReport" styleClass="btn-primary"
+                                                text="Voir mon signalement"/>
+                                        <Button onAction="#handleNavDashboard" styleClass="btn-secondary"
+                                                text="Retour au tableau de bord"/>
+                                    </HBox>
+
+                                    <Button onAction="#handleRestartWizard" styleClass="btn-secondary"
+                                            text="Créer un autre signalement"/>
+                                </VBox>
+
+                                <!-- Échec -->
+                                <VBox fx:id="submitErrorView" managed="false" spacing="16" visible="false">
+                                    <VBox spacing="6" styleClass="banner-error">
+                                        <Label styleClass="section-heading" text="⚠ Échec simulé de l'envoi"/>
+                                        <Label text="Vos données saisies sont conservées. Vous pouvez relancer l'envoi avec le même identifiant d'opération."
+                                               wrapText="true"/>
+                                    </VBox>
+
+                                    <VBox spacing="4" styleClass="sub-card">
+                                        <Label styleClass="caption-text"
+                                               text="Identifiant d'idempotence conservé (idOperation) :"/>
+                                        <Label fx:id="errOperationId" styleClass="field-label, mono-text"/>
+                                    </VBox>
+
+                                    <HBox spacing="12">
+                                        <Button onAction="#handleRetrySubmit" styleClass="btn-primary"
+                                                text="↻ Réessayer l'envoi"/>
+                                        <Button onAction="#handleBackToReview" styleClass="btn-secondary"
+                                                text="Retour à la vérification"/>
+                                    </HBox>
+                                </VBox>
+                            </VBox>
+                        </StackPane>
+
+                        <!-- PIED DE PAGE DE L'ASSISTANT -->
+                        <HBox fx:id="wizardFooter" spacing="12" styleClass="footer-divider">
+                            <Button fx:id="prevBtn" onAction="#handlePrevStep" styleClass="btn-secondary"
+                                    text="← Précédent"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Button fx:id="nextBtn" onAction="#handleNextStep" styleClass="btn-primary"
+                                    text="Continuer →"/>
+                            <Button fx:id="submitBtn" managed="false" onAction="#handleSubmitReport"
+                                    styleClass="btn-teal" text="Envoyer le signalement ➤" visible="false"/>
+                        </HBox>
+                    </VBox>
+                </VBox>
+            </StackPane>
+        </ScrollPane>
+    </center>
+</BorderPane>
