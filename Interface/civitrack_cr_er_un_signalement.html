@@ -231,18 +231,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </p>
         </div>
 
-        <!-- Prototype Mode Switcher (Anonymous Visitor vs Authenticated Citizen) -->
-        <div class="flex flex-wrap items-center gap-xs bg-surface border border-border-subtle rounded-DEFAULT px-md py-xs shadow-xs self-start md:self-auto">
-          <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant mr-xs">Mode :</span>
-          <div role="group" aria-label="Mode d&#39;envoi (prototype)" class="flex flex-wrap items-center gap-xs">
-            <button type="button" data-auth-mode="anonymous" aria-pressed="true" class="min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              Visiteur anonyme
-            </button>
-            <button type="button" data-auth-mode="citizen" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              Citoyen connecté
-            </button>
-          </div>
-        </div>
+        <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant self-start md:self-auto">
+          Vous pouvez effectuer un signalement en tant que visiteur, sans créer de compte.
+        </p>
       </section>
 
       <!-- =================================================================
@@ -456,18 +447,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </p>
             </div>
 
-            <!-- Prototype State Controls for Questionnaire Definition -->
-            <div class="flex flex-wrap items-center gap-xs">
-              <button type="button" data-q-state="ready" aria-pressed="true" class="min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-caption">
-                Chargé
-              </button>
-              <button type="button" data-q-state="loading" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy text-caption">
-                Chargement
-              </button>
-              <button type="button" data-q-state="error" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy text-caption">
-                Indisponible
-              </button>
-            </div>
+            <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
+              Questionnaire de démonstration
+            </span>
           </header>
 
           <div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle text-caption text-light-on-surface-variant flex items-start gap-sm">
@@ -576,20 +558,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <div id="review-summary-content" class="space-y-lg"></div>
 
-          <!-- Prototype Submission Outcome Switcher -->
-          <div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle flex flex-wrap items-center justify-between gap-sm">
-            <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-              Simulation d&#39;envoi (prototype) :
-            </span>
-            <div role="group" aria-label="Simuler le résultat d&#39;envoi" class="flex items-center gap-xs">
-              <button type="button" data-submit-outcome="success" aria-pressed="true" class="min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-caption">
-                Succès
-              </button>
-              <button type="button" data-submit-outcome="error" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy text-caption">
-                Échec (idempotence)
-              </button>
-            </div>
-          </div>
+          <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
+            Démonstration locale : aucun envoi réel ne sera effectué.
+          </p>
         </div>
 
         <!-- ===============================================================
@@ -1185,22 +1156,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       /* =====================================================================
          7. STEP 3: DYNAMIC QUESTIONNAIRE RENDERER & VALIDATION
       ===================================================================== */
-      function setQuestionnaireState(next) {
-        questionnaireState = next;
-        document.querySelectorAll('[data-q-state]').forEach(function (b) {
-          var sel = b.getAttribute('data-q-state') === questionnaireState;
-          b.setAttribute('aria-pressed', sel ? 'true' : 'false');
-          b.className = sel
-            ? 'min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-caption'
-            : 'min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy text-caption';
-        });
+      qRetryBtn.addEventListener('click', function () {
+        questionnaireState = 'ready';
         renderQuestionnaire();
-      }
-
-      document.querySelectorAll('[data-q-state]').forEach(function (b) {
-        b.addEventListener('click', function () { setQuestionnaireState(b.getAttribute('data-q-state')); });
       });
-      qRetryBtn.addEventListener('click', function () { setQuestionnaireState('ready'); });
 
       function renderQuestionnaire() {
         qCategorySubtitle.textContent = 'Catégorie sélectionnée : ' + (state.typeProbleme || '—');
@@ -1219,7 +1178,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           var header = document.createElement('div');
           header.className = 'flex flex-wrap items-center justify-between gap-xs';
-          var label = document.createElement('label');
+          var label = document.createElement('p');
+          label.id = 'q-label-' + q.id;
           label.setAttribute('data-design-text-token', 'label-lg');
           label.className = 'text-label-lg text-primary-navy';
           label.textContent = (index + 1) + '. ' + q.label;
@@ -1245,22 +1205,33 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             var inp = document.createElement('input');
             inp.type = 'text';
             inp.id = 'q-input-' + q.id;
-            label.setAttribute('for', inp.id);
+            var textLabel = document.createElement('label');
+            textLabel.setAttribute('for', inp.id);
+            textLabel.className = 'sr-only';
+            textLabel.textContent = q.label;
             inp.value = val || '';
             inp.className = 'w-full min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-body-md';
             inp.addEventListener('input', function () { state.reponsesQuestionnaire[q.id] = inp.value; });
+            card.appendChild(textLabel);
             card.appendChild(inp);
           } else if (q.type === 'numeric') {
             var numInp = document.createElement('input');
             numInp.type = 'number';
             numInp.min = '0';
             numInp.id = 'q-input-' + q.id;
-            label.setAttribute('for', numInp.id);
+            var numberLabel = document.createElement('label');
+            numberLabel.setAttribute('for', numInp.id);
+            numberLabel.className = 'sr-only';
+            numberLabel.textContent = q.label;
             numInp.value = val !== undefined ? val : '';
             numInp.className = 'w-full sm:w-48 min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface font-stat text-body-md';
             numInp.addEventListener('input', function () { state.reponsesQuestionnaire[q.id] = numInp.value; });
+            card.appendChild(numberLabel);
             card.appendChild(numInp);
           } else if (q.type === 'boolean') {
+            var booleanGroup = document.createElement('fieldset');
+            booleanGroup.className = 'space-y-sm';
+            booleanGroup.setAttribute('aria-labelledby', label.id);
             var bWrap = document.createElement('div');
             bWrap.className = 'flex flex-wrap gap-sm';
             ['Oui', 'Non'].forEach(function (opt) {
@@ -1279,8 +1250,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               lbl.appendChild(txt);
               bWrap.appendChild(lbl);
             });
-            card.appendChild(bWrap);
+            booleanGroup.appendChild(bWrap);
+            card.appendChild(booleanGroup);
           } else if (q.type === 'single_choice') {
+            var singleChoiceGroup = document.createElement('fieldset');
+            singleChoiceGroup.className = 'space-y-sm';
+            singleChoiceGroup.setAttribute('aria-labelledby', label.id);
             var sWrap = document.createElement('div');
             sWrap.className = 'grid grid-cols-1 sm:grid-cols-2 gap-sm';
             q.options.forEach(function (opt) {
@@ -1299,8 +1274,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               lbl.appendChild(txt);
               sWrap.appendChild(lbl);
             });
-            card.appendChild(sWrap);
+            singleChoiceGroup.appendChild(sWrap);
+            card.appendChild(singleChoiceGroup);
           } else if (q.type === 'multiple_choice') {
+            var multipleChoiceGroup = document.createElement('fieldset');
+            multipleChoiceGroup.className = 'space-y-sm';
+            multipleChoiceGroup.setAttribute('aria-labelledby', label.id);
             var mWrap = document.createElement('div');
             mWrap.className = 'grid grid-cols-1 sm:grid-cols-2 gap-sm';
             var arr = Array.isArray(val) ? val : [];
@@ -1327,7 +1306,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               lbl.appendChild(txt);
               mWrap.appendChild(lbl);
             });
-            card.appendChild(mWrap);
+            multipleChoiceGroup.appendChild(mWrap);
+            card.appendChild(multipleChoiceGroup);
           }
 
           var err = document.createElement('p');
@@ -1755,12 +1735,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       restartWizardBtn.addEventListener('click', function () {
         idOperation = 'OP-' + Date.now() + '-91B4';
+        authMode = 'anonymous';
+        questionnaireState = 'ready';
+        submitOutcome = 'success';
         state = { titre: '', description: '', typeProbleme: '', latitude: null, longitude: null, markerX: null, markerY: null, adresse: '', idZoneManuelle: '', reponsesQuestionnaire: {}, photos: [] };
         fTitre.value = '';
         fDesc.value = '';
         fCategory.value = '';
         titreCounter.textContent = '0 / 120';
         descCounter.textContent = '0 / 1000';
+        [fTitre, fDesc, fCategory].forEach(function (field) {
+          field.removeAttribute('aria-invalid');
+          field.classList.remove('border-light-error');
+        });
+        [errTitre, errDesc, errCategory].forEach(function (error) {
+          error.hidden = true;
+          error.textContent = '';
+        });
+        locSearchInput.value = '';
         locLat.value = '';
         locLng.value = '';
         locAddress.value = '';
@@ -1768,6 +1760,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         clearCoordErrors();
         wizardMapMarker.hidden = true;
         locStatusBanner.hidden = true;
+        qQuestionsContainer.innerHTML = '';
+        reviewSummaryContent.innerHTML = '';
+        submitLoadingView.hidden = true;
+        submitSuccessView.hidden = true;
+        submitErrorView.hidden = true;
         resReference.textContent = '—';
         resDate.textContent = '—';
         resSecretCode.textContent = '—';
@@ -1778,32 +1775,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       /* =====================================================================
          11. MODE SWITCHERS, TOAST & MOBILE DRAWER
       ===================================================================== */
-      document.querySelectorAll('[data-auth-mode]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          authMode = btn.getAttribute('data-auth-mode');
-          document.querySelectorAll('[data-auth-mode]').forEach(function (b) {
-            var sel = b.getAttribute('data-auth-mode') === authMode;
-            b.setAttribute('aria-pressed', sel ? 'true' : 'false');
-            b.className = sel
-              ? 'min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
-              : 'min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
-          });
-          if (currentStep === 5) renderReviewSummary();
-        });
-      });
-
-      document.querySelectorAll('[data-submit-outcome]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          submitOutcome = btn.getAttribute('data-submit-outcome');
-          document.querySelectorAll('[data-submit-outcome]').forEach(function (b) {
-            var sel = b.getAttribute('data-submit-outcome') === submitOutcome;
-            b.setAttribute('aria-pressed', sel ? 'true' : 'false');
-            b.className = sel
-              ? 'min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-caption'
-              : 'min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy text-caption';
-          });
-        });
-      });
+      // Seul le mode visiteur est proposé tant que l'authentification n'est pas connectée.
+      authMode = 'anonymous';
+      // Le résultat reste une simulation locale, jamais un retour serveur.
+      submitOutcome = 'success';
 
       toastCloseBtn.addEventListener('click', function () { toastContainer.hidden = true; });
 
