@@ -583,7 +583,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                         Mot de passe actuel <span class="text-light-error" aria-hidden="true">*</span>
                       </label>
                       <div class="relative">
-                        <input id="pwd-current" type="password" autocomplete="current-password" placeholder="Saisissez votre mot de passe actuel" class="w-full min-h-[44px] pl-md pr-12 rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+                        <input id="pwd-current" type="password" autocomplete="current-password" placeholder="Saisissez votre mot de passe actuel" aria-describedby="error-pwd-current" class="w-full min-h-[44px] pl-md pr-12 rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
                         <button type="button" data-toggle-pwd="pwd-current" aria-label="Afficher le mot de passe actuel" aria-pressed="false" class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-DEFAULT text-light-on-surface-variant hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                           <span class="material-symbols-outlined text-lg" aria-hidden="true">visibility</span>
                         </button>
@@ -597,7 +597,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                         Nouveau mot de passe <span class="text-light-error" aria-hidden="true">*</span>
                       </label>
                       <div class="relative">
-                        <input id="pwd-new" type="password" autocomplete="new-password" placeholder="Créez un nouveau mot de passe" aria-describedby="pwd-rules-list" class="w-full min-h-[44px] pl-md pr-12 rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+                        <input id="pwd-new" type="password" autocomplete="new-password" placeholder="Créez un nouveau mot de passe" aria-describedby="pwd-rules-list error-pwd-new" class="w-full min-h-[44px] pl-md pr-12 rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
                         <button type="button" data-toggle-pwd="pwd-new" aria-label="Afficher le nouveau mot de passe" aria-pressed="false" class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-DEFAULT text-light-on-surface-variant hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                           <span class="material-symbols-outlined text-lg" aria-hidden="true">visibility</span>
                         </button>
@@ -634,7 +634,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                         Confirmer le nouveau mot de passe <span class="text-light-error" aria-hidden="true">*</span>
                       </label>
                       <div class="relative">
-                        <input id="pwd-confirm" type="password" autocomplete="new-password" placeholder="Répétez le nouveau mot de passe" class="w-full min-h-[44px] pl-md pr-12 rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+                        <input id="pwd-confirm" type="password" autocomplete="new-password" placeholder="Répétez le nouveau mot de passe" aria-describedby="error-pwd-confirm" class="w-full min-h-[44px] pl-md pr-12 rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
                         <button type="button" data-toggle-pwd="pwd-confirm" aria-label="Afficher la confirmation du mot de passe" aria-pressed="false" class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-DEFAULT text-light-on-surface-variant hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                           <span class="material-symbols-outlined text-lg" aria-hidden="true">visibility</span>
                         </button>
@@ -1534,7 +1534,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       ===================================================================== */
       savePrefsBtn.addEventListener('click', function () {
         var cfg = ROLE_CONFIG[activeRole];
-        showToast('Préférences de notification enregistrées pour le rôle ' + cfg.label + ' (démonstration).', 'success');
+        showToast('Préférences mises à jour pour cette démonstration (' + cfg.label + '). Elles ne sont pas enregistrées de manière permanente.', 'info');
       });
 
       resetPrefsBtn.addEventListener('click', function () {
@@ -1703,7 +1703,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       logoutConfirmBtn.addEventListener('click', function () {
         closeLogoutModal(false);
-        showToast('Session de démonstration effacée : la route Carte publique (/map) n\'est pas encore implémentée dans ce prototype.', 'info');
+        showToast('La déconnexion réelle et la redirection vers la Carte publique ne sont pas encore disponibles dans ce prototype.', 'info');
       });
 
       /* =====================================================================
