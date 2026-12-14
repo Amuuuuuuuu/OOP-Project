@@ -1,0 +1,10 @@
+# Java compilation output
+*.class
+/bin/
+/build/
+/out/
+/target/
+
+# Local IDE settings
+.vscode/
+.idea/
