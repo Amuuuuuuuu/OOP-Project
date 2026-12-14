@@ -510,7 +510,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                             Nouvelles photos sélectionnées (non envoyées)
                           </p>
                           <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                            Formats acceptés : JPEG, PNG, WebP • Taille maximale : 5 Mo par photo. Les pièces jointes existantes ne sont ni remplacées ni supprimées.
+                            Formats acceptés : JPEG, PNG, WebP. Les pièces jointes existantes ne sont ni remplacées ni supprimées.
                           </p>
                         </div>
                         <label for="photo-update-input" class="min-h-[40px] inline-flex items-center justify-center gap-xs px-md py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover cursor-pointer focus-within:ring-2 focus-within:ring-focus-ring transition-colors duration-state-change">
@@ -947,7 +947,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <p id="contest-attachment-error" hidden role="alert" data-design-text-token="caption" class="text-caption text-light-error"></p>
 
           <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-            Formats acceptés : JPEG, PNG, WebP, PDF (max. 5 Mo). Simulation prototype : cette pièce justificative n&#39;est ni téléversée ni enregistrée sur le serveur.
+            Formats acceptés : JPEG, PNG, WebP, PDF. Simulation prototype : cette pièce justificative n&#39;est ni téléversée ni enregistrée sur le serveur.
           </p>
         </div>
 
@@ -1595,6 +1595,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       function setDetailViewState(stateKey) {
+        var previousScenarioKey = currentScenarioKey;
+        if (stateKey !== previousScenarioKey) {
+          if (typeof clearContestAttachment === 'function') clearContestAttachment();
+          var contestFormEl = document.getElementById('contest-form');
+          if (contestFormEl) contestFormEl.reset();
+          if (typeof cleanupScenarioPhotoPreviews === 'function') {
+            cleanupScenarioPhotoPreviews(previousScenarioKey);
+          }
+        }
         currentScenarioKey = stateKey;
         if (stateKey === 'in-progress' || stateKey === 'resolved' || stateKey === 'empty-sections') {
           lastNonErrorScenarioKey = stateKey;
@@ -1929,7 +1938,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       /* Updated Photos Prototype Logic */
-      var MAX_FILE_BYTES = 5 * 1024 * 1024;
       var ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
       var ALLOWED_CONTEST_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
@@ -1951,6 +1959,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           photoUpdateErrorText.textContent = '';
           photoUpdateError.hidden = true;
         }
+      }
+
+      function cleanupScenarioPhotoPreviews(scenarioKey) {
+        if (!scenarioKey || !prototypeCitizenState[scenarioKey]) return;
+        var st = prototypeCitizenState[scenarioKey];
+        if (st.selectedPhotos && st.selectedPhotos.length > 0) {
+          st.selectedPhotos.forEach(function (item) {
+            if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+          });
+          st.selectedPhotos = [];
+        }
+        showPhotoError('');
+        if (photoUpdatePanel) photoUpdatePanel.hidden = true;
+        if (btnOpenAddPhotos) btnOpenAddPhotos.setAttribute('aria-expanded', 'false');
       }
 
       function renderSelectedPhotos(scenarioKey) {
@@ -1983,8 +2005,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           var meta = document.createElement('div');
           meta.className = 'min-w-0';
           var nameEl = document.createElement('p');
-          nameEl.setAttribute('data-design-text-token', 'caption');
-          nameEl.className = 'text-caption text-primary-navy truncate font-bold';
+          nameEl.setAttribute('data-design-text-token', 'label-md');
+          nameEl.className = 'text-label-md text-primary-navy truncate';
           nameEl.textContent = item.name;
           var sizeEl = document.createElement('p');
           sizeEl.setAttribute('data-design-text-token', 'caption');
@@ -2031,10 +2053,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             errors.push('« ' + file.name + ' » : format non pris en charge (JPEG, PNG ou WebP uniquement).');
             return;
           }
-          if (file.size > MAX_FILE_BYTES) {
-            errors.push('« ' + file.name + ' » : taille supérieure à 5 Mo.');
-            return;
-          }
           st.selectedPhotos.push({
             name: file.name,
             sizeLabel: formatFileSize(file.size),
@@ -2047,15 +2065,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       });
 
       document.getElementById('photo-update-cancel-btn').addEventListener('click', function () {
-        var st = getScenarioState(currentScenarioKey);
-        st.selectedPhotos.forEach(function (item) {
-          if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-        });
-        st.selectedPhotos = [];
-        showPhotoError('');
+        cleanupScenarioPhotoPreviews(currentScenarioKey);
         renderSelectedPhotos(currentScenarioKey);
-        photoUpdatePanel.hidden = true;
-        btnOpenAddPhotos.setAttribute('aria-expanded', 'false');
         btnOpenAddPhotos.focus();
       });
 
@@ -2085,6 +2096,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         showNotice('Simulation prototype : ' + count + ' photo(s) actualisée(s) préparée(s) localement. Le téléversement réel n\'est pas connecté à l\'API.');
       });
 
+      window.addEventListener('beforeunload', function () {
+        Object.keys(prototypeCitizenState).forEach(function (k) {
+          cleanupScenarioPhotoPreviews(k);
+        });
+      });
+
       /* Contestation Attachment Prototype Logic */
       var contestAttachmentInput = document.getElementById('contest-attachment-input');
       var contestAttachmentSelected = document.getElementById('contest-attachment-selected');
@@ -2108,11 +2125,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         if (ALLOWED_CONTEST_TYPES.indexOf(file.type) === -1) {
           contestAttachmentError.textContent = 'Format non pris en charge (JPEG, PNG, WebP ou PDF uniquement).';
-          contestAttachmentError.hidden = false;
-          return;
-        }
-        if (file.size > MAX_FILE_BYTES) {
-          contestAttachmentError.textContent = 'La pièce justificative dépasse la taille maximale de 5 Mo.';
           contestAttachmentError.hidden = false;
           return;
         }
