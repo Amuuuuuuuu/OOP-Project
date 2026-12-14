@@ -142,6 +142,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <style>
     .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
     [hidden] { display: none !important; }
+    dialog#photo-lightbox-dialog::backdrop { background-color: rgba(20, 45, 78, 0.70); }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     }
@@ -217,45 +218,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
         </div>
 
-        <!-- Top Utility Bar: Breadcrumb + Prototype Visual State Switcher -->
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
-          <!-- B. Breadcrumb -->
-          <nav aria-label="Fil d&#39;Ariane" class="flex flex-wrap items-center gap-xs text-body-md">
-            <a href="#/public/map" data-prototype-destination="Carte publique" data-route="/public/map" class="inline-flex items-center gap-xs min-h-[44px] sm:min-h-[36px] text-primary-hover hover:underline rounded-DEFAULT px-xs -ml-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              <span class="material-symbols-outlined text-base" aria-hidden="true">map</span>
-              <span data-design-text-token="label-lg" class="text-label-lg">Carte publique</span>
-            </a>
-            <span class="text-light-outline" aria-hidden="true">/</span>
-            <span data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant" aria-current="page">
-              Détails du signalement
-            </span>
-          </nav>
-
-          <!-- Visual State Switcher (for design review of all 6 states) -->
-          <div class="flex flex-wrap items-center gap-xs bg-surface border border-border-subtle rounded-DEFAULT px-md py-xs shadow-sm self-start lg:self-auto">
-            <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant mr-xs">État d&#39;aperçu :</span>
-            <div role="group" aria-label="Simuler l&#39;état de la page" class="flex flex-wrap items-center gap-xs">
-              <button type="button" data-view-state="normal" aria-pressed="true" class="min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                Normal
-              </button>
-              <button type="button" data-view-state="no-photos" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                Sans photo
-              </button>
-              <button type="button" data-view-state="loading" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                Chargement
-              </button>
-              <button type="button" data-view-state="not-found" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                Introuvable
-              </button>
-              <button type="button" data-view-state="unavailable" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                Non accessible
-              </button>
-              <button type="button" data-view-state="api-error" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                Erreur API
-              </button>
-            </div>
-          </div>
-        </div>
+        <!-- B. Breadcrumb -->
+        <nav aria-label="Fil d&#39;Ariane" class="flex flex-wrap items-center gap-xs text-body-md">
+          <a href="#/public/map" data-prototype-destination="Carte publique" data-route="/public/map" class="inline-flex items-center gap-xs min-h-[44px] sm:min-h-[36px] text-primary-hover hover:underline rounded-DEFAULT px-xs -ml-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-base" aria-hidden="true">map</span>
+            <span data-design-text-token="label-lg" class="text-label-lg">Carte publique</span>
+          </a>
+          <span class="text-light-outline" aria-hidden="true">/</span>
+          <span data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant" aria-current="page">
+            Détails du signalement
+          </span>
+        </nav>
 
         <!-- =================================================================
              STATE 1: NORMAL / LOADED VIEW
@@ -713,6 +686,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               Une erreur technique empêche l&#39;affichage des informations pour le moment. Veuillez réessayer dans quelques instants.
             </p>
           </div>
+          <div id="api-error-prototype-notice" hidden role="status" aria-live="polite" class="p-md rounded-DEFAULT bg-light-primary-container border border-primary-blue/30 text-primary-navy text-left flex items-start gap-sm">
+            <span class="material-symbols-outlined text-lg text-primary-blue shrink-0 mt-0.5" aria-hidden="true">info</span>
+            <p data-design-text-token="body-md" class="text-body-md">
+              Prototype statique : le chargement réel des données n&#39;est pas connecté dans cet environnement. Aucune requête réseau n&#39;a été envoyée.
+            </p>
+          </div>
           <div class="flex flex-col sm:flex-row items-center justify-center gap-md pt-xs">
             <button id="retry-load-btn" type="button" class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
               <span class="material-symbols-outlined text-lg" aria-hidden="true">refresh</span>
@@ -775,10 +754,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </div>
 
   <!-- =====================================================================
-       PHOTO LIGHTBOX MODAL (OUTSIDE #public-app-root)
+       PHOTO LIGHTBOX MODAL (NATIVE <dialog> WITH showModal() / close())
   ====================================================================== -->
-  <div id="photo-lightbox-backdrop" hidden class="fixed inset-0 bg-primary-navy/70 z-50 flex items-center justify-center p-lg">
-    <dialog id="photo-lightbox-dialog" hidden aria-modal="true" aria-labelledby="lightbox-caption" class="static w-full max-w-3xl m-0 bg-surface rounded-md border border-border-default p-md sm:p-lg shadow-xl space-y-md">
+  <dialog id="photo-lightbox-dialog" aria-labelledby="lightbox-caption" class="w-[calc(100%-2rem)] max-w-3xl m-auto p-0 bg-surface rounded-md border border-border-default shadow-xl">
+    <div class="p-md sm:p-lg space-y-md">
       <div class="flex items-center justify-between gap-md">
         <p id="lightbox-caption" data-design-text-token="card-title" class="text-card-title text-primary-navy">
           Vue d&#39;ensemble d&#39;un nid-de-poule important sur la chaussée
@@ -788,10 +767,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </button>
       </div>
       <div class="rounded-DEFAULT border border-border-subtle overflow-hidden bg-light-surface-variant">
-        <img id="lightbox-img" src="https://lh3.googleusercontent.com/aida/ALJJyrAvFqhfxqo37LoIm45k8aAJGEKIwcvYVIyBjuewticE2TKvi7DT_aquAUGXGHjEjIrXpP8KK5M8BBtgVVlz0S0EhB44o3lEvdnDqE9IkpXBpD8VPyRn9U59ECcJ-aP_mo0SeZ5Dlo_zkyJNVtzDQSLgnyaSlPGn3lA1PmSJGZx3eqXiydqFG9OttTomP8GosB1ifb5E6suIHgY0LVKqEdDDmBMrJv_Zi9DfHnNAkkaPeeVFv8EqmFlWU5BMFYmg" alt="Vue agrandie du signalement" class="w-full max-h-[618px] object-contain" data-stitch-vh="max-h-[618px]===max-h-[70vh]">
+        <img id="lightbox-img" src="https://lh3.googleusercontent.com/aida/ALJJyrAvFqhfxqo37LoIm45k8aAJGEKIwcvYVIyBjuewticE2TKvi7DT_aquAUGXGHjEjIrXpP8KK5M8BBtgVVlz0S0EhB44o3lEvdnDqE9IkpXBpD8VPyRn9U59ECcJ-aP_mo0SeZ5Dlo_zkyJNVtzDQSLgnyaSlPGn3lA1PmSJGZx3eqXiydqFG9OttTomP8GosB1ifb5E6suIHgY0LVKqEdDDmBMrJv_Zi9DfHnNAkkaPeeVFv8EqmFlWU5BMFYmg" alt="Vue d&#39;ensemble d&#39;un nid-de-poule important sur la chaussée" class="w-full max-h-[618px] object-contain" data-stitch-vh="max-h-[618px]===max-h-[70vh]">
       </div>
-    </dialog>
-  </div>
+    </div>
+  </dialog>
 
   <script data-stitch-original-script="967bd9a76d817aee===../../images/pothole_street_wide.jpg|||5e6a363880d91f4c===../../images/pothole_street_closeup.jpg">
     (function () {
@@ -808,8 +787,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var stateNotFound = document.getElementById('state-not-found');
       var stateUnavailable = document.getElementById('state-unavailable');
       var stateApiError = document.getElementById('state-api-error');
+      var apiErrorPrototypeNotice = document.getElementById('api-error-prototype-notice');
       var retryLoadBtn = document.getElementById('retry-load-btn');
-      var viewStateButtons = document.querySelectorAll('[data-view-state]');
 
       var PHOTOS = [
         {
@@ -827,18 +806,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var mainPhotoImg = document.getElementById('main-photo-img');
       var thumbButtons = document.querySelectorAll('.photo-thumb-btn');
 
-      var lightboxBackdrop = document.getElementById('photo-lightbox-backdrop');
       var lightboxDialog = document.getElementById('photo-lightbox-dialog');
       var lightboxImg = document.getElementById('lightbox-img');
       var lightboxCaption = document.getElementById('lightbox-caption');
       var lightboxCloseBtn = document.getElementById('lightbox-close-btn');
+      var lightboxTriggerEl = null;
 
       var mobileNavBtn = document.getElementById('mobile-nav-btn');
       var mobileNavBackdrop = document.getElementById('mobile-nav-backdrop');
       var mobileNavPanel = document.getElementById('mobile-nav-panel');
       var mobileNavClose = document.getElementById('mobile-nav-close');
-
-      var lastTriggerEl = null;
+      var mobileNavTriggerEl = null;
 
       function showToast(msg) {
         toastMessage.textContent = msg;
@@ -849,31 +827,29 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         toastContainer.hidden = true;
       });
 
-      /* Prototype navigation links */
+      /* PR-03: Prototype navigation links */
       document.querySelectorAll('[data-prototype-destination]').forEach(function (el) {
         el.addEventListener('click', function (e) {
           e.preventDefault();
           var dest = el.getAttribute('data-prototype-destination');
           var route = el.getAttribute('data-route') || '';
           if (!mobileNavBackdrop.hidden) {
-            closeMobileNav();
+            closeMobileNav(false);
           }
-          showToast('Navigation prototype vers « ' + dest + ' » (' + route + ').');
+          showToast('Prototype statique : navigation simulée vers « ' + dest + ' » (' + route + ') — aucune redirection réelle.');
         });
       });
 
-      /* Visual state switcher */
+      /* PR-05: Programmatic & query-parameter state switching without exposing a public UI toolbar */
       function setViewState(state) {
         stateLoaded.hidden = true;
         stateLoading.hidden = true;
         stateNotFound.hidden = true;
         stateUnavailable.hidden = true;
         stateApiError.hidden = true;
+        apiErrorPrototypeNotice.hidden = true;
 
-        if (state === 'normal') {
-          stateLoaded.hidden = false;
-          photoGallerySection.hidden = false;
-        } else if (state === 'no-photos') {
+        if (state === 'no-photos') {
           stateLoaded.hidden = false;
           photoGallerySection.hidden = true;
         } else if (state === 'loading') {
@@ -884,27 +860,29 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           stateUnavailable.hidden = false;
         } else if (state === 'api-error') {
           stateApiError.hidden = false;
+        } else {
+          stateLoaded.hidden = false;
+          photoGallerySection.hidden = false;
         }
-
-        viewStateButtons.forEach(function (btn) {
-          var isSelected = btn.getAttribute('data-view-state') === state;
-          btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-          if (isSelected) {
-            btn.className = 'min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
-          } else {
-            btn.className = 'min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
-          }
-        });
       }
 
-      viewStateButtons.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          setViewState(btn.getAttribute('data-view-state'));
-        });
-      });
+      window.CiviTrackPublicReportDetails = {
+        setState: setViewState
+      };
 
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var initialState = params.get('state');
+        if (initialState) {
+          setViewState(initialState);
+        }
+      } catch (e) {
+        // Ignore URLSearchParams errors in restricted environments
+      }
+
+      /* PR-02: Honest Retry behavior (never fakes a successful reload) */
       retryLoadBtn.addEventListener('click', function () {
-        setViewState('normal');
+        apiErrorPrototypeNotice.hidden = false;
       });
 
       /* Photo gallery thumbnail switching */
@@ -935,41 +913,69 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       });
 
-      /* Lightbox modal with inert isolation */
+      /* PR-01: Native <dialog> Lightbox using showModal() / close() */
       function openLightbox() {
-        if (!mobileNavBackdrop.hidden) closeMobileNav();
-        lastTriggerEl = document.activeElement;
+        if (!mobileNavBackdrop.hidden) {
+          closeMobileNav(false);
+        }
+        if (lightboxDialog.open) return;
+
+        lightboxTriggerEl = mainPhotoBtn;
         var item = PHOTOS[activePhotoIndex];
         lightboxImg.src = item.src;
         lightboxImg.alt = item.alt;
         lightboxCaption.textContent = item.alt;
-        lightboxBackdrop.hidden = false;
-        lightboxDialog.hidden = false;
-        mainContent.inert = true;
-        mainContent.setAttribute('aria-hidden', 'true');
+
+        if (typeof lightboxDialog.showModal === 'function') {
+          lightboxDialog.showModal();
+        } else {
+          lightboxDialog.setAttribute('open', '');
+        }
         lightboxCloseBtn.focus();
       }
 
       function closeLightbox() {
-        lightboxBackdrop.hidden = true;
-        lightboxDialog.hidden = true;
-        mainContent.inert = false;
-        mainContent.removeAttribute('aria-hidden');
-        if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
-          lastTriggerEl.focus();
+        if (!lightboxDialog.open) return;
+        if (typeof lightboxDialog.close === 'function') {
+          lightboxDialog.close();
+        } else {
+          lightboxDialog.removeAttribute('open');
+          restoreLightboxFocus();
         }
+      }
+
+      function restoreLightboxFocus() {
+        if (lightboxTriggerEl && typeof lightboxTriggerEl.focus === 'function') {
+          lightboxTriggerEl.focus();
+        }
+        lightboxTriggerEl = null;
       }
 
       mainPhotoBtn.addEventListener('click', openLightbox);
       lightboxCloseBtn.addEventListener('click', closeLightbox);
-      lightboxBackdrop.addEventListener('click', function (e) {
-        if (e.target === lightboxBackdrop) closeLightbox();
+
+      /* Close only when clicking the ::backdrop (dialog outer target), never inside wrapper */
+      lightboxDialog.addEventListener('click', function (e) {
+        if (e.target === lightboxDialog) {
+          closeLightbox();
+        }
       });
 
-      /* Mobile Navigation Drawer with inert isolation */
+      /* Native Escape / close() both fire 'close', ensuring focus always returns to mainPhotoBtn */
+      lightboxDialog.addEventListener('close', restoreLightboxFocus);
+
+      /* PR-04: Mobile Navigation Drawer with focus trap and inert isolation */
+      function getMobileNavFocusable() {
+        return Array.prototype.slice.call(
+          mobileNavPanel.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        );
+      }
+
       function openMobileNav() {
-        if (!lightboxBackdrop.hidden) closeLightbox();
-        lastTriggerEl = document.activeElement;
+        if (lightboxDialog.open) {
+          closeLightbox();
+        }
+        mobileNavTriggerEl = mobileNavBtn;
         mobileNavBackdrop.hidden = false;
         mobileNavBtn.setAttribute('aria-expanded', 'true');
         mainContent.inert = true;
@@ -977,28 +983,49 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         mobileNavClose.focus();
       }
 
-      function closeMobileNav() {
+      function closeMobileNav(restoreFocus) {
+        if (mobileNavBackdrop.hidden) return;
         mobileNavBackdrop.hidden = true;
         mobileNavBtn.setAttribute('aria-expanded', 'false');
         mainContent.inert = false;
         mainContent.removeAttribute('aria-hidden');
-        if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
-          lastTriggerEl.focus();
+        if (restoreFocus !== false && mobileNavTriggerEl && typeof mobileNavTriggerEl.focus === 'function') {
+          mobileNavTriggerEl.focus();
         }
+        mobileNavTriggerEl = null;
       }
 
       mobileNavBtn.addEventListener('click', openMobileNav);
-      mobileNavClose.addEventListener('click', closeMobileNav);
+      mobileNavClose.addEventListener('click', function () {
+        closeMobileNav(true);
+      });
       mobileNavBackdrop.addEventListener('click', function (e) {
-        if (e.target === mobileNavBackdrop) closeMobileNav();
+        if (e.target === mobileNavBackdrop) {
+          closeMobileNav(true);
+        }
       });
 
       document.addEventListener('keydown', function (e) {
+        if (mobileNavBackdrop.hidden) return;
+
         if (e.key === 'Escape') {
-          if (!lightboxBackdrop.hidden) {
-            closeLightbox();
-          } else if (!mobileNavBackdrop.hidden) {
-            closeMobileNav();
+          e.preventDefault();
+          closeMobileNav(true);
+          return;
+        }
+
+        if (e.key === 'Tab') {
+          var focusable = getMobileNavFocusable();
+          if (focusable.length === 0) return;
+          var firstEl = focusable[0];
+          var lastEl = focusable[focusable.length - 1];
+
+          if (e.shiftKey && document.activeElement === firstEl) {
+            e.preventDefault();
+            lastEl.focus();
+          } else if (!e.shiftKey && document.activeElement === lastEl) {
+            e.preventDefault();
+            firstEl.focus();
           }
         }
       });
