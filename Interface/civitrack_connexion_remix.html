@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="fr"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Welcome Back — CiviTrack</title>
+  <title>Connexion — CiviTrack</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -149,12 +149,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </head>
 <body class="bg-main-background text-light-on-surface font-body antialiased">
 
-  <main class="min-h-[1024px] grid grid-cols-1 md:grid-cols-12" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <main class="min-h-dvh flex flex-col md:grid md:grid-cols-12">
 
     <!-- ===================================================================
          LEFT PANEL: BRAND & CIVIC INTRODUCTION
     ==================================================================== -->
-    <section aria-label="Présentation de la plateforme CiviTrack" class="md:col-span-5 lg:col-span-6 bg-primary-navy text-light-on-secondary p-lg sm:p-2xl lg:p-3xl flex flex-col justify-between gap-lg md:gap-2xl">
+    <section aria-label="Présentation de la plateforme CiviTrack" class="md:col-span-5 lg:col-span-6 bg-primary-navy text-light-on-secondary px-lg py-lg sm:p-2xl lg:p-3xl flex flex-col justify-between gap-sm md:gap-2xl">
 
       <!-- Official CiviTrack Logo & Wordmark -->
       <div class="flex items-center gap-md">
@@ -168,7 +168,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
 
       <!-- Welcome Headline, Description & Smart-City Visual (Desktop & Tablet) -->
-      <div class="hidden md:flex flex-col gap-2xl max-w-xl my-auto">
+      <div class="hidden md:flex flex-col gap-xl lg:gap-2xl max-w-xl my-auto">
         <div class="space-y-md">
           <h1 data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-light-on-secondary text-balance">
             Ensemble pour des services urbains plus réactifs.
@@ -179,7 +179,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <figure class="rounded-md overflow-hidden border border-light-on-primary/15 bg-nav-hover">
-          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBJoJb-RloCnNYeEl37WWkHZUQTndvIMZsRnBIVkQghzveyhMfz-qTr5A8_X_9LyHGm9zgTXF7g2Gi5RezDDmBfb0QM1xeHxvokO59ucLDbKyQB-HqS5N1_6Va9td_RC8PxHFgjIAN-k3BMvHbsB49a72PMySiyTx0OFv8O1JC0CaK1tvGtqEk5Eis3SOeaWYpo5xl0ICnnP0Hynrw8uYhVOfhLyMvQitVn08GGRmuSHyE07Jx2RVnA42vdt9H1xR5vb40" alt="Illustration sobre d&#39;infrastructures urbaines connectées" class="w-full h-44 lg:h-64 object-cover">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAVwRJUJOK2UPyjUH_4i02TEpykD3mWNVqtvmufKTyqB49JaUmyPoZE8t24bNZlE0tGZ816rW7P7Zngrhp226LG6t1qFBNlEVkHJ9iwYI4ebLWVCWCtidk-83Tkr0CqyjJT0qOSjVtp2yQbJNjJt-TC5SxpIjFIuiraYjGXXdAmrdy6VwqAU44v06rGRLu5agOAAkIzfaE1WNfZCdtpLcrZKSF6ykAA1xqE53EXdOWQsJ865VWH7LUESNAwrav5aSzH6H4" alt="Illustration sobre d&#39;infrastructures urbaines connectées" loading="eager" class="w-full h-40 md:h-44 lg:h-56 object-cover">
         </figure>
       </div>
 
@@ -201,13 +201,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- ===================================================================
          RIGHT PANEL: LOGIN FORM
     ==================================================================== -->
-    <section aria-label="Authentification" class="md:col-span-7 lg:col-span-6 flex flex-col items-center justify-center p-lg sm:p-2xl lg:p-3xl">
-      <div class="w-full max-w-[440px] space-y-2xl">
+    <section aria-label="Authentification" class="flex-1 md:col-span-7 lg:col-span-6 flex flex-col items-center justify-center p-lg sm:p-2xl lg:p-3xl">
+      <div class="w-full max-w-[440px] space-y-lg sm:space-y-2xl">
 
-        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface rounded-md border border-border-subtle p-2xl lg:p-3xl shadow-sm space-y-2xl">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface rounded-md border border-border-subtle p-xl sm:p-2xl lg:p-3xl shadow-sm space-y-xl sm:space-y-2xl">
 
           <header class="space-y-xs">
-            <h2 data-design-text-token="page-title" class="font-display text-page-title text-primary-navy">Welcome Back</h2>
+            <h2 data-design-text-token="page-title" class="font-display text-page-title text-primary-navy">Bienvenue sur CiviTrack</h2>
             <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
               Connectez-vous pour accéder à votre espace CiviTrack.
             </p>
@@ -225,7 +225,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <!-- Successful Login Feedback -->
           <div id="auth-success-banner" role="status" aria-live="polite" hidden data-component-id="toast-success" data-component-type="toast" data-component-variant="success" class="p-md rounded-DEFAULT bg-light-success-container border border-status-resolved-border text-light-on-success-container flex items-center gap-sm">
             <span class="material-symbols-outlined text-xl text-light-success shrink-0" aria-hidden="true">check_circle</span>
-            <p data-design-text-token="label-lg" class="text-label-lg">Connexion réussie. Ouverture de votre session…</p>
+            <p data-design-text-token="label-lg" class="text-label-lg">Identifiants validés — aperçu de connexion réussie.</p>
+          </div>
+
+          <!-- Forgot Password Guidance Banner -->
+          <div id="forgot-info-banner" role="status" aria-live="polite" hidden class="p-md rounded-DEFAULT bg-light-info-container border border-light-info/30 text-light-on-info-container flex items-start gap-sm">
+            <span class="material-symbols-outlined text-xl text-light-info shrink-0" aria-hidden="true">info</span>
+            <p data-design-text-token="caption" class="text-caption">
+              Pour réinitialiser votre mot de passe, veuillez vous rapprocher de l&#39;administrateur de votre collectivité.
+            </p>
           </div>
 
           <form id="remix-login-form" novalidate class="space-y-lg">
@@ -248,7 +256,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <div class="relative flex items-center">
                 <span class="material-symbols-outlined text-lg text-light-outline absolute left-md pointer-events-none" aria-hidden="true">lock</span>
                 <input id="remix-password" name="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe" aria-describedby="remix-password-error" class="w-full h-11 rounded-DEFAULT border border-border-default bg-surface pl-3xl pr-3xl text-body-md text-light-on-surface placeholder:text-light-outline focus:border-primary-blue focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 focus:outline-none transition-colors duration-state-change">
-                <button id="remix-toggle-password" type="button" aria-label="Afficher le mot de passe" aria-pressed="false" class="absolute right-xs w-9 h-9 rounded-DEFAULT text-light-outline hover:text-primary-navy hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <button id="remix-toggle-password" type="button" aria-label="Afficher le mot de passe" aria-pressed="false" class="absolute right-xs w-9 h-9 rounded-DEFAULT text-light-outline hover:text-primary-navy hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                   <span id="remix-toggle-icon" class="material-symbols-outlined text-lg" aria-hidden="true">visibility</span>
                 </button>
               </div>
@@ -260,14 +268,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <!-- Remember Me & Forgot Password -->
             <div class="flex flex-wrap items-center justify-between gap-sm">
-              <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center gap-sm min-h-[44px] cursor-pointer">
-                <input id="remix-remember" type="checkbox" class="w-4 h-4 rounded-sm border-border-default text-primary-blue focus:ring-2 focus:ring-focus-ring">
+              <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center gap-sm min-h-[44px] pr-sm cursor-pointer select-none">
+                <input id="remix-remember" type="checkbox" class="w-4 h-4 shrink-0 rounded-sm border-border-default text-primary-blue cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1">
                 <span data-design-text-token="body-md" class="text-body-md text-light-on-surface">Se souvenir de moi</span>
               </label>
 
-              <a href="#mot-de-passe-oublie" data-design-text-token="label-md" class="text-label-md text-primary-hover hover:underline py-sm px-xs rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <button id="remix-forgot-password" type="button" aria-expanded="false" aria-controls="forgot-info-banner" data-design-text-token="label-md" class="min-h-[44px] inline-flex items-center px-sm rounded-DEFAULT text-label-md text-primary-hover hover:text-primary-active hover:bg-light-primary-container/60 hover:underline active:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 transition-colors duration-state-change">
                 Mot de passe oublié ?
-              </a>
+              </button>
             </div>
 
             <!-- Primary Submit Button -->
@@ -280,8 +288,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- Discreet CiviTrack Identity Footer -->
         <footer class="text-center text-caption text-light-on-surface-variant px-md text-balance">
-          <span class="font-bold text-primary-navy">CiviTrack</span> — Plateforme de gestion urbaine • Assistance :
-          <a href="mailto:support@civitrack.fr" class="text-primary-hover font-bold hover:underline">support@civitrack.fr</a>
+          <span class="font-bold text-primary-navy">CiviTrack</span> — Plateforme de gestion urbaine
         </footer>
 
       </div>
@@ -305,6 +312,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var btnLabel = document.getElementById('remix-btn-label');
       var authErr = document.getElementById('auth-error-banner');
       var authSuccess = document.getElementById('auth-success-banner');
+      var forgotBtn = document.getElementById('remix-forgot-password');
+      var forgotBanner = document.getElementById('forgot-info-banner');
 
       toggleBtn.addEventListener('click', function () {
         var hidden = passwordInput.type === 'password';
@@ -312,6 +321,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         toggleBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
         toggleBtn.setAttribute('aria-label', hidden ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
         toggleIcon.textContent = hidden ? 'visibility_off' : 'visibility';
+      });
+
+      forgotBtn.addEventListener('click', function () {
+        var isHidden = forgotBanner.hidden;
+        forgotBanner.hidden = !isHidden;
+        forgotBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
       });
 
       function setFieldState(input, errWrap, errTextEl, message) {
@@ -329,10 +344,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
       }
 
+      emailInput.addEventListener('input', function () {
+        if (!emailErr.hidden) {
+          setFieldState(emailInput, emailErr, emailErrText, '');
+        }
+      });
+
+      passwordInput.addEventListener('input', function () {
+        if (!passErr.hidden) {
+          setFieldState(passwordInput, passErr, passErrText, '');
+        }
+      });
+
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         authErr.hidden = true;
         authSuccess.hidden = true;
+        forgotBanner.hidden = true;
+        forgotBtn.setAttribute('aria-expanded', 'false');
 
         var emailVal = emailInput.value.trim();
         var passVal = passwordInput.value;
