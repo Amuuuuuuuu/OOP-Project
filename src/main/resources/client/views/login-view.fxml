@@ -17,142 +17,208 @@
 <?import javafx.scene.shape.SVGPath?>
 
 <!--
-    Page de connexion CiviTrack.
+    Page de connexion CiviTrack (maquette civitrack_connexion.html).
     Structure :
-      - top    : barre de navigation (logo, liens, boutons)
-      - center : carte blanche avec le formulaire de connexion
+      StackPane (racine)
+        1. BorderPane : la page normale (barre de navigation + carte de connexion)
+        2. recoveryOverlay : la fenêtre "Réinitialisation du mot de passe",
+           cachée au départ, affichée par-dessus la page.
     Les fx:id sont reliés aux attributs @FXML de LoginController.
 -->
-<BorderPane xmlns="http://javafx.com/javafx/27"
-            xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="client.controller.LoginController"
-            stylesheets="@../styles/client.css"
-            styleClass="page-root">
+<StackPane xmlns="http://javafx.com/javafx/27"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="client.controller.LoginController"
+           stylesheets="@../styles/client.css"
+           styleClass="page-root">
 
-    <!-- ===================== 1. BARRE DE NAVIGATION ===================== -->
-    <top>
-        <HBox styleClass="navbar" alignment="CENTER_LEFT" spacing="22">
-            <!-- Logo -->
-            <StackPane styleClass="logo-box">
-                <Circle radius="7" styleClass="logo-dot"/>
-            </StackPane>
-            <Label text="CiviTrack" styleClass="app-name"/>
+    <!-- ========================= PAGE NORMALE ========================= -->
+    <BorderPane fx:id="mainContent">
 
-            <!-- Liens (pages pas encore créées en JavaFX) -->
-            <Hyperlink text="Carte publique" styleClass="nav-link"/>
-            <Hyperlink text="Créer un signalement" styleClass="nav-link"/>
-            <Hyperlink text="Suivre mon signalement" styleClass="nav-link">
-                <graphic>
-                    <SVGPath styleClass="icon" scaleX="0.7" scaleY="0.7"
-                             content="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/>
-                </graphic>
-            </Hyperlink>
+        <!-- ===================== 1. BARRE DE NAVIGATION ===================== -->
+        <top>
+            <HBox styleClass="navbar" alignment="CENTER_LEFT" spacing="22">
+                <StackPane styleClass="logo-box">
+                    <Circle radius="7" styleClass="logo-dot"/>
+                </StackPane>
+                <Label text="CiviTrack" styleClass="app-name"/>
 
-            <!-- Espace vide qui pousse les boutons à droite -->
-            <Region HBox.hgrow="ALWAYS"/>
+                <!-- Liens (pages pas encore créées en JavaFX) -->
+                <Hyperlink text="Carte publique" styleClass="nav-link"/>
+                <Hyperlink text="Créer un signalement" styleClass="nav-link"/>
+                <Hyperlink text="Suivre mon signalement" styleClass="nav-link">
+                    <graphic>
+                        <SVGPath styleClass="icon" scaleX="0.7" scaleY="0.7"
+                                 content="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/>
+                    </graphic>
+                </Hyperlink>
 
-            <Button text="Connexion" styleClass="btn-outline"/>
-            <Button text="Inscription" styleClass="btn-nav-primary"/>
-        </HBox>
-    </top>
+                <Region HBox.hgrow="ALWAYS"/>
 
-    <!-- ===================== 2. CONTENU CENTRAL ===================== -->
-    <center>
-        <ScrollPane fitToWidth="true" styleClass="page-scroll">
-            <VBox alignment="TOP_CENTER">
-                <padding>
-                    <Insets top="40" right="20" bottom="40" left="20"/>
-                </padding>
+                <Button text="Connexion" styleClass="btn-outline"/>
+                <Button text="Inscription" styleClass="btn-nav-primary"/>
+            </HBox>
+        </top>
 
-                <!-- ===== Carte de connexion ===== -->
-                <VBox styleClass="card" spacing="18" maxWidth="504">
+        <!-- ===================== 2. CONTENU CENTRAL ===================== -->
+        <center>
+            <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="page-scroll">
+                <!-- alignment="CENTER" : la carte est centrée verticalement (comme la maquette) -->
+                <VBox alignment="CENTER">
+                    <padding>
+                        <Insets top="40" right="20" bottom="40" left="20"/>
+                    </padding>
 
-                    <!-- Titre -->
-                    <VBox alignment="CENTER" spacing="8">
-                        <Label text="Bienvenue sur CiviTrack" styleClass="card-title"/>
-                        <Label text="Connectez-vous pour accéder à votre espace CiviTrack."
-                               styleClass="subtitle"/>
-                    </VBox>
+                    <!-- ===== Carte de connexion ===== -->
+                    <VBox styleClass="card" spacing="18" maxWidth="504">
 
-                    <!-- Message global (erreur backend, connexion en cours, succès) -->
-                    <Label fx:id="feedbackLabel" wrapText="true" maxWidth="Infinity"
-                           styleClass="feedback"/>
+                        <!-- Titre -->
+                        <VBox alignment="CENTER" spacing="8">
+                            <Label text="Bienvenue sur CiviTrack" styleClass="card-title"/>
+                            <Label text="Connectez-vous pour accéder à votre espace CiviTrack."
+                                   styleClass="subtitle"/>
+                        </VBox>
 
-                    <!-- Champ e-mail -->
-                    <VBox spacing="8">
-                        <HBox>
-                            <Label text="Adresse e-mail" styleClass="field-label"/>
-                            <Label text=" *" styleClass="required-star"/>
-                        </HBox>
-                        <TextField fx:id="emailField"
-                                   promptText="exemple@domaine.tn"
-                                   maxWidth="Infinity"
-                                   styleClass="input"/>
-                        <Label fx:id="emailError" styleClass="field-error"/>
-                    </VBox>
+                        <!-- Message global (erreur serveur, connexion en cours, succès) -->
+                        <VBox fx:id="feedbackBox" spacing="10" styleClass="feedback">
+                            <Label fx:id="feedbackLabel" wrapText="true" maxWidth="Infinity"
+                                   styleClass="feedback-text"/>
+                            <!-- Bouton visible seulement si le serveur est injoignable -->
+                            <Button fx:id="retryButton" text="Réessayer"
+                                    onAction="#handleLogin" styleClass="btn-retry"/>
+                        </VBox>
 
-                    <!-- Champ mot de passe -->
-                    <VBox spacing="8">
-                        <HBox alignment="CENTER_LEFT">
-                            <Label text="Mot de passe" styleClass="field-label"/>
-                            <Label text=" *" styleClass="required-star"/>
-                            <Region HBox.hgrow="ALWAYS"/>
-                            <Hyperlink text="Mot de passe oublié ?" styleClass="link-small"/>
-                        </HBox>
+                        <!-- Champ e-mail -->
+                        <VBox spacing="8">
+                            <HBox>
+                                <Label text="Adresse e-mail" styleClass="field-label"/>
+                                <Label text=" *" styleClass="required-star"/>
+                            </HBox>
+                            <TextField fx:id="emailField"
+                                       promptText="exemple@domaine.tn"
+                                       maxWidth="Infinity"
+                                       onAction="#handleLogin"
+                                       styleClass="input"/>
+                            <Label fx:id="emailError" styleClass="field-error"/>
+                        </VBox>
 
-                        <!-- Deux champs superposés : masqué / en clair, + bouton œil -->
-                        <StackPane alignment="CENTER_RIGHT">
-                            <PasswordField fx:id="passwordField"
+                        <!-- Champ mot de passe -->
+                        <VBox spacing="8">
+                            <HBox alignment="CENTER_LEFT">
+                                <Label text="Mot de passe" styleClass="field-label"/>
+                                <Label text=" *" styleClass="required-star"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <!-- Ouvre la fenêtre de réinitialisation -->
+                                <Hyperlink fx:id="forgotPasswordLink"
+                                           text="Mot de passe oublié ?"
+                                           onAction="#handleOpenRecovery"
+                                           styleClass="link-small"/>
+                            </HBox>
+
+                            <!-- Deux champs superposés : masqué / en clair, + bouton œil -->
+                            <StackPane alignment="CENTER_RIGHT">
+                                <PasswordField fx:id="passwordField"
+                                               promptText="Saisissez votre mot de passe"
+                                               maxWidth="Infinity"
+                                               onAction="#handleLogin"
+                                               styleClass="input, input-password"/>
+                                <TextField fx:id="passwordVisibleField"
                                            promptText="Saisissez votre mot de passe"
                                            maxWidth="Infinity"
                                            onAction="#handleLogin"
+                                           visible="false"
                                            styleClass="input, input-password"/>
-                            <TextField fx:id="passwordVisibleField"
-                                       promptText="Saisissez votre mot de passe"
-                                       maxWidth="Infinity"
-                                       onAction="#handleLogin"
-                                       visible="false"
-                                       styleClass="input, input-password"/>
-                            <Button fx:id="togglePasswordButton"
-                                    onAction="#handleTogglePassword"
-                                    styleClass="eye-btn">
-                                <StackPane.margin>
-                                    <Insets right="8"/>
-                                </StackPane.margin>
-                                <graphic>
-                                    <SVGPath styleClass="icon" scaleX="0.8" scaleY="0.8"
-                                             content="M12 5C7 5 2.7 8.1 1 12.5 2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
-                                </graphic>
-                            </Button>
-                        </StackPane>
-                        <Label fx:id="passwordError" styleClass="field-error"/>
-                    </VBox>
+                                <Button fx:id="togglePasswordButton"
+                                        onAction="#handleTogglePassword"
+                                        styleClass="eye-btn">
+                                    <StackPane.margin>
+                                        <Insets right="8"/>
+                                    </StackPane.margin>
+                                    <graphic>
+                                        <SVGPath styleClass="icon" scaleX="0.8" scaleY="0.8"
+                                                 content="M12 5C7 5 2.7 8.1 1 12.5 2.7 16.9 7 20 12 20s9.3-3.1 11-7.5C21.3 8.1 17 5 12 5zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+                                    </graphic>
+                                </Button>
+                            </StackPane>
+                            <Label fx:id="passwordError" styleClass="field-error"/>
+                        </VBox>
 
-                    <!-- Bouton principal -->
-                    <Button fx:id="loginButton"
-                            text="Se connecter"
-                            onAction="#handleLogin"
-                            maxWidth="Infinity"
-                            styleClass="primary-button"/>
+                        <!-- Bouton principal -->
+                        <Button fx:id="loginButton"
+                                text="Se connecter"
+                                onAction="#handleLogin"
+                                maxWidth="Infinity"
+                                styleClass="primary-button"/>
 
-                    <Separator/>
+                        <Separator/>
 
-                    <!-- Bas de carte -->
-                    <VBox alignment="CENTER" spacing="6">
-                        <HBox alignment="CENTER" spacing="4">
-                            <Label text="Vous n'avez pas encore de compte ?" styleClass="footer-text"/>
-                            <Hyperlink text="Créer un compte" styleClass="link-strong"/>
-                        </HBox>
-                        <Label text="L'inscription en ligne est réservée aux comptes Citoyens."
-                               styleClass="small-note"/>
-                        <Hyperlink text="←  Retour à la carte publique" styleClass="back-link">
-                            <VBox.margin>
-                                <Insets top="14"/>
-                            </VBox.margin>
-                        </Hyperlink>
+                        <!-- Bas de carte -->
+                        <VBox alignment="CENTER" spacing="6">
+                            <HBox alignment="CENTER" spacing="4">
+                                <Label text="Vous n'avez pas encore de compte ?" styleClass="footer-text"/>
+                                <Hyperlink text="Créer un compte" styleClass="link-strong"/>
+                            </HBox>
+                            <Label text="L'inscription en ligne est réservée aux comptes Citoyens."
+                                   styleClass="small-note"/>
+                            <Hyperlink text="←  Retour à la carte publique" styleClass="back-link">
+                                <VBox.margin>
+                                    <Insets top="14"/>
+                                </VBox.margin>
+                            </Hyperlink>
+                        </VBox>
                     </VBox>
                 </VBox>
+            </ScrollPane>
+        </center>
+    </BorderPane>
+
+    <!-- ============ FENÊTRE "RÉINITIALISATION DU MOT DE PASSE" ============ -->
+    <!-- Fond bleu foncé transparent qui recouvre la page. Caché au départ. -->
+    <StackPane fx:id="recoveryOverlay" styleClass="modal-backdrop"
+               visible="false" managed="false">
+        <padding>
+            <Insets top="20" right="20" bottom="20" left="20"/>
+        </padding>
+
+        <VBox styleClass="modal-card" spacing="18" maxWidth="448" maxHeight="-Infinity">
+
+            <!-- En-tête : titre + croix -->
+            <HBox spacing="12" alignment="TOP_LEFT">
+                <VBox spacing="6" HBox.hgrow="ALWAYS">
+                    <Label text="Réinitialisation du mot de passe" styleClass="modal-title"/>
+                    <Label text="Saisissez l'adresse e-mail associée à votre compte CiviTrack."
+                           wrapText="true" styleClass="subtitle"/>
+                </VBox>
+                <Button fx:id="recoveryCloseButton" text="✕"
+                        onAction="#handleCloseRecovery" styleClass="close-btn"/>
+            </HBox>
+
+            <!-- Message : le service n'est pas encore relié au backend -->
+            <Label fx:id="recoveryInfoLabel" wrapText="true" maxWidth="Infinity"
+                   text="Intégration API en attente : le service de récupération de mot de passe n'est pas encore connecté. Aucun e-mail n'a été envoyé."
+                   styleClass="feedback, feedback-info"/>
+
+            <!-- Champ e-mail -->
+            <VBox spacing="8">
+                <HBox>
+                    <Label text="Adresse e-mail" styleClass="field-label"/>
+                    <Label text=" *" styleClass="required-star"/>
+                </HBox>
+                <TextField fx:id="recoveryEmailField"
+                           promptText="exemple@domaine.tn"
+                           maxWidth="Infinity"
+                           onAction="#handleSubmitRecovery"
+                           styleClass="input"/>
+                <Label fx:id="recoveryEmailError" styleClass="field-error"/>
             </VBox>
-        </ScrollPane>
-    </center>
-</BorderPane>
+
+            <Separator/>
+
+            <!-- Boutons du bas -->
+            <HBox spacing="10" alignment="CENTER_RIGHT">
+                <Button text="Annuler" onAction="#handleCloseRecovery" styleClass="btn-text"/>
+                <Button text="Envoyer la demande" onAction="#handleSubmitRecovery"
+                        styleClass="btn-nav-primary"/>
+            </HBox>
+        </VBox>
+    </StackPane>
+</StackPane>

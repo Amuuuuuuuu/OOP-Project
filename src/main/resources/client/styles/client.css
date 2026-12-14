@@ -137,12 +137,70 @@
 .footer-text { -fx-text-fill: #3a4656; -fx-font-size: 15px; }
 .small-note  { -fx-text-fill: #3a4656; -fx-font-size: 12px; }
 
-/* ---------- Message global (feedbackLabel) ---------- */
+/* ---------- Messages (zone en haut de la carte + fenêtre) ---------- */
 .feedback {
     -fx-padding: 12 14;
     -fx-font-size: 14px;
     -fx-border-width: 0 0 0 4;
 }
-.feedback-error   { -fx-background-color: #fdecee; -fx-text-fill: #a3202a; -fx-border-color: #d6303b; }
-.feedback-info    { -fx-background-color: #e8f0fc; -fx-text-fill: #13294b; -fx-border-color: #2a78c8; }
-.feedback-success { -fx-background-color: #e9f7ef; -fx-text-fill: #1e6b3f; -fx-border-color: #2e9d5b; }
+.feedback-text { -fx-font-size: 14px; }
+
+/* Couleurs : sur la zone elle-même ET sur le texte qu'elle contient */
+.feedback-error   { -fx-background-color: #fdecee; -fx-border-color: #d6303b; }
+.feedback-info    { -fx-background-color: #e8f0fc; -fx-border-color: #2a78c8; }
+.feedback-success { -fx-background-color: #e9f7ef; -fx-border-color: #2e9d5b; }
+.feedback-neutral { -fx-background-color: #eef1f5; -fx-border-color: #c9d0da; }
+
+.feedback-error,   .feedback-error .feedback-text   { -fx-text-fill: #a3202a; }
+.feedback-info,    .feedback-info .feedback-text    { -fx-text-fill: #13294b; }
+.feedback-success, .feedback-success .feedback-text { -fx-text-fill: #1e6b3f; }
+.feedback-neutral, .feedback-neutral .feedback-text { -fx-text-fill: #263445; }
+
+/* Bouton "Réessayer" (serveur injoignable) */
+.btn-retry {
+    -fx-background-color: white;
+    -fx-border-color: #c9d0da;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-text-fill: #13294b;
+    -fx-font-weight: bold;
+    -fx-padding: 8 14;
+    -fx-cursor: hand;
+}
+.btn-retry:hover { -fx-background-color: #eef1f5; }
+
+/* ---------- Fenêtre "Réinitialisation du mot de passe" ---------- */
+.modal-backdrop {
+    -fx-background-color: rgba(19, 41, 75, 0.5); /* bleu foncé à 50 % */
+}
+.modal-card {
+    -fx-background-color: white;
+    -fx-border-color: #c9d0da;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 28;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 24, 0, 0, 6);
+}
+.modal-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #13294b;
+}
+.close-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #6b7584;
+    -fx-font-size: 16px;
+    -fx-cursor: hand;
+}
+.close-btn:hover { -fx-background-color: #eef1f5; }
+
+/* Bouton texte "Annuler" */
+.btn-text {
+    -fx-background-color: transparent;
+    -fx-text-fill: #2a78c8;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 14;
+    -fx-cursor: hand;
+}
+.btn-text:hover { -fx-background-color: #e8f0fc; }
