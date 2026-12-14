@@ -325,7 +325,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               Où se situe le problème ?
             </h2>
             <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
-              Cliquez sur la carte pour placer le marqueur avec précision ou utilisez la recherche d&#39;adresse. Des coordonnées valides sont obligatoires.
+              Utilisez votre position GPS ou saisissez directement des coordonnées géographiques valides. L&#39;illustration ci-dessous sert uniquement de repère visuel prototype.
             </p>
           </header>
 
@@ -333,7 +333,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="flex flex-col sm:flex-row gap-sm">
             <div class="flex-1 flex gap-sm min-w-0">
               <label for="loc-search-input" class="sr-only">Rechercher une adresse</label>
-              <input id="loc-search-input" type="text" placeholder="Rechercher une rue ou un repère (ex. : Avenue de la République)..." class="flex-1 min-w-0 min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+              <input id="loc-search-input" type="text" placeholder="Rechercher une adresse ou un repère (non connecté au géocodage)..." class="flex-1 min-w-0 min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
               <button id="loc-search-btn" type="button" class="min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span data-design-text-token="label-md" class="text-label-md">Rechercher</span>
               </button>
@@ -351,9 +351,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <p id="loc-status-text" data-design-text-token="body-md" class="text-body-md"></p>
           </div>
 
-          <!-- Interactive Prototype Map -->
+          <!-- Illustrative Prototype Map (No Real Cartographic Integration) -->
           <div class="space-y-xs">
-            <div id="wizard-map-box" tabindex="0" role="application" aria-label="Carte interactive de sélection de position. Cliquez pour placer le marqueur." class="relative w-full h-72 sm:h-80 rounded-md border border-border-default bg-main-background overflow-hidden cursor-crosshair focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+            <div id="wizard-map-box" aria-label="Illustration cartographique prototype sans fond de carte réel" class="relative w-full h-72 sm:h-80 rounded-md border border-border-default bg-main-background overflow-hidden cursor-crosshair">
               <svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" class="w-full h-full pointer-events-none" aria-hidden="true">
                 <rect width="800" height="400" fill="#EEF2F6"></rect>
                 <rect x="60" y="50" width="150" height="90" rx="8" fill="#DCEFE8" stroke="#B6DDD0" stroke-width="2"></rect>
@@ -369,12 +369,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <line x1="225" y1="0" x2="225" y2="400" stroke="#FFFFFF" stroke-width="12"></line>
                 <line x1="415" y1="0" x2="415" y2="400" stroke="#FFFFFF" stroke-width="14"></line>
                 <line x1="615" y1="0" x2="615" y2="400" stroke="#FFFFFF" stroke-width="12"></line>
-                <text x="90" y="100" fill="#142D4E" font-family="Red Hat Display, sans-serif" font-size="13" font-weight="700">Parc des Tilleuls</text>
-                <text x="260" y="156" fill="#64748B" font-family="Lato, sans-serif" font-size="11">Avenue de la République</text>
-                <text x="422" y="100" fill="#64748B" font-family="Lato, sans-serif" font-size="11">Boulevard Jean Jaurès</text>
+                <text x="86" y="100" fill="#142D4E" font-family="Red Hat Display, sans-serif" font-size="13" font-weight="700">Espace vert</text>
+                <text x="278" y="156" fill="#64748B" font-family="Lato, sans-serif" font-size="11">Voie principale (illustration)</text>
+                <text x="434" y="100" fill="#64748B" font-family="Lato, sans-serif" font-size="11">Secteur urbain (illustration)</text>
               </svg>
 
-              <!-- Placed Marker -->
+              <div class="absolute top-sm left-sm bg-surface/95 px-sm py-xs rounded-DEFAULT border border-border-subtle text-caption text-primary-navy pointer-events-none flex items-center gap-xs">
+                <span class="material-symbols-outlined text-sm text-primary-blue" aria-hidden="true">info</span>
+                <span data-design-text-token="caption">Illustration prototype — Carte réelle non intégrée</span>
+              </div>
+
+              <!-- Visual Pin -->
               <div id="wizard-map-marker" hidden class="absolute -translate-x-1/2 -translate-y-full pointer-events-none z-10 flex flex-col items-center">
                 <span class="w-9 h-9 rounded-full bg-primary-blue text-light-on-primary border-2 border-surface shadow-lg flex items-center justify-center">
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">location_on</span>
@@ -382,48 +387,57 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="w-2.5 h-2.5 rounded-full bg-primary-navy/40 -mt-1"></span>
               </div>
 
-              <div class="absolute bottom-sm left-sm bg-surface/95 px-sm py-xs rounded-DEFAULT border border-border-subtle text-caption text-light-on-surface-variant pointer-events-none">
-                <span data-design-text-token="caption">Cliquez sur la carte pour positionner ou ajuster le marqueur</span>
+              <div class="absolute bottom-sm left-sm right-sm sm:right-auto bg-surface/95 px-sm py-xs rounded-DEFAULT border border-border-subtle text-caption text-light-on-surface-variant pointer-events-none">
+                <span data-design-text-token="caption">Repère visuel uniquement : ne génère pas de coordonnées géographiques réelles.</span>
               </div>
             </div>
             <p id="err-location" hidden role="alert" data-design-text-token="caption" class="text-caption text-light-error"></p>
           </div>
 
-          <!-- Coordinates, Address & Optional Manual Zone -->
+          <!-- Coordinates, Address & Optional Prototype Zone -->
+          <div class="space-y-xs">
+            <p id="loc-coords-hint" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
+              Saisissez des coordonnées décimales valides (latitude entre -90 et 90, longitude entre -180 et 180) ou utilisez le bouton GPS ci-dessus.
+            </p>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
             <div class="space-y-xs">
               <label for="loc-lat" data-design-text-token="label-md" class="block text-label-md text-primary-navy">
                 Latitude <span class="text-light-error" aria-hidden="true">*</span>
               </label>
-              <input id="loc-lat" type="text" readonly placeholder="Non définie" class="w-full min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-light-surface-variant text-primary-navy font-stat text-body-md tabular-nums">
+              <input id="loc-lat" type="text" inputmode="decimal" placeholder="Ex. : 36.806500" aria-describedby="loc-coords-hint err-lat" class="w-full min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy font-stat text-body-md tabular-nums focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+              <p id="err-lat" hidden role="alert" data-design-text-token="caption" class="text-caption text-light-error"></p>
             </div>
 
             <div class="space-y-xs">
               <label for="loc-lng" data-design-text-token="label-md" class="block text-label-md text-primary-navy">
                 Longitude <span class="text-light-error" aria-hidden="true">*</span>
               </label>
-              <input id="loc-lng" type="text" readonly placeholder="Non définie" class="w-full min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-light-surface-variant text-primary-navy font-stat text-body-md tabular-nums">
+              <input id="loc-lng" type="text" inputmode="decimal" placeholder="Ex. : 10.181500" aria-describedby="loc-coords-hint err-lng" class="w-full min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy font-stat text-body-md tabular-nums focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+              <p id="err-lng" hidden role="alert" data-design-text-token="caption" class="text-caption text-light-error"></p>
             </div>
 
             <div class="space-y-xs">
               <label for="loc-address" data-design-text-token="label-md" class="block text-label-md text-primary-navy">
-                Adresse (facultative)
+                Adresse ou repère (facultatif)
               </label>
-              <input id="loc-address" type="text" placeholder="Ex. : Face au 18 avenue de la République" class="w-full min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+              <input id="loc-address" type="text" placeholder="Ex. : Face au 18 avenue Habib Bourguiba" class="w-full min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
             </div>
 
             <div class="space-y-xs">
               <label for="loc-zone" data-design-text-token="label-md" class="block text-label-md text-primary-navy">
-                Zone géographique (facultative)
+                Zone géographique (facultative — prototype)
               </label>
-              <select id="loc-zone" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+              <select id="loc-zone" aria-describedby="loc-zone-hint" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
                 <option value>Détection automatique / non précisée</option>
-                <option value="ZONE-CENTRE">Centre-ville</option>
-                <option value="ZONE-NORD">Quartier Nord</option>
-                <option value="ZONE-SUD">Quartier Sud</option>
-                <option value="ZONE-EST">Secteur Est</option>
-                <option value="ZONE-OUEST">Secteur Ouest</option>
+                <option value="ZONE-DEMO-1">Secteur prototype A</option>
+                <option value="ZONE-DEMO-2">Secteur prototype B</option>
+                <option value="ZONE-DEMO-3">Secteur prototype C</option>
               </select>
+              <p id="loc-zone-hint" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
+                Champ prototype uniquement : les zones officielles proviendront du référentiel backend.
+              </p>
             </div>
           </div>
         </div>
@@ -525,14 +539,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 Glissez-déposez vos images ici ou sélectionnez des fichiers
               </p>
               <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                Formats image acceptés selon la configuration serveur (aperçu local uniquement).
+                Aperçu local uniquement (JPEG, PNG, WebP, GIF). Les limites réelles dépendront de la configuration serveur.
               </p>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-sm">
               <label for="photo-file-input" class="min-h-[44px] px-lg rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover inline-flex items-center gap-xs cursor-pointer focus-within:ring-2 focus-within:ring-focus-ring">
                 <span class="material-symbols-outlined text-lg" aria-hidden="true">upload_file</span>
                 <span data-design-text-token="label-lg" class="text-label-lg">Choisir des images</span>
-                <input id="photo-file-input" type="file" accept="image/*" multiple class="sr-only">
+                <input id="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="sr-only">
               </label>
               <button id="add-demo-photo-btn" type="button" class="min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant inline-flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span class="material-symbols-outlined text-lg text-primary-blue" aria-hidden="true">photo_library</span>
@@ -579,60 +593,65 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <!-- ===============================================================
-             STEP 6: RÉSULTAT D'ENVOI (LOADING / SUCCESS / FAILURE)
+             STEP 6: RÉSULTAT D'ENVOI (PROTOTYPE SIMULATION)
         ================================================================ -->
         <div id="step-panel-6" hidden class="space-y-xl">
           <!-- Loading -->
-          <div id="submit-loading-view" hidden role="progressbar" aria-label="Envoi du signalement en cours" class="py-2xl text-center space-y-md">
+          <div id="submit-loading-view" hidden role="progressbar" aria-label="Simulation d&#39;envoi en cours" class="py-2xl text-center space-y-md">
             <span class="material-symbols-outlined text-4xl text-primary-blue animate-spin" aria-hidden="true">progress_activity</span>
-            <p data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">Envoi du signalement en cours…</p>
+            <p data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">Simulation d&#39;envoi en cours…</p>
             <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
-              Transmission de votre dossier à la plateforme CiviTrack.
+              Démonstration de l&#39;état de chargement (aucune requête réseau envoyée).
             </p>
           </div>
 
-          <!-- Success -->
+          <!-- Success (Prototype Simulation) -->
           <div id="submit-success-view" hidden class="space-y-xl">
             <div class="p-lg rounded-md bg-light-success-container border border-status-resolved-border text-light-on-success-container flex items-start gap-md">
               <span class="material-symbols-outlined text-3xl text-secondary-teal shrink-0" aria-hidden="true">check_circle</span>
               <div class="space-y-xs">
-                <h2 data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
-                  Votre signalement a été envoyé
-                </h2>
+                <div class="flex flex-wrap items-center gap-xs">
+                  <h2 data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
+                    Simulation de confirmation (prototype)
+                  </h2>
+                  <span data-design-text-token="caption" class="px-sm py-xs rounded-full bg-surface border border-status-resolved-border text-caption text-primary-navy">
+                    Aperçu simulé
+                  </span>
+                </div>
                 <p data-design-text-token="body-md" class="text-body-md">
-                  Votre signalement a bien été enregistré pour vérification administrative.
+                  Démonstration d&#39;interface uniquement : aucun signalement n&#39;a été transmis ni enregistré sur un serveur. Dans l&#39;application connectée, cet écran affichera la confirmation retournée par le backend.
                 </p>
               </div>
             </div>
 
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-md">
               <div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-xs">
-                <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Référence du signalement</dt>
-                <dd id="res-reference" data-design-text-token="card-title" class="font-stat text-card-title text-primary-navy tabular-nums">#SIG-2026-00514</dd>
+                <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Référence de démonstration (simulée)</dt>
+                <dd id="res-reference" data-design-text-token="card-title" class="font-stat text-card-title text-primary-navy tabular-nums">—</dd>
               </div>
               <div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-xs">
-                <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Date de création</dt>
-                <dd id="res-date" data-design-text-token="label-lg" class="font-stat text-label-lg text-primary-navy tabular-nums">14 déc. 2026 • 13:05</dd>
+                <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Horodatage de simulation</dt>
+                <dd id="res-date" data-design-text-token="label-lg" class="font-stat text-label-lg text-primary-navy tabular-nums">—</dd>
               </div>
             </dl>
 
-            <!-- Anonymous Secret Tracking Code Box -->
+            <!-- Anonymous Secret Tracking Code Box (Demo Only) -->
             <div id="res-anonymous-box" hidden class="p-lg rounded-md bg-status-in-progress-bg border border-status-in-progress-border space-y-sm">
               <div class="flex items-center gap-xs text-status-in-progress">
                 <span class="material-symbols-outlined text-xl" aria-hidden="true">key</span>
-                <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Code de suivi secret (à conserver impérativement)</h3>
+                <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Emplacement du code de suivi secret (exemple simulé)</h3>
               </div>
               <p id="res-secret-code" data-design-text-token="page-title" class="font-stat text-page-title text-primary-navy tracking-wider select-all">
-                CTK-8942-LMNP
+                —
               </p>
               <p data-design-text-token="body-md" class="text-body-md text-light-on-surface">
-                Enregistrez ce code dès maintenant : il est indispensable pour suivre l&#39;avancement de votre signalement anonyme et ne pourra pas être réaffiché après fermeture de cette page.
+                Aperçu de démonstration : lorsqu&#39;un envoi anonyme réel sera connecté au backend, le code secret généré par le serveur s&#39;affichera ici une seule fois pour permettre le suivi.
               </p>
             </div>
 
             <!-- Authenticated Citizen Actions -->
             <div id="res-citizen-actions" hidden class="flex flex-wrap items-center gap-md">
-              <a href="#/citizen/reports/SIG-2026-00514" data-prototype-destination="Voir mon signalement" data-route="/citizen/reports/SIG-2026-00514" class="min-h-[44px] inline-flex items-center justify-center gap-xs px-lg rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <a href="#/citizen/reports/demo" data-prototype-destination="Voir mon signalement (aperçu prototype)" data-route="/citizen/reports" class="min-h-[44px] inline-flex items-center justify-center gap-xs px-lg rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span data-design-text-token="label-lg" class="text-label-lg">Voir mon signalement</span>
               </a>
               <a href="#/citizen/dashboard" data-prototype-destination="Retour au tableau de bord" data-route="/citizen/dashboard" class="min-h-[44px] inline-flex items-center justify-center px-lg rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
@@ -651,23 +670,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </div>
 
-          <!-- Failure -->
+          <!-- Failure (Prototype Simulation) -->
           <div id="submit-error-view" hidden role="alert" class="space-y-lg">
             <div class="p-lg rounded-md bg-light-error-container border border-status-rejected-border text-light-on-error-container flex items-start gap-md">
               <span class="material-symbols-outlined text-3xl text-light-error shrink-0" aria-hidden="true">error</span>
               <div class="space-y-xs">
                 <h2 data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
-                  Échec de l&#39;envoi du signalement
+                  Simulation d&#39;échec d&#39;envoi (prototype)
                 </h2>
                 <p data-design-text-token="body-md" class="text-body-md">
-                  Une erreur est survenue lors de la transmission. Votre signalement n&#39;a pas été envoyé et aucune donnée saisie n&#39;a été perdue.
+                  Démonstration de l&#39;état d&#39;erreur : aucune requête n&#39;a été envoyée et toutes les données saisies restent conservées.
                 </p>
               </div>
             </div>
 
             <div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-xs">
               <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                Identifiant d&#39;opération conservé pour éviter tout doublon lors d&#39;une nouvelle tentative (<span class="font-stat">idOperation</span>) :
+                Identifiant d&#39;opération conservé pour l&#39;idempotence lors d&#39;une nouvelle tentative (<span class="font-stat">idOperation</span>) :
               </p>
               <p id="err-operation-id" data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums"></p>
             </div>
@@ -754,7 +773,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </div>
 
-  <script data-stitch-original-script="40001ce9bd5d8a65===../../images/water_leak_street.jpg">
+  <script data-stitch-original-script="40001ce9bd5d8a65===../../images/water_leak_street.jpg|||40001ce9bd5d8a65===../../images/water_leak_street.jpg|||40001ce9bd5d8a65===../../images/water_leak_street.jpg|||40001ce9bd5d8a65===../../images/water_leak_street.jpg">
     (function () {
       /* =====================================================================
          1. CONFIGURATION & PROTOTYPE QUESTIONNAIRE DEFINITIONS
@@ -768,7 +787,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         { num: 6, label: 'Confirmation' }
       ];
 
-      var MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // Configurable client guard
+      // Limite locale configurable uniquement pour la démonstration (ne reflète pas une règle backend)
+      var PROTOTYPE_CLIENT_MAX_FILE_BYTES = 5 * 1024 * 1024;
+      var ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
       // Prototype questionnaire schema (pending GET active questionnaire API)
       var QUESTIONNAIRE_BY_CATEGORY = {
@@ -799,12 +820,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           { id: 'q_sg_3', type: 'text', label: 'Type de véhicule ou précision utile', required: false }
         ]
       };
-
-      var DEMO_STREETS = [
-        { keyword: 'république', address: 'Avenue de la République, Centre-ville', lat: 45.764043, lng: 4.835659, x: 48, y: 40, zone: 'ZONE-CENTRE' },
-        { keyword: 'jaurès', address: 'Boulevard Jean Jaurès, Quartier Nord', lat: 45.771210, lng: 4.841020, x: 54, y: 24, zone: 'ZONE-NORD' },
-        { keyword: 'tilleuls', address: 'Parc des Tilleuls, Secteur Ouest', lat: 45.761880, lng: 4.822410, x: 18, y: 25, zone: 'ZONE-OUEST' }
-      ];
 
       /* =====================================================================
          2. WIZARD STATE
@@ -862,6 +877,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var wizardMapMarker = document.getElementById('wizard-map-marker');
       var locLat = document.getElementById('loc-lat');
       var locLng = document.getElementById('loc-lng');
+      var errLat = document.getElementById('err-lat');
+      var errLng = document.getElementById('err-lng');
       var locAddress = document.getElementById('loc-address');
       var locZone = document.getElementById('loc-zone');
       var errLocation = document.getElementById('err-location');
@@ -883,6 +900,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var submitLoadingView = document.getElementById('submit-loading-view');
       var submitSuccessView = document.getElementById('submit-success-view');
       var submitErrorView = document.getElementById('submit-error-view');
+      var resReference = document.getElementById('res-reference');
+      var resDate = document.getElementById('res-date');
+      var resSecretCode = document.getElementById('res-secret-code');
       var resAnonymousBox = document.getElementById('res-anonymous-box');
       var resCitizenActions = document.getElementById('res-citizen-actions');
       var errOperationId = document.getElementById('err-operation-id');
@@ -1015,31 +1035,46 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       /* =====================================================================
-         6. STEP 2: LOCATION MAP, SEARCH & GPS
+         6. STEP 2: LOCATION ILLUSTRATION, GPS & ACCESSIBLE COORDINATES
       ===================================================================== */
-      function setLocationCoords(lat, lng, xPct, yPct, address, zone) {
-        state.latitude = lat;
-        state.longitude = lng;
-        state.markerX = xPct;
-        state.markerY = yPct;
-
-        locLat.value = lat.toFixed(6);
-        locLng.value = lng.toFixed(6);
-        wizardMapMarker.style.left = xPct + '%';
-        wizardMapMarker.style.top = yPct + '%';
-        wizardMapMarker.hidden = false;
-
-        if (address !== undefined) {
-          state.adresse = address;
-          locAddress.value = address;
-        }
-        if (zone !== undefined) {
-          state.idZoneManuelle = zone;
-          locZone.value = zone;
-        }
-
+      function clearCoordErrors() {
+        [
+          [locLat, errLat],
+          [locLng, errLng]
+        ].forEach(function (pair) {
+          pair[0].removeAttribute('aria-invalid');
+          pair[0].classList.remove('border-light-error');
+          pair[1].hidden = true;
+          pair[1].textContent = '';
+        });
         errLocation.hidden = true;
         errLocation.textContent = '';
+      }
+
+      function parseCoordinate(raw, min, max) {
+        var normalized = String(raw || '').trim().replace(',', '.');
+        if (!normalized) return null;
+        if (!/^-?\d+(\.\d+)?$/.test(normalized)) return NaN;
+        var num = Number(normalized);
+        if (!isFinite(num) || num < min || num > max) return NaN;
+        return num;
+      }
+
+      function setLocationCoords(lat, lng, xPct, yPct) {
+        state.latitude = lat;
+        state.longitude = lng;
+        locLat.value = lat.toFixed(6);
+        locLng.value = lng.toFixed(6);
+
+        if (typeof xPct === 'number' && typeof yPct === 'number') {
+          state.markerX = xPct;
+          state.markerY = yPct;
+          wizardMapMarker.style.left = xPct + '%';
+          wizardMapMarker.style.top = yPct + '%';
+          wizardMapMarker.hidden = false;
+        }
+
+        clearCoordErrors();
       }
 
       function showLocStatus(msg) {
@@ -1051,30 +1086,30 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         var rect = wizardMapBox.getBoundingClientRect();
         var xPct = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
         var yPct = Math.max(10, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
-        var lat = 45.775 - (yPct / 100) * 0.025;
-        var lng = 4.815 + (xPct / 100) * 0.04;
-        setLocationCoords(lat, lng, xPct, yPct);
-        showLocStatus('Marqueur positionné manuellement. Vous pouvez affiner l\'emplacement ou saisir une adresse.');
+        state.markerX = xPct;
+        state.markerY = yPct;
+        wizardMapMarker.style.left = xPct + '%';
+        wizardMapMarker.style.top = yPct + '%';
+        wizardMapMarker.hidden = false;
+        showLocStatus('Repère visuel placé sur l\'illustration prototype. Cette illustration ne génère pas de coordonnées réelles : utilisez votre position GPS ou saisissez la latitude et la longitude ci-dessous.');
       });
 
       locSearchBtn.addEventListener('click', function () {
-        var q = locSearchInput.value.trim().toLowerCase();
+        var q = locSearchInput.value.trim();
         if (!q) {
-          showLocStatus('Saisissez un nom de rue ou de quartier pour rechercher.');
+          showLocStatus('Saisissez une adresse ou un repère. Remarque : le géocodage n\'est pas encore connecté dans ce prototype.');
           return;
         }
-        var found = DEMO_STREETS.find(function (s) { return s.keyword.indexOf(q) !== -1 || s.address.toLowerCase().indexOf(q) !== -1; });
-        if (found) {
-          setLocationCoords(found.lat, found.lng, found.x, found.y, found.address, found.zone);
-          showLocStatus('Adresse trouvée dans le jeu de démonstration : ' + found.address + '.');
-        } else {
-          showLocStatus('Adresse introuvable dans le jeu de démonstration. Cliquez directement sur la carte pour placer le marqueur.');
+        if (!locAddress.value.trim()) {
+          locAddress.value = q;
+          state.adresse = q;
         }
+        showLocStatus('La recherche géographique (géocodage) n\'est pas connectée au backend dans ce prototype. Utilisez votre position GPS ou saisissez les coordonnées manuellement ci-dessous.');
       });
 
       locGpsBtn.addEventListener('click', function () {
         if (!navigator.geolocation) {
-          showLocStatus('Géolocalisation indisponible dans ce navigateur. Veuillez placer le marqueur manuellement sur la carte.');
+          showLocStatus('Géolocalisation indisponible dans ce navigateur. Saisissez manuellement la latitude et la longitude ci-dessous.');
           return;
         }
         showLocStatus('Demande d\'autorisation GPS en cours…');
@@ -1084,27 +1119,66 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             var lng = pos.coords.longitude;
             setLocationCoords(lat, lng, 50, 50);
             if (pos.coords.accuracy && pos.coords.accuracy > 100) {
-              showLocStatus('Précision GPS limitée (~' + Math.round(pos.coords.accuracy) + ' m). Ajustez le marqueur manuellement si besoin.');
+              showLocStatus('Position GPS récupérée avec une précision limitée (~' + Math.round(pos.coords.accuracy) + ' m). Vous pouvez ajuster manuellement les coordonnées ci-dessous.');
             } else {
-              showLocStatus('Position GPS récupérée. Vous pouvez ajuster le marqueur sur la carte.');
+              showLocStatus('Position GPS réelle récupérée. Vous pouvez affiner les coordonnées manuellement dans les champs ci-dessous.');
             }
           },
           function () {
-            showLocStatus('Autorisation GPS refusée ou indisponible. Vous pouvez cliquer directement sur la carte pour localiser le problème.');
+            showLocStatus('Autorisation GPS refusée ou indisponible. Saisissez manuellement la latitude et la longitude dans les champs ci-dessous.');
           },
           { timeout: 4000 }
         );
       });
 
+      function syncManualCoordsFromInputs() {
+        var lat = parseCoordinate(locLat.value, -90, 90);
+        var lng = parseCoordinate(locLng.value, -180, 180);
+        state.latitude = (typeof lat === 'number' && !isNaN(lat)) ? lat : null;
+        state.longitude = (typeof lng === 'number' && !isNaN(lng)) ? lng : null;
+        if (state.latitude !== null && state.longitude !== null) {
+          clearCoordErrors();
+        }
+      }
+
+      locLat.addEventListener('input', syncManualCoordsFromInputs);
+      locLng.addEventListener('input', syncManualCoordsFromInputs);
       locAddress.addEventListener('input', function () { state.adresse = locAddress.value.trim(); });
       locZone.addEventListener('change', function () { state.idZoneManuelle = locZone.value; });
 
       function validateStep2() {
-        if (state.latitude === null || state.longitude === null) {
-          errLocation.textContent = 'Veuillez placer le marqueur sur la carte ou utiliser la localisation pour définir des coordonnées valides.';
+        clearCoordErrors();
+        var lat = parseCoordinate(locLat.value, -90, 90);
+        var lng = parseCoordinate(locLng.value, -180, 180);
+        var valid = true;
+
+        if (lat === null || isNaN(lat)) {
+          valid = false;
+          locLat.setAttribute('aria-invalid', 'true');
+          locLat.classList.add('border-light-error');
+          errLat.textContent = lat === null
+            ? 'La latitude est obligatoire.'
+            : 'Saisissez une latitude décimale valide entre -90 et 90.';
+          errLat.hidden = false;
+        }
+        if (lng === null || isNaN(lng)) {
+          valid = false;
+          locLng.setAttribute('aria-invalid', 'true');
+          locLng.classList.add('border-light-error');
+          errLng.textContent = lng === null
+            ? 'La longitude est obligatoire.'
+            : 'Saisissez une longitude décimale valide entre -180 et 180.';
+          errLng.hidden = false;
+        }
+
+        if (!valid) {
+          errLocation.textContent = 'Des coordonnées géographiques valides sont obligatoires (via GPS ou saisie manuelle).';
           errLocation.hidden = false;
           return false;
         }
+
+        state.latitude = lat;
+        state.longitude = lng;
         return true;
       }
 
@@ -1295,6 +1369,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       /* =====================================================================
          8. STEP 4: PHOTOS (OPTIONAL)
       ===================================================================== */
+      function isSafeImageSrc(src) {
+        if (typeof src !== 'string') return false;
+        if (src === 'https://lh3.googleusercontent.com/aida/ALJJyrDdLd9wwn_p-yG-iQSL0wmL2cB-Xf5qMXPKzUFETiXbfqqLUsh9xxoEsnF7Yf0HWNi22mh7GZRDnOctwPjm8wR2w7jxrOY6r30VLMDNoEmHIl8sjpc2enleyg8p1znym0Lg8t4IkP4GNe5M-pVy0KWbzh3uPD-59f_51bS4VdW1HDe6qGOwHzRykE-nfs3o9PA8jnJ9taU6qcZn04Z0LWpmGpfFc3GMwN_w-16Hya3Iniz-y6OqvyTsrVfOHA') return true;
+        return /^data:image\/(jpeg|png|webp|gif);base64,/i.test(src);
+      }
+
       function renderPhotosList() {
         photosPreviewList.innerHTML = '';
         state.photos.forEach(function (p, idx) {
@@ -1302,21 +1382,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           card.className = 'p-md rounded-md border border-border-subtle bg-light-surface-variant flex flex-col sm:flex-row gap-md items-start';
 
           var img = document.createElement('img');
-          img.src = p.src;
+          img.src = isSafeImageSrc(p.src) ? p.src : 'https://lh3.googleusercontent.com/aida/ALJJyrDdLd9wwn_p-yG-iQSL0wmL2cB-Xf5qMXPKzUFETiXbfqqLUsh9xxoEsnF7Yf0HWNi22mh7GZRDnOctwPjm8wR2w7jxrOY6r30VLMDNoEmHIl8sjpc2enleyg8p1znym0Lg8t4IkP4GNe5M-pVy0KWbzh3uPD-59f_51bS4VdW1HDe6qGOwHzRykE-nfs3o9PA8jnJ9taU6qcZn04Z0LWpmGpfFc3GMwN_w-16Hya3Iniz-y6OqvyTsrVfOHA';
           img.alt = p.name;
           img.className = 'w-full sm:w-28 h-24 object-cover rounded-DEFAULT border border-border-default shrink-0';
 
           var fields = document.createElement('div');
           fields.className = 'flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-sm';
 
+          var catId = 'photo-cat-' + p.id;
+          var descId = 'photo-desc-' + p.id;
+
           var catWrap = document.createElement('div');
           catWrap.className = 'space-y-xs';
           var catLbl = document.createElement('label');
+          catLbl.setAttribute('for', catId);
           catLbl.setAttribute('data-design-text-token', 'caption');
           catLbl.className = 'block text-caption text-primary-navy';
           catLbl.textContent = 'Type de pièce jointe';
           var catSel = document.createElement('select');
-          catSel.className = 'w-full min-h-[40px] rounded-DEFAULT border border-border-default bg-surface text-body-md';
+          catSel.id = catId;
+          catSel.className = 'w-full min-h-[40px] rounded-DEFAULT border border-border-default bg-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue';
           ['Vue d\'ensemble', 'Détail du dommage', 'Contexte environnant'].forEach(function (opt) {
             var o = document.createElement('option');
             o.value = opt;
@@ -1331,14 +1416,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           var descWrap = document.createElement('div');
           descWrap.className = 'space-y-xs';
           var descLbl = document.createElement('label');
+          descLbl.setAttribute('for', descId);
           descLbl.setAttribute('data-design-text-token', 'caption');
           descLbl.className = 'block text-caption text-primary-navy';
           descLbl.textContent = 'Description (facultative)';
           var descInp = document.createElement('input');
+          descInp.id = descId;
           descInp.type = 'text';
           descInp.value = p.description || '';
           descInp.placeholder = 'Ex. : Vue depuis le passage piéton';
-          descInp.className = 'w-full min-h-[40px] px-sm rounded-DEFAULT border border-border-default bg-surface text-body-md';
+          descInp.className = 'w-full min-h-[40px] px-sm rounded-DEFAULT border border-border-default bg-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue';
           descInp.addEventListener('input', function () { state.photos[idx].description = descInp.value; });
           descWrap.appendChild(descLbl);
           descWrap.appendChild(descInp);
@@ -1349,8 +1436,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           var rmBtn = document.createElement('button');
           rmBtn.type = 'button';
           rmBtn.setAttribute('aria-label', 'Supprimer la photo ' + p.name);
-          rmBtn.className = 'min-h-[40px] px-sm rounded-DEFAULT border border-status-rejected-border bg-light-error-container text-light-on-error-container hover:bg-light-error hover:text-light-on-error inline-flex items-center gap-xs shrink-0';
-          rmBtn.innerHTML = '<span class="material-symbols-outlined text-base" aria-hidden="true">delete</span><span data-design-text-token="caption" class="text-caption">Supprimer</span>';
+          rmBtn.className = 'min-h-[40px] px-sm rounded-DEFAULT border border-status-rejected-border bg-light-error-container text-light-on-error-container hover:bg-light-error hover:text-light-on-error inline-flex items-center gap-xs shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
+          var rmIcon = document.createElement('span');
+          rmIcon.className = 'material-symbols-outlined text-base';
+          rmIcon.setAttribute('aria-hidden', 'true');
+          rmIcon.textContent = 'delete';
+          var rmTxt = document.createElement('span');
+          rmTxt.setAttribute('data-design-text-token', 'caption');
+          rmTxt.className = 'text-caption';
+          rmTxt.textContent = 'Supprimer';
+          rmBtn.appendChild(rmIcon);
+          rmBtn.appendChild(rmTxt);
           rmBtn.addEventListener('click', function () {
             state.photos.splice(idx, 1);
             renderPhotosList();
@@ -1368,22 +1464,29 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         errPhotos.hidden = true;
         errPhotos.textContent = '';
         Array.prototype.slice.call(files).forEach(function (file) {
-          if (!file.type || file.type.indexOf('image/') !== 0) {
-            errPhotos.textContent = 'Format non pris en charge (« ' + file.name + ' »). Seuls les fichiers image sont acceptés.';
+          var mime = (file.type || '').toLowerCase();
+          if (ALLOWED_IMAGE_MIME_TYPES.indexOf(mime) === -1) {
+            errPhotos.textContent = 'Format non pris en charge (« ' + file.name + ' »). Formats autorisés dans cet aperçu : JPEG, PNG, WebP ou GIF.';
             errPhotos.hidden = false;
             return;
           }
-          if (file.size > MAX_FILE_SIZE_BYTES) {
-            errPhotos.textContent = 'Le fichier « ' + file.name + ' » dépasse la taille maximale autorisée.';
+          if (file.size > PROTOTYPE_CLIENT_MAX_FILE_BYTES) {
+            errPhotos.textContent = 'Aperçu local limité à 5 Mo dans ce prototype pour « ' + file.name + ' » (la limite réelle dépendra de la configuration serveur).';
             errPhotos.hidden = false;
             return;
           }
           var reader = new FileReader();
           reader.onload = function (ev) {
+            var res = ev.target && ev.target.result;
+            if (!isSafeImageSrc(res)) {
+              errPhotos.textContent = 'Impossible de charger l\'aperçu local pour « ' + file.name + ' ».';
+              errPhotos.hidden = false;
+              return;
+            }
             state.photos.push({
               id: 'PH-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
               name: file.name,
-              src: ev.target.result,
+              src: res,
               category: 'Vue d\'ensemble',
               description: ''
             });
@@ -1414,7 +1517,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       addDemoPhotoBtn.addEventListener('click', function () {
         errPhotos.hidden = true;
         state.photos.push({
-          id: 'PH-DEMO-' + state.photos.length,
+          id: 'PH-DEMO-' + Date.now() + '-' + state.photos.length,
           name: 'exemple_voirie.jpg',
           src: 'https://lh3.googleusercontent.com/aida/ALJJyrDdLd9wwn_p-yG-iQSL0wmL2cB-Xf5qMXPKzUFETiXbfqqLUsh9xxoEsnF7Yf0HWNi22mh7GZRDnOctwPjm8wR2w7jxrOY6r30VLMDNoEmHIl8sjpc2enleyg8p1znym0Lg8t4IkP4GNe5M-pVy0KWbzh3uPD-59f_51bS4VdW1HDe6qGOwHzRykE-nfs3o9PA8jnJ9taU6qcZn04Z0LWpmGpfFc3GMwN_w-16Hya3Iniz-y6OqvyTsrVfOHA',
           category: 'Vue d\'ensemble',
@@ -1424,84 +1527,195 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       });
 
       /* =====================================================================
-         9. STEP 5: REVIEW SUMMARY
+         9. STEP 5: REVIEW SUMMARY (SAFE DOM RENDERING)
       ===================================================================== */
+      function createReviewCard(title, jumpStep, jumpLabel) {
+        var article = document.createElement('article');
+        article.className = 'p-lg rounded-md border border-border-subtle bg-light-surface-variant space-y-sm';
+
+        var header = document.createElement('header');
+        header.className = 'flex items-center justify-between gap-sm';
+
+        var h3 = document.createElement('h3');
+        h3.setAttribute('data-design-text-token', 'card-title');
+        h3.className = 'text-card-title text-primary-navy';
+        h3.textContent = title;
+        header.appendChild(h3);
+
+        if (jumpStep) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'text-label-md text-primary-blue hover:underline rounded-DEFAULT focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
+          btn.textContent = jumpLabel;
+          btn.addEventListener('click', function () { goToStep(jumpStep); });
+          header.appendChild(btn);
+        }
+
+        article.appendChild(header);
+        return article;
+      }
+
       function renderReviewSummary() {
+        reviewSummaryContent.innerHTML = '';
+
+        // 1. Problème
+        var probCard = createReviewCard('Problème', 1, 'Modifier la description');
+        var pTitre = document.createElement('p');
+        pTitre.setAttribute('data-design-text-token', 'label-lg');
+        pTitre.className = 'text-label-lg text-primary-navy break-words';
+        pTitre.textContent = state.titre;
+        var pDesc = document.createElement('p');
+        pDesc.setAttribute('data-design-text-token', 'body-md');
+        pDesc.className = 'text-body-md text-light-on-surface-variant whitespace-pre-line break-words';
+        pDesc.textContent = state.description;
+        var pCat = document.createElement('p');
+        pCat.setAttribute('data-design-text-token', 'caption');
+        pCat.className = 'text-caption text-primary-navy';
+        pCat.textContent = 'Catégorie : ' + state.typeProbleme;
+        probCard.appendChild(pTitre);
+        probCard.appendChild(pDesc);
+        probCard.appendChild(pCat);
+        reviewSummaryContent.appendChild(probCard);
+
+        // 2. Localisation
+        var locCard = createReviewCard('Localisation', 2, 'Modifier la localisation');
+        var pAddr = document.createElement('p');
+        pAddr.setAttribute('data-design-text-token', 'body-md');
+        pAddr.className = 'text-body-md text-primary-navy break-words';
+        pAddr.textContent = state.adresse || 'Adresse non précisée';
+        var pCoords = document.createElement('p');
+        pCoords.setAttribute('data-design-text-token', 'caption');
+        pCoords.className = 'font-stat text-caption text-light-on-surface-variant tabular-nums';
+        var latTxt = typeof state.latitude === 'number' ? state.latitude.toFixed(6) : '—';
+        var lngTxt = typeof state.longitude === 'number' ? state.longitude.toFixed(6) : '—';
+        pCoords.textContent = 'Latitude : ' + latTxt + ' • Longitude : ' + lngTxt;
+        locCard.appendChild(pAddr);
+        locCard.appendChild(pCoords);
+        if (state.idZoneManuelle) {
+          var selectedOpt = locZone.options[locZone.selectedIndex];
+          var pZone = document.createElement('p');
+          pZone.setAttribute('data-design-text-token', 'caption');
+          pZone.className = 'text-caption text-light-on-surface-variant';
+          pZone.textContent = 'Zone (prototype) : ' + (selectedOpt ? selectedOpt.textContent : state.idZoneManuelle);
+          locCard.appendChild(pZone);
+        }
+        reviewSummaryContent.appendChild(locCard);
+
+        // 3. Questionnaire
+        var qCard = createReviewCard('Questionnaire', 3, 'Modifier le questionnaire');
+        var qList = document.createElement('div');
         var questions = QUESTIONNAIRE_BY_CATEGORY[state.typeProbleme] || [];
-        var qRows = questions.map(function (q) {
+        questions.forEach(function (q) {
           var v = state.reponsesQuestionnaire[q.id];
           var display = Array.isArray(v) ? (v.length ? v.join(', ') : 'Non renseigné') : (v || 'Non renseigné');
-          return '<div class="flex flex-col sm:flex-row sm:justify-between gap-xs py-xs border-b border-border-subtle last:border-b-0">' +
-            '<span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">' + q.label + '</span>' +
-            '<span data-design-text-token="label-md" class="text-label-md text-primary-navy">' + display + '</span>' +
-            '</div>';
-        }).join('');
-
-        var photoHtml = state.photos.length === 0
-          ? '<p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">Aucune photo jointe.</p>'
-          : '<div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">' +
-            state.photos.map(function (p, i) {
-              return '<div class="p-sm rounded-DEFAULT border border-border-subtle bg-surface flex items-center gap-sm">' +
-                '<img src="' + p.src + '" alt="' + p.name + '" class="w-14 h-14 object-cover rounded-sm shrink-0">' +
-                '<div class="min-w-0 flex-1">' +
-                  '<p data-design-text-token="label-md" class="text-label-md text-primary-navy truncate">' + p.category + '</p>' +
-                  '<p data-design-text-token="caption" class="text-caption text-light-on-surface-variant truncate">' + (p.description || p.name) + '</p>' +
-                '</div>' +
-                '<button type="button" data-review-rm-photo="' + i + '" aria-label="Retirer cette photo" class="p-xs text-light-error hover:bg-light-error-container rounded-DEFAULT"><span class="material-symbols-outlined text-base" aria-hidden="true">close</span></button>' +
-                '</div>';
-            }).join('') +
-            '</div>';
-
-        reviewSummaryContent.innerHTML =
-          '<article class="p-lg rounded-md border border-border-subtle bg-light-surface-variant space-y-sm">' +
-            '<header class="flex items-center justify-between gap-sm"><h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Problème</h3>' +
-            '<button type="button" data-jump-step="1" class="text-label-md text-primary-blue hover:underline">Modifier la description</button></header>' +
-            '<p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">' + state.titre + '</p>' +
-            '<p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">' + state.description + '</p>' +
-            '<p data-design-text-token="caption" class="text-caption text-primary-navy">Catégorie : ' + state.typeProbleme + '</p>' +
-          '</article>' +
-
-          '<article class="p-lg rounded-md border border-border-subtle bg-light-surface-variant space-y-sm">' +
-            '<header class="flex items-center justify-between gap-sm"><h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Localisation</h3>' +
-            '<button type="button" data-jump-step="2" class="text-label-md text-primary-blue hover:underline">Modifier la localisation</button></header>' +
-            '<p data-design-text-token="body-md" class="text-body-md text-primary-navy">' + (state.adresse || 'Adresse non précisée') + '</p>' +
-            '<p data-design-text-token="caption" class="font-stat text-caption text-light-on-surface-variant tabular-nums">Latitude : ' + state.latitude.toFixed(6) + ' • Longitude : ' + state.longitude.toFixed(6) + '</p>' +
-          '</article>' +
-
-          '<article class="p-lg rounded-md border border-border-subtle bg-light-surface-variant space-y-sm">' +
-            '<header class="flex items-center justify-between gap-sm"><h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Questionnaire</h3>' +
-            '<button type="button" data-jump-step="3" class="text-label-md text-primary-blue hover:underline">Modifier le questionnaire</button></header>' +
-            '<div>' + qRows + '</div>' +
-          '</article>' +
-
-          '<article class="p-lg rounded-md border border-border-subtle bg-light-surface-variant space-y-sm">' +
-            '<header class="flex items-center justify-between gap-sm"><h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Photos</h3>' +
-            '<button type="button" data-jump-step="4" class="text-label-md text-primary-blue hover:underline">Modifier les photos</button></header>' +
-            photoHtml +
-          '</article>' +
-
-          '<article class="p-lg rounded-md border border-border-subtle bg-light-surface-variant flex items-center justify-between gap-sm">' +
-            '<div><h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Mode d\'envoi</h3>' +
-            '<p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">' + (authMode === 'anonymous' ? 'Envoi anonyme (un code de suivi secret sera généré)' : 'Envoi en tant que Citoyen connecté') + '</p></div>' +
-          '</article>';
-
-        reviewSummaryContent.querySelectorAll('[data-jump-step]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            goToStep(Number(btn.getAttribute('data-jump-step')));
-          });
+          var row = document.createElement('div');
+          row.className = 'flex flex-col sm:flex-row sm:justify-between gap-xs py-xs border-b border-border-subtle last:border-b-0';
+          var qLbl = document.createElement('span');
+          qLbl.setAttribute('data-design-text-token', 'caption');
+          qLbl.className = 'text-caption text-light-on-surface-variant';
+          qLbl.textContent = q.label;
+          var qVal = document.createElement('span');
+          qVal.setAttribute('data-design-text-token', 'label-md');
+          qVal.className = 'text-label-md text-primary-navy break-words';
+          qVal.textContent = display;
+          row.appendChild(qLbl);
+          row.appendChild(qVal);
+          qList.appendChild(row);
         });
-        reviewSummaryContent.querySelectorAll('[data-review-rm-photo]').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            state.photos.splice(Number(btn.getAttribute('data-review-rm-photo')), 1);
-            renderPhotosList();
-            renderReviewSummary();
+        qCard.appendChild(qList);
+        reviewSummaryContent.appendChild(qCard);
+
+        // 4. Photos
+        var phCard = createReviewCard('Photos', 4, 'Modifier les photos');
+        if (state.photos.length === 0) {
+          var pNone = document.createElement('p');
+          pNone.setAttribute('data-design-text-token', 'body-md');
+          pNone.className = 'text-body-md text-light-on-surface-variant';
+          pNone.textContent = 'Aucune photo jointe.';
+          phCard.appendChild(pNone);
+        } else {
+          var phGrid = document.createElement('div');
+          phGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-sm';
+          state.photos.forEach(function (p, i) {
+            var item = document.createElement('div');
+            item.className = 'p-sm rounded-DEFAULT border border-border-subtle bg-surface flex items-center gap-sm';
+
+            var thumb = document.createElement('img');
+            thumb.src = isSafeImageSrc(p.src) ? p.src : 'https://lh3.googleusercontent.com/aida/ALJJyrDdLd9wwn_p-yG-iQSL0wmL2cB-Xf5qMXPKzUFETiXbfqqLUsh9xxoEsnF7Yf0HWNi22mh7GZRDnOctwPjm8wR2w7jxrOY6r30VLMDNoEmHIl8sjpc2enleyg8p1znym0Lg8t4IkP4GNe5M-pVy0KWbzh3uPD-59f_51bS4VdW1HDe6qGOwHzRykE-nfs3o9PA8jnJ9taU6qcZn04Z0LWpmGpfFc3GMwN_w-16Hya3Iniz-y6OqvyTsrVfOHA';
+            thumb.alt = p.name;
+            thumb.className = 'w-14 h-14 object-cover rounded-sm shrink-0';
+
+            var info = document.createElement('div');
+            info.className = 'min-w-0 flex-1';
+            var pCatLbl = document.createElement('p');
+            pCatLbl.setAttribute('data-design-text-token', 'label-md');
+            pCatLbl.className = 'text-label-md text-primary-navy truncate';
+            pCatLbl.textContent = p.category;
+            var pDescLbl = document.createElement('p');
+            pDescLbl.setAttribute('data-design-text-token', 'caption');
+            pDescLbl.className = 'text-caption text-light-on-surface-variant truncate';
+            pDescLbl.textContent = p.description || p.name;
+            info.appendChild(pCatLbl);
+            info.appendChild(pDescLbl);
+
+            var rmPhotoBtn = document.createElement('button');
+            rmPhotoBtn.type = 'button';
+            rmPhotoBtn.setAttribute('aria-label', 'Retirer la photo ' + p.name);
+            rmPhotoBtn.className = 'p-xs text-light-error hover:bg-light-error-container rounded-DEFAULT focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
+            var rmIco = document.createElement('span');
+            rmIco.className = 'material-symbols-outlined text-base';
+            rmIco.setAttribute('aria-hidden', 'true');
+            rmIco.textContent = 'close';
+            rmPhotoBtn.appendChild(rmIco);
+            rmPhotoBtn.addEventListener('click', function () {
+              state.photos.splice(i, 1);
+              renderPhotosList();
+              renderReviewSummary();
+            });
+
+            item.appendChild(thumb);
+            item.appendChild(info);
+            item.appendChild(rmPhotoBtn);
+            phGrid.appendChild(item);
           });
-        });
+          phCard.appendChild(phGrid);
+        }
+        reviewSummaryContent.appendChild(phCard);
+
+        // 5. Mode d'envoi
+        var modeCard = document.createElement('article');
+        modeCard.className = 'p-lg rounded-md border border-border-subtle bg-light-surface-variant flex items-center justify-between gap-sm';
+        var modeWrap = document.createElement('div');
+        var modeTitle = document.createElement('h3');
+        modeTitle.setAttribute('data-design-text-token', 'card-title');
+        modeTitle.className = 'text-card-title text-primary-navy';
+        modeTitle.textContent = 'Mode d\'envoi';
+        var modeDesc = document.createElement('p');
+        modeDesc.setAttribute('data-design-text-token', 'body-md');
+        modeDesc.className = 'text-body-md text-light-on-surface-variant';
+        modeDesc.textContent = authMode === 'anonymous'
+          ? 'Envoi anonyme (aperçu prototype — le backend réel générera un code de suivi secret)'
+          : 'Envoi en tant que Citoyen connecté (aperçu prototype)';
+        modeWrap.appendChild(modeTitle);
+        modeWrap.appendChild(modeDesc);
+        modeCard.appendChild(modeWrap);
+        reviewSummaryContent.appendChild(modeCard);
       }
 
       /* =====================================================================
-         10. STEP 6: SUBMISSION FLOW (LOADING / SUCCESS / FAILURE)
+         10. STEP 6: SUBMISSION FLOW (PROTOTYPE SIMULATION ONLY)
       ===================================================================== */
+      function formatDemoTimestamp() {
+        try {
+          return new Intl.DateTimeFormat('fr-FR', {
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          }).format(new Date());
+        } catch (e) {
+          return 'Simulation locale';
+        }
+      }
+
       function executeSubmission() {
         goToStep(6);
         submitLoadingView.hidden = false;
@@ -1511,6 +1725,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         setTimeout(function () {
           submitLoadingView.hidden = true;
           if (submitOutcome === 'success') {
+            resReference.textContent = 'DEMO-REF-SIMULEE';
+            resDate.textContent = formatDemoTimestamp();
+            resSecretCode.textContent = 'DEMO-CODE-SIMULE';
             submitSuccessView.hidden = false;
             resAnonymousBox.hidden = (authMode !== 'anonymous');
             resCitizenActions.hidden = (authMode !== 'citizen');
@@ -1548,8 +1765,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         locLng.value = '';
         locAddress.value = '';
         locZone.value = '';
+        clearCoordErrors();
         wizardMapMarker.hidden = true;
         locStatusBanner.hidden = true;
+        resReference.textContent = '—';
+        resDate.textContent = '—';
+        resSecretCode.textContent = '—';
         renderPhotosList();
         goToStep(1);
       });
