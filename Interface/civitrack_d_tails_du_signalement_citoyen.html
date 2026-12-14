@@ -149,7 +149,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </head>
 <body class="bg-main-background text-light-on-surface font-body antialiased overflow-x-hidden">
 
-  <div class="min-h-dvh flex bg-main-background">
+  <div id="app-shell-root" class="min-h-dvh flex bg-main-background">
 
     <!-- Mobile Drawer Scrim -->
     <div id="mobile-scrim" hidden class="fixed inset-0 bg-primary-navy/45 z-30 md:hidden" aria-hidden="true"></div>
@@ -1457,25 +1457,76 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       /* =====================================================================
          6. MODAL DIALOGS (Confirmation & Contestation)
       ===================================================================== */
+      var appShellRoot = document.getElementById('app-shell-root');
+      var activeModalDialog = null;
+
+      function getModalFocusableElements(dialogEl) {
+        if (!dialogEl) return [];
+        var candidates = dialogEl.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        var list = [];
+        for (var i = 0; i < candidates.length; i++) {
+          var el = candidates[i];
+          if (!el.hidden && !el.closest('[hidden]') && el.offsetParent !== null && el.getClientRects().length > 0) {
+            list.push(el);
+          }
+        }
+        return list;
+      }
+
       function openModal(dialogEl, triggerEl) {
-        activeModalTrigger = triggerEl || null;
-        dialogConfirm.hidden = (dialogEl !== dialogConfirm);
-        dialogContest.hidden = (dialogEl !== dialogContest);
+        if (!dialogEl) return;
+        setProfileOpen(false, false);
+        setNotifOpen(false);
+        activeModalTrigger = triggerEl || document.activeElement || null;
+        activeModalDialog = dialogEl;
+
+        if (dialogEl === dialogConfirm) {
+          dialogConfirm.hidden = false;
+          dialogConfirm.setAttribute('open', '');
+          dialogContest.hidden = true;
+          dialogContest.removeAttribute('open');
+        } else {
+          dialogContest.hidden = false;
+          dialogContest.setAttribute('open', '');
+          dialogConfirm.hidden = true;
+          dialogConfirm.removeAttribute('open');
+        }
+
         modalBackdrop.hidden = false;
+        if (appShellRoot) {
+          appShellRoot.setAttribute('inert', '');
+          appShellRoot.setAttribute('aria-hidden', 'true');
+        }
         document.body.classList.add('overflow-hidden');
-        var firstFocusable = dialogEl.querySelector('button, select, textarea, input');
-        if (firstFocusable) firstFocusable.focus();
+
+        var focusables = getModalFocusableElements(dialogEl);
+        if (focusables.length > 0) {
+          focusables[0].focus();
+        } else {
+          dialogEl.setAttribute('tabindex', '-1');
+          dialogEl.focus();
+        }
       }
 
       function closeModals() {
         modalBackdrop.hidden = true;
         dialogConfirm.hidden = true;
+        dialogConfirm.removeAttribute('open');
         dialogContest.hidden = true;
-        document.body.classList.remove('overflow-hidden');
-        if (activeModalTrigger) {
-          activeModalTrigger.focus();
-          activeModalTrigger = null;
+        dialogContest.removeAttribute('open');
+        activeModalDialog = null;
+
+        if (appShellRoot) {
+          appShellRoot.removeAttribute('inert');
+          appShellRoot.removeAttribute('aria-hidden');
         }
+        if (!isMobileDrawerOpen) {
+          document.body.classList.remove('overflow-hidden');
+        }
+        if (activeModalTrigger && document.contains(activeModalTrigger)) {
+          activeModalTrigger.focus();
+        }
+        activeModalTrigger = null;
       }
 
       /* =====================================================================
@@ -1636,6 +1687,36 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       });
 
       document.addEventListener('keydown', function (e) {
+        if (activeModalDialog && !modalBackdrop.hidden) {
+          if (e.key === 'Tab') {
+            var modalFocusables = getModalFocusableElements(activeModalDialog);
+            if (modalFocusables.length === 0) {
+              e.preventDefault();
+              activeModalDialog.focus();
+              return;
+            }
+            var mFirst = modalFocusables[0];
+            var mLast = modalFocusables[modalFocusables.length - 1];
+            if (e.shiftKey) {
+              if (document.activeElement === mFirst || !activeModalDialog.contains(document.activeElement)) {
+                e.preventDefault();
+                mLast.focus();
+              }
+            } else {
+              if (document.activeElement === mLast || !activeModalDialog.contains(document.activeElement)) {
+                e.preventDefault();
+                mFirst.focus();
+              }
+            }
+            return;
+          }
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeModals();
+            return;
+          }
+        }
+
         if (isMobileDrawerOpen && e.key === 'Tab') {
           var focusables = getDrawerFocusableElements();
           if (focusables.length === 0) { e.preventDefault(); return; }
@@ -1650,7 +1731,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
 
         if (e.key === 'Escape') {
-          if (!modalBackdrop.hidden) { closeModals(); return; }
           if (!profileDropdown.hidden) { setProfileOpen(false, false); profileBtn.focus(); }
           if (!notifDropdown.hidden) { setNotifOpen(false); notifBtn.focus(); }
           if (isMobileDrawerOpen) closeMobileDrawer(true);
