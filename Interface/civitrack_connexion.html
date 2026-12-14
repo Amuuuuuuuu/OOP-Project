@@ -150,6 +150,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <body class="bg-main-background text-light-on-surface font-body antialiased overflow-x-hidden">
 
   <div id="public-app-root" class="min-h-[884px] flex flex-col bg-main-background" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div id="main-content" class="flex-1 flex flex-col">
 
     <!-- ===================================================================
          PUBLIC NAVIGATION HEADER
@@ -321,7 +322,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </section>
 
     </main>
-
+    </div>
   </div>
 
   <!-- =====================================================================
@@ -446,7 +447,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         ADMINISTRATEUR: '/admin/dashboard'
       };
 
-      var appRoot = document.getElementById('public-app-root');
+      var mainContent = document.getElementById('main-content');
 
       var loginForm = document.getElementById('login-form');
       var loginEmail = document.getElementById('login-email');
@@ -665,8 +666,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (loginEmail.value.trim() && !recoveryEmail.value.trim()) {
           recoveryEmail.value = loginEmail.value.trim();
         }
-        appRoot.inert = true;
-        appRoot.setAttribute('aria-hidden', 'true');
+        mainContent.inert = true;
+        mainContent.setAttribute('aria-hidden', 'true');
         recoveryDialog.hidden = false;
         recoveryDialog.setAttribute('open', '');
         recoveryBackdrop.hidden = false;
@@ -679,8 +680,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         recoveryDialog.hidden = true;
         recoveryDialog.removeAttribute('open');
         setRecoveryLoading(false);
-        appRoot.inert = false;
-        appRoot.removeAttribute('aria-hidden');
+        mainContent.inert = false;
+        mainContent.removeAttribute('aria-hidden');
         if (recoveryTriggerEl && document.contains(recoveryTriggerEl)) {
           recoveryTriggerEl.focus();
         }
@@ -760,8 +761,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       function closeMobileNav(restoreFocus) {
         if (mobileNavBackdrop.hidden) return;
         mobileNavBackdrop.hidden = true;
-        appRoot.inert = false;
-        appRoot.removeAttribute('aria-hidden');
+        mainContent.inert = false;
+        mainContent.removeAttribute('aria-hidden');
         mobileNavBtn.setAttribute('aria-expanded', 'false');
         var target = drawerTriggerEl && document.contains(drawerTriggerEl) ? drawerTriggerEl : mobileNavBtn;
         drawerTriggerEl = null;
@@ -771,8 +772,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       mobileNavBtn.addEventListener('click', function () {
         if (!recoveryBackdrop.hidden || !mobileNavBackdrop.hidden) return;
         drawerTriggerEl = document.activeElement || mobileNavBtn;
-        appRoot.inert = true;
-        appRoot.setAttribute('aria-hidden', 'true');
+        mainContent.inert = true;
+        mainContent.setAttribute('aria-hidden', 'true');
         mobileNavBackdrop.hidden = false;
         mobileNavBtn.setAttribute('aria-expanded', 'true');
         var f = getDrawerFocusables();
