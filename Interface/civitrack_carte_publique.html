@@ -1119,7 +1119,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         el.addEventListener('click', function () {
           var dest = el.getAttribute('data-prototype-destination');
           var route = el.getAttribute('data-route') || '';
-          closeDialog(mobileNavBackdrop, false);
+          if (!mobileNavBackdrop.hidden) {
+            mobileNavBtn.setAttribute('aria-expanded', 'false');
+            closeDialog(mobileNavBackdrop, true);
+          }
           showToast('Navigation prototype : « ' + dest + ' » (' + route + ').');
         });
       });
