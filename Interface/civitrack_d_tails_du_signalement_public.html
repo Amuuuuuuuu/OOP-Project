@@ -341,7 +341,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <div class="space-y-md">
                   <button id="main-photo-btn" type="button" aria-label="Agrandir la photographie principale du nid-de-poule" class="group relative block w-full rounded-md border border-border-subtle overflow-hidden bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 cursor-zoom-in">
                     <img id="main-photo-img" src="https://lh3.googleusercontent.com/aida/ALJJyrAvFqhfxqo37LoIm45k8aAJGEKIwcvYVIyBjuewticE2TKvi7DT_aquAUGXGHjEjIrXpP8KK5M8BBtgVVlz0S0EhB44o3lEvdnDqE9IkpXBpD8VPyRn9U59ECcJ-aP_mo0SeZ5Dlo_zkyJNVtzDQSLgnyaSlPGn3lA1PmSJGZx3eqXiydqFG9OttTomP8GosB1ifb5E6suIHgY0LVKqEdDDmBMrJv_Zi9DfHnNAkkaPeeVFv8EqmFlWU5BMFYmg" alt="Vue d&#39;ensemble d&#39;un nid-de-poule important sur la chaussée" class="w-full aspect-video object-cover transition-transform duration-surface-enter group-hover:scale-[1.01]">
-                    <span class="absolute bottom-md right-md inline-flex items-center gap-xs px-md py-xs rounded-DEFAULT bg-primary-navy/85 text-light-on-secondary shadow-sm">
+                    <span id="main-photo-fallback" hidden class="w-full aspect-video flex flex-col items-center justify-center gap-sm p-lg bg-light-surface-variant text-light-on-surface-variant">
+                      <span class="material-symbols-outlined text-3xl text-light-outline" aria-hidden="true">image_not_supported</span>
+                      <span data-design-text-token="body-md" class="text-body-md">Photographie temporairement indisponible</span>
+                    </span>
+                    <span id="main-photo-zoom-badge" class="absolute bottom-md right-md inline-flex items-center gap-xs px-md py-xs rounded-DEFAULT bg-primary-navy/85 text-light-on-secondary shadow-sm">
                       <span class="material-symbols-outlined text-base" aria-hidden="true">zoom_in</span>
                       <span data-design-text-token="label-md" class="text-label-md">Agrandir</span>
                     </span>
@@ -351,11 +355,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-md" role="group" aria-label="Sélectionner une photographie">
                     <button type="button" data-photo-index="0" aria-pressed="true" aria-label="Afficher la vue d&#39;ensemble sur la chaussée" class="photo-thumb-btn group relative rounded-DEFAULT border-2 border-primary-blue overflow-hidden bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer">
                       <img src="https://lh3.googleusercontent.com/aida/ALJJyrAvFqhfxqo37LoIm45k8aAJGEKIwcvYVIyBjuewticE2TKvi7DT_aquAUGXGHjEjIrXpP8KK5M8BBtgVVlz0S0EhB44o3lEvdnDqE9IkpXBpD8VPyRn9U59ECcJ-aP_mo0SeZ5Dlo_zkyJNVtzDQSLgnyaSlPGn3lA1PmSJGZx3eqXiydqFG9OttTomP8GosB1ifb5E6suIHgY0LVKqEdDDmBMrJv_Zi9DfHnNAkkaPeeVFv8EqmFlWU5BMFYmg" alt="Miniature : vue d&#39;ensemble du nid-de-poule" class="w-full aspect-[4/3] object-cover">
+                      <span class="photo-thumb-fallback w-full aspect-[4/3] flex flex-col items-center justify-center gap-xs p-sm bg-light-surface-variant text-light-on-surface-variant" hidden>
+                        <span class="material-symbols-outlined text-xl text-light-outline" aria-hidden="true">image_not_supported</span>
+                        <span data-design-text-token="caption" class="text-caption">Indisponible</span>
+                      </span>
                       <span class="sr-only">Photo 1 sélectionnée</span>
                     </button>
 
                     <button type="button" data-photo-index="1" aria-pressed="false" aria-label="Afficher le plan rapproché de la dégradation" class="photo-thumb-btn group relative rounded-DEFAULT border border-border-subtle hover:border-border-strong overflow-hidden bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring cursor-pointer">
-                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrCBZQmR-ox0wFI99CHQWWJVdVqEzCA0PxtsHpp8tpNfsxL9HnT6Fl9xHVucihd725q7jv1wcCWogrrp_Gn7_a1syC9025LB8G0dYgmzvvQh6bgb6ZMAODhs9fe23WsP7zP5fpUp3FCftelBQN11mCYL34vNoA8Thdy1cCHBxk9eJavHWAQUWsLID37H2pt9BxvlUlmrLpiN1v0SZMh9H0CtiOu3H0cSpd_BZdqNrMPCo4T_S2vjUJ6nE3UpdxqXiJ95" alt="Miniature : plan rapproché du nid-de-poule" class="w-full aspect-[4/3] object-cover">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDnzTNCHXjqCwHvvzkzCtRTNKIEdn9CRp01TL821xMwNxAC7cH8aPcF3PC8fG6VFMtahcmWjPFvYCsPdD_9bUL3ng_aPjqjrYQBQPsaxNGMXBFzOglPhU7CLXNBwCq93DmELaA3d3lXKXWu3hwbW2enz9NZvlRJTBvP15y7PmIPKecB7tNzetClWdLHLFHNWGMeU90hsIwczqOsSPLbX_E_etV5LX1vHgY_9x7Kc7AJsIB0yQjFBvkb7TbMqqRg1Lkc" alt="Miniature : plan rapproché du nid-de-poule" class="w-full aspect-[4/3] object-cover">
+                      <span class="photo-thumb-fallback w-full aspect-[4/3] flex flex-col items-center justify-center gap-xs p-sm bg-light-surface-variant text-light-on-surface-variant" hidden>
+                        <span class="material-symbols-outlined text-xl text-light-outline" aria-hidden="true">image_not_supported</span>
+                        <span data-design-text-token="caption" class="text-caption">Indisponible</span>
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -768,11 +780,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
       <div class="rounded-DEFAULT border border-border-subtle overflow-hidden bg-light-surface-variant">
         <img id="lightbox-img" src="https://lh3.googleusercontent.com/aida/ALJJyrAvFqhfxqo37LoIm45k8aAJGEKIwcvYVIyBjuewticE2TKvi7DT_aquAUGXGHjEjIrXpP8KK5M8BBtgVVlz0S0EhB44o3lEvdnDqE9IkpXBpD8VPyRn9U59ECcJ-aP_mo0SeZ5Dlo_zkyJNVtzDQSLgnyaSlPGn3lA1PmSJGZx3eqXiydqFG9OttTomP8GosB1ifb5E6suIHgY0LVKqEdDDmBMrJv_Zi9DfHnNAkkaPeeVFv8EqmFlWU5BMFYmg" alt="Vue d&#39;ensemble d&#39;un nid-de-poule important sur la chaussée" class="w-full max-h-[618px] object-contain" data-stitch-vh="max-h-[618px]===max-h-[70vh]">
+        <div id="lightbox-img-fallback" hidden class="w-full min-h-[240px] flex flex-col items-center justify-center gap-sm p-2xl text-light-on-surface-variant">
+          <span class="material-symbols-outlined text-4xl text-light-outline" aria-hidden="true">image_not_supported</span>
+          <p data-design-text-token="body-md" class="text-body-md">Photographie agrandie temporairement indisponible</p>
+        </div>
       </div>
     </div>
   </dialog>
 
-  <script data-stitch-original-script="967bd9a76d817aee===../../images/pothole_street_wide.jpg|||5e6a363880d91f4c===../../images/pothole_street_closeup.jpg">
+  <script data-stitch-original-script="967bd9a76d817aee===../../images/pothole_street_wide.jpg|||f7361c37f805dc90===../../images/pothole_street_closeup.jpg">
     (function () {
       'use strict';
 
@@ -796,7 +812,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           alt: 'Vue d\'ensemble d\'un nid-de-poule important sur la chaussée'
         },
         {
-          src: 'https://lh3.googleusercontent.com/aida/ALJJyrCBZQmR-ox0wFI99CHQWWJVdVqEzCA0PxtsHpp8tpNfsxL9HnT6Fl9xHVucihd725q7jv1wcCWogrrp_Gn7_a1syC9025LB8G0dYgmzvvQh6bgb6ZMAODhs9fe23WsP7zP5fpUp3FCftelBQN11mCYL34vNoA8Thdy1cCHBxk9eJavHWAQUWsLID37H2pt9BxvlUlmrLpiN1v0SZMh9H0CtiOu3H0cSpd_BZdqNrMPCo4T_S2vjUJ6nE3UpdxqXiJ95',
+          src: 'https://lh3.googleusercontent.com/aida/ALJJyrDnzTNCHXjqCwHvvzkzCtRTNKIEdn9CRp01TL821xMwNxAC7cH8aPcF3PC8fG6VFMtahcmWjPFvYCsPdD_9bUL3ng_aPjqjrYQBQPsaxNGMXBFzOglPhU7CLXNBwCq93DmELaA3d3lXKXWu3hwbW2enz9NZvlRJTBvP15y7PmIPKecB7tNzetClWdLHLFHNWGMeU90hsIwczqOsSPLbX_E_etV5LX1vHgY_9x7Kc7AJsIB0yQjFBvkb7TbMqqRg1Lkc',
           alt: 'Plan rapproché de la dégradation de la chaussée'
         }
       ];
@@ -804,10 +820,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       var mainPhotoBtn = document.getElementById('main-photo-btn');
       var mainPhotoImg = document.getElementById('main-photo-img');
+      var mainPhotoFallback = document.getElementById('main-photo-fallback');
+      var mainPhotoZoomBadge = document.getElementById('main-photo-zoom-badge');
       var thumbButtons = document.querySelectorAll('.photo-thumb-btn');
 
       var lightboxDialog = document.getElementById('photo-lightbox-dialog');
       var lightboxImg = document.getElementById('lightbox-img');
+      var lightboxImgFallback = document.getElementById('lightbox-img-fallback');
       var lightboxCaption = document.getElementById('lightbox-caption');
       var lightboxCloseBtn = document.getElementById('lightbox-close-btn');
       var lightboxTriggerEl = null;
@@ -885,10 +904,51 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         apiErrorPrototypeNotice.hidden = false;
       });
 
+      /* Image error fallback handling for main photo, thumbnails, and lightbox */
+      function resetMainPhotoVisual() {
+        mainPhotoImg.hidden = false;
+        mainPhotoFallback.hidden = true;
+        mainPhotoZoomBadge.hidden = false;
+      }
+
+      mainPhotoImg.addEventListener('error', function () {
+        mainPhotoImg.hidden = true;
+        mainPhotoFallback.hidden = false;
+        mainPhotoZoomBadge.hidden = true;
+      });
+
+      mainPhotoImg.addEventListener('load', resetMainPhotoVisual);
+
+      thumbButtons.forEach(function (btn) {
+        var thumbImg = btn.querySelector('img');
+        var thumbFallback = btn.querySelector('.photo-thumb-fallback');
+        if (thumbImg && thumbFallback) {
+          thumbImg.addEventListener('error', function () {
+            thumbImg.hidden = true;
+            thumbFallback.hidden = false;
+          });
+          thumbImg.addEventListener('load', function () {
+            thumbImg.hidden = false;
+            thumbFallback.hidden = true;
+          });
+        }
+      });
+
+      lightboxImg.addEventListener('error', function () {
+        lightboxImg.hidden = true;
+        lightboxImgFallback.hidden = false;
+      });
+
+      lightboxImg.addEventListener('load', function () {
+        lightboxImg.hidden = false;
+        lightboxImgFallback.hidden = true;
+      });
+
       /* Photo gallery thumbnail switching */
       function selectPhoto(idx) {
         activePhotoIndex = idx;
         var item = PHOTOS[idx];
+        resetMainPhotoVisual();
         mainPhotoImg.src = item.src;
         mainPhotoImg.alt = item.alt;
 
@@ -913,35 +973,32 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       });
 
-      /* PR-01: Native <dialog> Lightbox using showModal() / close() */
+      /* PR-01 & Pass 2: Native <dialog> Lightbox using showModal() / close() without non-modal open fallback */
       function openLightbox() {
         if (!mobileNavBackdrop.hidden) {
           closeMobileNav(false);
+        }
+        if (typeof lightboxDialog.showModal !== 'function') {
+          showToast('L\'aperçu agrandi modal n\'est pas pris en charge par ce navigateur.');
+          return;
         }
         if (lightboxDialog.open) return;
 
         lightboxTriggerEl = mainPhotoBtn;
         var item = PHOTOS[activePhotoIndex];
+        lightboxImg.hidden = false;
+        lightboxImgFallback.hidden = true;
         lightboxImg.src = item.src;
         lightboxImg.alt = item.alt;
         lightboxCaption.textContent = item.alt;
 
-        if (typeof lightboxDialog.showModal === 'function') {
-          lightboxDialog.showModal();
-        } else {
-          lightboxDialog.setAttribute('open', '');
-        }
+        lightboxDialog.showModal();
         lightboxCloseBtn.focus();
       }
 
       function closeLightbox() {
-        if (!lightboxDialog.open) return;
-        if (typeof lightboxDialog.close === 'function') {
-          lightboxDialog.close();
-        } else {
-          lightboxDialog.removeAttribute('open');
-          restoreLightboxFocus();
-        }
+        if (!lightboxDialog.open || typeof lightboxDialog.close !== 'function') return;
+        lightboxDialog.close();
       }
 
       function restoreLightboxFocus() {
@@ -964,7 +1021,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       /* Native Escape / close() both fire 'close', ensuring focus always returns to mainPhotoBtn */
       lightboxDialog.addEventListener('close', restoreLightboxFocus);
 
-      /* PR-04: Mobile Navigation Drawer with focus trap and inert isolation */
+      /* PR-04 & Pass 2: Mobile Navigation Drawer with strict focus trap, focusin containment, and inert isolation */
       function getMobileNavFocusable() {
         return Array.prototype.slice.call(
           mobileNavPanel.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
@@ -1005,6 +1062,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
       });
 
+      document.addEventListener('focusin', function (e) {
+        if (!mobileNavBackdrop.hidden && !mobileNavPanel.contains(e.target)) {
+          e.stopPropagation();
+          mobileNavClose.focus();
+        }
+      });
+
       document.addEventListener('keydown', function (e) {
         if (mobileNavBackdrop.hidden) return;
 
@@ -1020,10 +1084,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           var firstEl = focusable[0];
           var lastEl = focusable[focusable.length - 1];
 
-          if (e.shiftKey && document.activeElement === firstEl) {
+          if (e.shiftKey && (document.activeElement === firstEl || !mobileNavPanel.contains(document.activeElement))) {
             e.preventDefault();
             lastEl.focus();
-          } else if (!e.shiftKey && document.activeElement === lastEl) {
+          } else if (!e.shiftKey && (document.activeElement === lastEl || !mobileNavPanel.contains(document.activeElement))) {
             e.preventDefault();
             firstEl.focus();
           }
