@@ -1,0 +1,48 @@
+name: CiviTrack Java Build and Model Validation
+
+on:
+  pull_request:
+    branches: [test]
+    paths:
+      - 'src/model/**'
+      - 'src/service/**'
+      - 'src/backend/**'
+      - 'src/main/resources/**'
+      - 'Database/01_CiviTrack_Schema_MySQL.sql'
+      - 'Database/migrations/**'
+      - 'src/config/**'
+      - 'src/dao/**'
+      - 'tests/java/**'
+      - 'scripts/validate-java-models.sh'
+      - 'pom.xml'
+      - '.github/workflows/java-models-validation.yml'
+  push:
+    paths:
+      - 'src/model/**'
+      - 'src/service/**'
+      - 'src/backend/**'
+      - 'src/main/resources/**'
+      - 'Database/01_CiviTrack_Schema_MySQL.sql'
+      - 'src/config/**'
+      - 'src/dao/**'
+      - 'tests/java/**'
+      - 'scripts/validate-java-models.sh'
+      - 'pom.xml'
+      - '.github/workflows/java-models-validation.yml'
+
+jobs:
+  compile-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 27
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+      - name: Compile project with Maven
+        run: mvn --batch-mode --no-transfer-progress -DskipTests package
+      - name: Compile and run model regression tests
+        run: bash scripts/validate-java-models.sh
