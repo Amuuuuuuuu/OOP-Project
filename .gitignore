@@ -1,10 +1,24 @@
-# Java compilation output
-*.class
-/bin/
-/build/
-/out/
-/target/
+# Build artifacts
+target/
+bin/
+build/
+dist/
+out/
 
-# Local IDE settings
-.vscode/
+# Node / Web prototype dependencies
+node_modules/
+.npm/
+
+# Private local storage, env secrets & logs
+private-storage/
+.env
+.env.local
+.env.*.local
+*.log
+
+# IDE & OS
 .idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

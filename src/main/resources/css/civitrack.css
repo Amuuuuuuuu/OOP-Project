@@ -1,0 +1,365 @@
+/* CiviTrack Native Desktop Shell Styles (matched to civitrack_structure_d_application_shell.html) */
+
+.shell-sidebar {
+    -fx-background-color: #142D4E;
+    -fx-pref-width: 256px;
+    -fx-min-width: 256px;
+    -fx-max-width: 256px;
+    -fx-padding: 16 16 16 16;
+}
+
+.shell-sidebar-collapsed {
+    -fx-pref-width: 72px;
+    -fx-min-width: 72px;
+    -fx-max-width: 72px;
+    -fx-padding: 16 8 16 8;
+}
+
+.shell-header-row {
+    -fx-padding: 0 4 0 4;
+}
+
+.shell-logo-box {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 0px;
+    -fx-pref-width: 36px;
+    -fx-pref-height: 36px;
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-max-width: 36px;
+    -fx-max-height: 36px;
+    -fx-padding: 4px;
+}
+
+.shell-brand {
+    -fx-font-family: "Red Hat Display", "Lato", sans-serif;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+}
+
+.shell-role-subtitle {
+    -fx-font-family: "Lato", sans-serif;
+    -fx-font-size: 12px;
+    -fx-text-fill: #EAF1FF;
+}
+
+.shell-collapse-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #EAF1FF;
+    -fx-background-radius: 0px;
+    -fx-alignment: CENTER;
+    -fx-pref-width: 36px;
+    -fx-pref-height: 36px;
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-max-width: 36px;
+    -fx-max-height: 36px;
+    -fx-cursor: hand;
+    -fx-padding: 0;
+}
+
+.shell-collapse-btn .svg-icon-path {
+    -fx-fill: #EAF1FF;
+}
+
+.shell-collapse-btn:hover {
+    -fx-background-color: #1D3C66;
+    -fx-text-fill: #FFFFFF;
+}
+
+.shell-collapse-btn:hover .svg-icon-path {
+    -fx-fill: #FFFFFF;
+}
+
+.shell-collapse-btn:focused {
+    -fx-border-color: #FFFFFF;
+    -fx-border-width: 1px;
+    -fx-border-insets: -1px;
+    -fx-border-radius: 0px;
+}
+
+.shell-nav-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.shell-nav-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #EAF1FF;
+    -fx-alignment: CENTER_LEFT;
+    -fx-pref-height: 40px;
+    -fx-min-height: 40px;
+    -fx-padding: 8 12 8 12;
+    -fx-background-radius: 0px;
+    -fx-cursor: hand;
+    -fx-font-family: "Lato", sans-serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-graphic-text-gap: 12px;
+}
+
+.nav-button .material-icon,
+.nav-button .svg-icon-path {
+    -fx-text-fill: #CBD5E1;
+    -fx-fill: #CBD5E1;
+}
+
+.nav-button:hover {
+    -fx-background-color: #1D3C66;
+    -fx-text-fill: #FFFFFF;
+}
+
+.nav-button:hover .material-icon,
+.nav-button:hover .svg-icon-path {
+    -fx-text-fill: #FFFFFF;
+    -fx-fill: #FFFFFF;
+}
+
+.nav-button-active {
+    -fx-background-color: #2878C8;
+    -fx-text-fill: #FFFFFF;
+}
+
+.nav-button-active .material-icon,
+.nav-button-active .svg-icon-path {
+    -fx-text-fill: #FFFFFF;
+    -fx-fill: #FFFFFF;
+}
+
+.nav-button:disabled {
+    -fx-opacity: 0.45;
+}
+
+.nav-button-collapsed {
+    -fx-alignment: CENTER;
+    -fx-pref-width: 40px;
+    -fx-pref-height: 40px;
+    -fx-min-width: 40px;
+    -fx-min-height: 40px;
+    -fx-max-width: 40px;
+    -fx-max-height: 40px;
+    -fx-padding: 0;
+    -fx-graphic-text-gap: 0px;
+}
+
+.nav-button:focused {
+    -fx-border-color: #FFFFFF;
+    -fx-border-width: 1px;
+    -fx-border-insets: -1px;
+    -fx-border-radius: 0px;
+}
+
+.shell-sidebar-footer {
+    -fx-border-color: rgba(255, 255, 255, 0.15) transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 14 4 4 4;
+}
+
+.shell-role-dot {
+    -fx-fill: #20A69A;
+}
+
+.shell-topbar {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent transparent #E2E8F0 transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-pref-height: 64px;
+    -fx-min-height: 64px;
+    -fx-max-height: 64px;
+    -fx-padding: 0 24 0 24;
+}
+
+.breadcrumb-muted {
+    -fx-font-family: "Lato", sans-serif;
+    -fx-font-size: 12px;
+    -fx-text-fill: #475569;
+}
+
+.breadcrumb-current {
+    -fx-font-family: "Lato", sans-serif;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #142D4E;
+}
+
+.breadcrumb-icon .svg-icon-path {
+    -fx-fill: #475569;
+}
+
+.topbar-icon-btn {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD5E1;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-pref-width: 40px;
+    -fx-pref-height: 40px;
+    -fx-min-width: 40px;
+    -fx-min-height: 40px;
+    -fx-text-fill: #142D4E;
+    -fx-cursor: hand;
+    -fx-padding: 0;
+}
+
+.topbar-icon-btn .svg-icon-path {
+    -fx-fill: #142D4E;
+}
+
+.topbar-icon-btn:hover {
+    -fx-background-color: #F8FAFC;
+}
+
+.topbar-icon-btn:hover .svg-icon-path {
+    -fx-fill: #2878C8;
+}
+
+.topbar-icon-btn:focused {
+    -fx-border-color: #2878C8;
+    -fx-border-width: 1px;
+    -fx-border-insets: -1px;
+    -fx-effect: dropshadow(gaussian, rgba(40, 120, 200, 0.35), 6, 0.2, 0, 0);
+}
+
+.notif-badge {
+    -fx-background-color: #B91C1C;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-family: "Red Hat Mono", monospace;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 999px;
+    -fx-min-width: 20px;
+    -fx-pref-height: 20px;
+    -fx-padding: 0 5 0 5;
+    -fx-alignment: CENTER;
+}
+
+.user-avatar-circle {
+    -fx-background-color: #EAF1FF;
+    -fx-border-color: #2878C8;
+    -fx-border-width: 1px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-pref-width: 36px;
+    -fx-pref-height: 36px;
+    -fx-min-width: 36px;
+    -fx-min-height: 36px;
+    -fx-font-family: "Red Hat Display", sans-serif;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #142D4E;
+    -fx-alignment: CENTER;
+}
+
+.shell-profile-btn {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD5E1;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 4 10 4 6;
+    -fx-cursor: hand;
+}
+
+.shell-profile-btn:hover {
+    -fx-background-color: #F8FAFC;
+}
+
+.btn-primary {
+    -fx-background-color: #2878C8;
+    -fx-text-fill: #FFFFFF;
+    -fx-background-radius: 8px;
+    -fx-min-height: 40px;
+    -fx-padding: 8 16 8 16;
+    -fx-font-family: "Lato", sans-serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-graphic-text-gap: 8px;
+    -fx-cursor: hand;
+}
+
+.btn-primary .svg-icon-path {
+    -fx-fill: #FFFFFF;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #1E62A8;
+}
+
+.btn-primary:pressed {
+    -fx-background-color: #164B82;
+}
+
+.btn-secondary {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #142D4E;
+    -fx-border-color: #CBD5E1;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-min-height: 40px;
+    -fx-padding: 8 14 8 14;
+    -fx-font-family: "Lato", sans-serif;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-graphic-text-gap: 8px;
+    -fx-cursor: hand;
+}
+
+.btn-secondary .svg-icon-path {
+    -fx-fill: #142D4E;
+}
+
+.btn-secondary:hover {
+    -fx-background-color: #F8FAFC;
+}
+
+.btn-teal {
+    -fx-background-color: #20A69A;
+    -fx-text-fill: #FFFFFF;
+    -fx-background-radius: 8px;
+    -fx-min-height: 40px;
+    -fx-padding: 8 16 8 16;
+    -fx-font-weight: bold;
+    -fx-graphic-text-gap: 8px;
+    -fx-cursor: hand;
+}
+
+.btn-teal .svg-icon-path {
+    -fx-fill: #FFFFFF;
+}
+
+.card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12px;
+    -fx-border-color: #E2E8F0;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-padding: 24px;
+    -fx-effect: dropshadow(gaussian, rgba(20, 45, 78, 0.06), 3, 0, 0, 1);
+}
+
+.content-canvas {
+    -fx-background-color: #F4F7FA;
+}
+
+.evaluation-mode-banner {
+    -fx-background-color: #FEF3C7;
+    -fx-border-color: transparent transparent #FDE68A transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 5 16 5 16;
+}
+
+.evaluation-mode-label {
+    -fx-font-family: "Lato", sans-serif;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #92400E;
+}

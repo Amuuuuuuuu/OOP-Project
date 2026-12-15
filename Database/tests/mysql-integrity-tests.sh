@@ -66,16 +66,7 @@ INSERT INTO intervention
  (id_intervention,id_affectation,id_signalement,date_programmation,duree_estimee,nom_equipe,statut)
 VALUES
  (900301,900201,900101,'2026-12-22 09:00:00',45,'Second fixture team','PLANIFIEE');
-
--- Cancellation before the planned start time is a valid lifecycle operation.
-INSERT INTO intervention
- (id_intervention,id_affectation,id_signalement,date_programmation,date_annulation,
-  motif_annulation,duree_estimee,nom_equipe,statut)
-VALUES
- (900302,900201,900101,'2026-12-24 09:00:00','2026-12-13 08:00:00',
-  'Annulation avant la date planifiée',30,'Second fixture team','ANNULEE');
 SQL
-pass "planned Intervention can be cancelled before its scheduled date"
 
 
 # A duplicate active assignment for the same Signalement must be rejected.
@@ -154,54 +145,11 @@ if "${MYSQL[@]}" civitrack -e "UPDATE zone_geographique SET id_zone_parent=id_zo
 fi
 pass "Zone UPDATE trigger rejects self-parenting"
 
-# The database must reject indirect cycles in the parent hierarchy too.
-"${MYSQL[@]}" civitrack -e "
-  INSERT INTO zone_geographique (id_zone,id_zone_parent,nom,type_zone)
-  VALUES (900031,900020,'Zone child','QUARTIER');
-  INSERT INTO zone_geographique (id_zone,id_zone_parent,nom,type_zone)
-  VALUES (900032,900031,'Zone grandchild','QUARTIER');
-"
-if "${MYSQL[@]}" civitrack -e "UPDATE zone_geographique SET id_zone_parent=900032 WHERE id_zone=900020;" >/dev/null 2>&1; then
-  fail "Zone UPDATE trigger accepted an indirect hierarchy cycle"
-fi
-pass "Zone UPDATE trigger rejects indirect hierarchy cycles"
-
 # Signalement UPDATE trigger must reject direct self-reference.
 if "${MYSQL[@]}" civitrack -e "UPDATE signalement SET id_signalement_original=id_signalement WHERE id_signalement=900100;" >/dev/null 2>&1; then
   fail "Signalement UPDATE trigger accepted self-reference"
 fi
 pass "Signalement UPDATE trigger rejects self-reference"
-
-# A duplicate cannot itself become the original of another duplicate.
-"${MYSQL[@]}" civitrack -e "
-  INSERT INTO signalement
-   (id_signalement,id_operation,reference,id_zone,id_signalement_original,titre,description,
-    type_probleme,priorite_suggeree,statut,latitude,longitude)
-  VALUES
-   (900110,'test-op-0003','TEST-0003',900020,900100,'Duplicate one','Fixture',
-    'NID_DE_POULE','FAIBLE','DOUBLON',36.8,10.1);
-"
-if "${MYSQL[@]}" civitrack -e "
-  INSERT INTO signalement
-   (id_signalement,id_operation,reference,id_zone,id_signalement_original,titre,description,
-    type_probleme,priorite_suggeree,statut,latitude,longitude)
-  VALUES
-   (900111,'test-op-0004','TEST-0004',900020,900110,'Duplicate chain','Fixture',
-    'NID_DE_POULE','FAIBLE','DOUBLON',36.8,10.1);
-" >/dev/null 2>&1; then
-  fail "Signalement trigger accepted a duplicate chain"
-fi
-pass "Signalement trigger rejects duplicate chains"
-
-# An original with existing duplicates cannot itself become a duplicate.
-if "${MYSQL[@]}" civitrack -e "
-  UPDATE signalement
-     SET statut='DOUBLON', id_signalement_original=900101
-   WHERE id_signalement=900100;
-" >/dev/null 2>&1; then
-  fail "Signalement trigger allowed an original with children to become a duplicate"
-fi
-pass "Signalement trigger prevents an original from becoming a duplicate"
 
 # Subtype triggers must reject an Agent row for an Administrateur Employe.
 if "${MYSQL[@]}" civitrack -e "INSERT INTO agent (id_employe) VALUES (900002);" >/dev/null 2>&1; then

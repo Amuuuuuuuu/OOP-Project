@@ -1,21 +1,11 @@
 name: CiviTrack PlantUML validation
 
 on:
-  pull_request:
-    branches:
-      - test
-    paths:
-      - 'PUML/**'
-      - '.github/workflows/plantuml-validation.yml'
   push:
     branches:
       - main
-      - test
       - civitrack-architecture-audit-v11
       - civitrack-uml-consolidation-v16
-    paths:
-      - 'PUML/**'
-      - '.github/workflows/plantuml-validation.yml'
   workflow_dispatch:
 
 permissions:
