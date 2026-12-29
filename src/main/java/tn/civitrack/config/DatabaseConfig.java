@@ -22,6 +22,11 @@ public final class DatabaseConfig {
         return pw != null ? pw : "";
     }
 
+    public static boolean isPasswordConfigured() {
+        String pw = EnvLoader.getRaw("civitrack.db.password", "CIVITRACK_DB_PASSWORD");
+        return pw != null && !pw.isEmpty();
+    }
+
     public static Path getH2DatabaseFileBase() {
         String env = EnvLoader.get("civitrack.h2.path", "CIVITRACK_H2_PATH");
         if (env != null && !env.isBlank()) {

@@ -4,7 +4,7 @@
 
 <ScrollPane xmlns="http://javafx.com/javafx/24"
             xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="tn.civitrack.presentation.publicspace.CreateReportWizardController"
+            fx:controller="tn.civitrack.views.publicspace.CreateReportWizardController"
             fitToWidth="true">
     <VBox spacing="14" style="-fx-padding: 4;">
         <VBox styleClass="card" spacing="10">

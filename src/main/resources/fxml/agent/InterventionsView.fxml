@@ -4,7 +4,7 @@
 
 <VBox xmlns="http://javafx.com/javafx/24"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="tn.civitrack.presentation.agent.InterventionsController"
+      fx:controller="tn.civitrack.views.agent.InterventionsController"
       spacing="14">
     <HBox alignment="CENTER_LEFT" spacing="12" styleClass="card">
         <Label text="Interventions du service" styleClass="heading-xl"/>

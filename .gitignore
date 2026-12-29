@@ -5,9 +5,10 @@ build/
 dist/
 out/
 
-# Node / Web prototype dependencies
-node_modules/
-.npm/
+# Local / untracked documentation & public assets
+/public/
+/Documentation/
+/Audit/
 
 # Private local storage, env secrets & logs
 private-storage/
@@ -22,3 +23,14 @@ private-storage/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Graphify
+graphify-out/
+
+# Local database files
+*.db
+*.mv.db
+*.trace.db
+*.lock.db
+*.sqlite
+*.sqlite3

@@ -6,8 +6,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Locale;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import tn.civitrack.config.DatabaseConfig;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -17,6 +19,10 @@ class DatabaseConnectionTest {
 
     @Test
     void connectsToCivitrackDatabaseAsCivitrackAppUser() throws SQLException {
+        Assumptions.assumeTrue(
+            DatabaseConfig.isPasswordConfigured(),
+            "MySQL credentials not configured (CIVITRACK_DB_PASSWORD missing) — skipping MySQL integration test"
+        );
         try (Connection conn = DatabaseTestSupport.getConnectionOrSkip()) {
             assertFalse(conn.isClosed(), "JDBC connection should be open");
             assertTrue(conn.isValid(2), "MySQL connection should be valid");

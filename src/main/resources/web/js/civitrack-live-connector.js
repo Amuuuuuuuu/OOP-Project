@@ -1075,13 +1075,22 @@
       try {
         leafletMap = L.map(leafletCanvas, {
           zoomControl: false,
+          zoomAnimation: false,
+          fadeAnimation: false,
+          markerZoomAnimation: false,
           center: [36.812, 10.186],
           zoom: 12
         });
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap',
-          maxZoom: 19
+          maxZoom: 19,
+          keepBuffer: 4
         }).addTo(leafletMap);
+        setTimeout(function () { if (leafletMap) leafletMap.invalidateSize(); }, 100);
+        setTimeout(function () { if (leafletMap) leafletMap.invalidateSize(); }, 450);
+        window.addEventListener('resize', function () {
+          if (leafletMap) leafletMap.invalidateSize();
+        });
         leafletMarkerGroup = L.layerGroup().addTo(leafletMap);
         leafletFocusGroup = L.layerGroup().addTo(leafletMap);
         if (mapViewport) mapViewport.hidden = true;
@@ -2180,13 +2189,20 @@
     if (typeof L !== 'undefined' && wizardLeafletHost) {
       try {
         wizardMap = L.map(wizardLeafletHost, {
+          zoomAnimation: false,
+          fadeAnimation: false,
+          markerZoomAnimation: false,
           center: [36.8065, 10.1815],
           zoom: 13
         });
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; OpenStreetMap',
-          maxZoom: 19
+          maxZoom: 19,
+          keepBuffer: 4
         }).addTo(wizardMap);
+        window.addEventListener('resize', function () {
+          if (wizardMap) wizardMap.invalidateSize();
+        });
 
         var pinIcon = L.divIcon({
           className: 'ct-custom-map-pin',

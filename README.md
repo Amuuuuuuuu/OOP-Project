@@ -1,6 +1,6 @@
 # CiviTrack — Plateforme de signalement et suivi de voirie
 
-Application multi-interfaces reposant sur un backend Java (`CiviTrackHttpServer`), une base MySQL 8.4 (avec bascule locale H2 embarquée en développement), une application JavaFX hybride et une interface React/Vite servie derrière un proxy Express (`server.ts`).
+Application desktop hybride JavaFX + WebView reposant sur un backend HTTP Java (`CiviTrackHttpServer`), une base MySQL 8.4 principale et une bascule locale H2 embarquée en développement.
 
 ## Prérequis
 
@@ -8,16 +8,13 @@ Installez et configurez les outils suivants avant de lancer le projet :
 
 - **JDK 27** (64 bits) : requis. Le projet compile avec `maven.compiler.release=27`.
 - **Apache Maven 3.9 ou supérieur** : version recommandée pour exécuter les commandes Maven.
-- **MySQL Server 8.4** : recommandé pour utiliser la base de données partagée/configurée. Si MySQL n'est pas disponible, le backend peut basculer vers la base H2 locale d'évaluation.
-- **Node.js et npm** : nécessaires uniquement pour lancer l'interface React/Vite.
+- **MySQL Server 8.4** : recommandé pour utiliser la base de données principale. Si le serveur MySQL est indisponible, le backend bascule automatiquement vers la base H2 locale d'évaluation.
 
 Vérifier les installations :
 
 ```powershell
 java -version
 mvn -version
-node -v
-npm -v
 ```
 
 Le projet utilise **JavaFX 26.0.2** (Controls, FXML et Web), configuré dans `pom.xml`.
@@ -85,23 +82,13 @@ Choisissez **un seul** des deux modes de démarrage ci-dessus selon l'interface 
   - Schéma & jeu d'essai MySQL 8.4 : `Database/01_CiviTrack_Schema_MySQL.sql` et `Database/02_CiviTrack_Dev_Seed_MySQL.sql`.
   - Bascule locale H2 + amorçage idempotent : `H2DatabaseInitializer` et `DevelopmentSeeder` (`CIVITRACK_SEED=development`).
 - **Pages runtime Web (JavaFX / WebView)** : `src/main/resources/web/pages/` connectées via `src/main/resources/web/js/civitrack-bridge-client.js` et `src/main/resources/web/js/civitrack-live-connector.js`.
-- **Frontend React SPA + Proxy Express** : `server.ts` sert l'application React sur le port `3000` (`PORT`) et redirige l'ensemble des appels `/api/*` vers `CIVITRACK_API_URL` (`http://127.0.0.1:8080` par défaut).
-
-## Démarrage du frontend React (optionnel)
-
-Dans un autre terminal, à la racine du projet :
-
-```bash
-npm install
-npm run dev
-```
-
-Ouvrir `http://localhost:3000`. Le backend Java doit être démarré séparément avec `mvn exec:java` avant d'utiliser le frontend React.
 
 ## Configuration (.env.example)
 
 Copier `.env.example` vers `.env` (jamais suivi par Git) si besoin :
-- `PORT=3000`
+- `CIVITRACK_DB_URL=jdbc:mysql://localhost:3306/civitrack?useSSL=true&serverTimezone=UTC`
+- `CIVITRACK_DB_USER=civitrack_app`
+- `CIVITRACK_DB_PASSWORD=` *(mot de passe MySQL de `civitrack_app`, requis pour la connexion MySQL et les tests d'intégration MySQL)*
 - `CIVITRACK_API_URL=http://127.0.0.1:8080`
 - `CIVITRACK_HTTP_PORT=8080`
 - `CIVITRACK_STORAGE_DIR=./private-storage`
@@ -138,5 +125,4 @@ Lorsque `DevelopmentSeeder` ou `02_CiviTrack_Dev_Seed_MySQL.sql` est chargé :
 
 ## Vérification
 
-- Tests Java : `mvn clean test`
-- Vérification TypeScript & build React : `npm run lint && npm run build`
+- Compilation et tests Java : `mvn clean test`

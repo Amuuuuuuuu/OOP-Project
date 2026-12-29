@@ -4,7 +4,7 @@
 
 <VBox xmlns="http://javafx.com/javafx/24"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="tn.civitrack.presentation.shared.ProfileController"
+      fx:controller="tn.civitrack.views.shared.ProfileController"
       spacing="14">
     <VBox styleClass="card" maxWidth="540" spacing="10">
         <Label text="Mon profil" styleClass="heading-xl"/>

@@ -4,7 +4,7 @@
 
 <VBox xmlns="http://javafx.com/javafx/24"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="tn.civitrack.presentation.admin.AssignmentsController"
+      fx:controller="tn.civitrack.views.admin.AssignmentsController"
       spacing="14">
     <HBox alignment="CENTER_LEFT" spacing="12" styleClass="card">
         <Label text="Gestion des affectations aux services" styleClass="heading-xl"/>

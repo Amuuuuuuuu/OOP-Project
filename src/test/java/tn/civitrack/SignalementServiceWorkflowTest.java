@@ -115,6 +115,18 @@ class SignalementServiceWorkflowTest {
         assertEquals(StatutSignalement.VALIDE, dao.historiques.get(0).getNouveauStatut());
     }
 
+    @Test
+    void suivreAndLierAnonymeRejectNullOrBlankInputsWithoutNpe() {
+        assertThrows(SecurityException.class, () -> service.suivreAnonyme(null, "CODE"));
+        assertThrows(SecurityException.class, () -> service.suivreAnonyme("   ", "CODE"));
+        assertThrows(SecurityException.class, () -> service.suivreAnonyme("CT-2026-1", null));
+        assertThrows(SecurityException.class, () -> service.suivreAnonyme("CT-2026-1", "   "));
+
+        assertThrows(SecurityException.class, () -> service.lierSignalementAnonyme(null, "CODE", citizen));
+        assertThrows(SecurityException.class, () -> service.lierSignalementAnonyme("CT-2026-1", null, citizen));
+        assertThrows(SecurityException.class, () -> service.lierSignalementAnonyme("CT-2026-1", "CODE", admin));
+    }
+
     private Signalement seedSignalement(long id, StatutSignalement statut) {
         Signalement s = new Signalement();
         s.setId(id);

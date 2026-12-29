@@ -7,7 +7,7 @@
 <BorderPane fx:id="shellRoot"
             xmlns="http://javafx.com/javafx/24"
             xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="tn.civitrack.presentation.shared.AppShellController"
+            fx:controller="tn.civitrack.views.shared.AppShellController"
             prefWidth="1360" prefHeight="840">
     <left>
         <VBox fx:id="sidebarPane" styleClass="shell-sidebar" spacing="24" visible="false" managed="false">

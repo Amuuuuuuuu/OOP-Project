@@ -261,7 +261,11 @@ public final class DatabaseConnection {
 
         String prefix;
         if (code == 1045 || code == 1698 || (state != null && state.startsWith("28")) || msgLower.contains("access denied")) {
-            prefix = "MySQL authentication or access error (check CIVITRACK_DB_USER / CIVITRACK_DB_PASSWORD)";
+            if (!DatabaseConfig.isPasswordConfigured()) {
+                prefix = "MySQL credentials missing or not loaded (set CIVITRACK_DB_PASSWORD in environment, .env, or -Dcivitrack.db.password)";
+            } else {
+                prefix = "MySQL authentication or access error (check CIVITRACK_DB_USER / CIVITRACK_DB_PASSWORD)";
+            }
         } else if (code == 1049 || msgLower.contains("unknown database")) {
             prefix = "MySQL database not found (verify schema exists or CIVITRACK_DB_URL)";
         } else {

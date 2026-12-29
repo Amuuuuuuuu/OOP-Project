@@ -70,7 +70,17 @@ input::-ms-reveal {
   background: #EEF2F6;
   font-family: 'Lato', sans-serif;
   z-index: 1;
-  isolation: isolate;
+}
+/* Fix JavaFX WebView (WebKit) tile clipping, gaps, and blend-mode corruption */
+.ct-leaflet-host img.leaflet-tile {
+  mix-blend-mode: normal !important;
+  image-rendering: auto !important;
+  -webkit-backface-visibility: visible !important;
+  backface-visibility: visible !important;
+}
+.ct-leaflet-host .leaflet-tile-container {
+  width: auto !important;
+  height: auto !important;
 }
 .ct-leaflet-host .leaflet-control-attribution {
   font-size: 10px;

@@ -4,7 +4,7 @@
 
 <VBox xmlns="http://javafx.com/javafx/24"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="tn.civitrack.presentation.publicspace.AnonymousTrackController"
+      fx:controller="tn.civitrack.views.publicspace.AnonymousTrackController"
       alignment="TOP_CENTER" spacing="16">
     <VBox styleClass="card" maxWidth="520" spacing="12">
         <Label text="Suivi de signalement anonyme" styleClass="heading-xl"/>

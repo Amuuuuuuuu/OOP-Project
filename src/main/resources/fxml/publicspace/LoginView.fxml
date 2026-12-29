@@ -4,7 +4,7 @@
 
 <VBox xmlns="http://javafx.com/javafx/24"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="tn.civitrack.presentation.publicspace.LoginController"
+      fx:controller="tn.civitrack.views.publicspace.LoginController"
       alignment="CENTER" spacing="16">
     <VBox styleClass="card" maxWidth="420" spacing="12">
         <Label text="Connexion à CiviTrack" styleClass="heading-xl"/>

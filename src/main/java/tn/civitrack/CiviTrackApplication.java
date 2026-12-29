@@ -1,6 +1,7 @@
 package tn.civitrack;
 
 import java.io.InputStream;
+import java.sql.SQLException;
 import java.util.List;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -9,6 +10,9 @@ import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
+import tn.civitrack.backend.CiviTrackHttpServer;
+import tn.civitrack.config.AppConfig;
+import tn.civitrack.dao.DatabaseConnection;
 import tn.civitrack.views.shared.AppShellController;
 
 public class CiviTrackApplication extends Application {
@@ -24,9 +28,21 @@ public class CiviTrackApplication extends Application {
     );
 
     private AppShellController shellController;
+    private CiviTrackHttpServer embeddedHttpServer;
 
     @Override
     public void start(Stage stage) throws Exception {
+        try {
+            DatabaseConnection.initialize();
+        } catch (SQLException ex) {
+            throw new IllegalStateException(
+                "Impossible d'initialiser la base de données CiviTrack : " + ex.getMessage(),
+                ex
+            );
+        }
+        embeddedHttpServer = new CiviTrackHttpServer(AppConfig.getBackendPort());
+        embeddedHttpServer.start();
+
         loadBundledFonts();
 
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/shared/AppShell.fxml"));
@@ -59,6 +75,10 @@ public class CiviTrackApplication extends Application {
     public void stop() {
         if (shellController != null) {
             shellController.shutdown();
+        }
+        if (embeddedHttpServer != null) {
+            embeddedHttpServer.stop();
+            embeddedHttpServer = null;
         }
     }
 

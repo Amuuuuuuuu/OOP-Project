@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.sql.SQLInvalidAuthorizationSpecException;
 import javax.net.ssl.SSLException;
 import org.junit.jupiter.api.Test;
+import tn.civitrack.config.DatabaseConfig;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -74,5 +75,26 @@ class DatabaseConnectionClassificationTest {
         assertFalse(DatabaseConnection.isMySqlServerUnavailable(badDriver));
         assertFalse(DatabaseConnection.isMySqlServerUnavailable(badHost));
         assertFalse(DatabaseConnection.isMySqlServerUnavailable(sslFailure));
+    }
+
+    @Test
+    void detectsWhetherMysqlPasswordIsConfigured() {
+        String prev = System.getProperty("civitrack.db.password");
+        try {
+            System.clearProperty("civitrack.db.password");
+            if (System.getenv("CIVITRACK_DB_PASSWORD") == null) {
+                assertFalse(DatabaseConfig.isPasswordConfigured());
+            }
+            System.setProperty("civitrack.db.password", "");
+            assertFalse(DatabaseConfig.isPasswordConfigured());
+            System.setProperty("civitrack.db.password", "non-empty-test-secret");
+            assertTrue(DatabaseConfig.isPasswordConfigured());
+        } finally {
+            if (prev == null) {
+                System.clearProperty("civitrack.db.password");
+            } else {
+                System.setProperty("civitrack.db.password", prev);
+            }
+        }
     }
 }

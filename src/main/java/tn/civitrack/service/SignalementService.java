@@ -153,6 +153,9 @@ public class SignalementService {
     }
 
     public Signalement suivreAnonyme(String reference, String codeSuivi) throws SQLException {
+        if (reference == null || reference.isBlank() || codeSuivi == null || codeSuivi.isBlank()) {
+            throw new SecurityException("Référence ou code secret invalide");
+        }
         return tx.inTransaction(conn -> {
             Signalement s = signalementDAO.trouverParReference(reference.trim().toUpperCase(), conn)
                 .orElseThrow(() -> new SecurityException("Référence ou code secret invalide"));
@@ -166,6 +169,9 @@ public class SignalementService {
     public Signalement lierSignalementAnonyme(String reference, String codeSuivi, Utilisateur citoyen) throws SQLException {
         if (citoyen == null || !"CITOYEN".equals(citoyen.getRole())) {
             throw new SecurityException("Action réservée au Citoyen");
+        }
+        if (reference == null || reference.isBlank() || codeSuivi == null || codeSuivi.isBlank()) {
+            throw new SecurityException("Référence ou code secret invalide");
         }
         return tx.inTransaction(conn -> {
             Signalement s = signalementDAO.trouverParReference(reference.trim().toUpperCase(), conn)
