@@ -34,3 +34,12 @@ graphify-out/
 *.lock.db
 *.sqlite
 *.sqlite3
+
+# Audit outputs
+/audit/
+/audit-reports/
+/Documentation/audit/
+
+# Local CiviTrack data
+/.civitrack/
+/private-storage/
